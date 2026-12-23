@@ -13,7 +13,7 @@ For Android and iOS, built with Flutter.
 <tr>
 <td width="33%"><img src="docs/screenshots/1-trainee.png" alt="A trainee in a hoodie working in a basement"></td>
 <td width="33%"><img src="docs/screenshots/2-project.png" alt="A project in progress in a bright office"></td>
-<td width="33%"><img src="docs/screenshots/3-event.png" alt="A life event: someone at the coffee shop"></td>
+<td width="33%"><img src="docs/screenshots/3-event.png" alt="A life event: the woman at the coffee shop"></td>
 </tr>
 <tr>
 <td align="center">Day one: a basement and big plans</td>
@@ -21,7 +21,7 @@ For Android and iOS, built with Flutter.
 <td align="center">Life happens. You decide</td>
 </tr>
 <tr>
-<td width="33%"><img src="docs/screenshots/4-family.png" alt="The home of a partner with a family and a cat"></td>
+<td width="33%"><img src="docs/screenshots/4-family.png" alt="A home with a wife, a child and a cat"></td>
 <td width="33%"><img src="docs/screenshots/5-businesses.png" alt="Buying businesses as a general partner"></td>
 <td width="33%"><img src="docs/screenshots/6-executive.png" alt="An executive at night, ready to retire"></td>
 </tr>

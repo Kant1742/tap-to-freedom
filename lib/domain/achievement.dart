@@ -525,7 +525,7 @@ const List<AchievementSpec> defaultAchievements = [
   AchievementSpec(
     id: 'family',
     title: 'Full house',
-    description: 'Have a partner and children.',
+    description: 'Find the woman you love and have children.',
     measure: _family,
     goal: 1,
     unit: MeasureUnit.yesNo,
