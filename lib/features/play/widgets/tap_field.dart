@@ -97,7 +97,7 @@ void work(WidgetRef ref, Offset globalPosition) {
 }
 
 /// The floating amounts over the whole screen, at screen positions. Place it
-/// over everything the player can work on, at the screen's top-left corner.
+/// over everything the player can work on.
 class WorkFloaters extends StatelessWidget {
   const WorkFloaters({super.key});
 
@@ -230,6 +230,9 @@ class _FloaterPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    // Taps are screen positions; in a wide browser window the game does not
+    // start at the screen's corner.
+    final box = owner.context.findRenderObject()! as RenderBox;
     for (final f in owner._feedback.floaters) {
       final born = owner._born[f.id];
       if (born == null) continue;
@@ -246,7 +249,8 @@ class _FloaterPainter extends CustomPainter {
           : owner._sprite('+${f.amount.format()}');
       final size = sprite.size;
       final topLeft =
-          f.position - Offset(size.width / 2, size.height / 2 + 20 + rise * t);
+          box.globalToLocal(f.position) -
+          Offset(size.width / 2, size.height / 2 + 20 + rise * t);
       // Fading through the paint's alpha needs no extra layer.
       canvas.drawImageRect(
         sprite.image,

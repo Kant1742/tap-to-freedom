@@ -1,3 +1,8 @@
+// The ranges are tuned for the app's random numbers. The JavaScript build
+// has its own, so a player there gets other luck and slightly other times.
+@TestOn('!js')
+library;
+
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/simulated_player.dart';

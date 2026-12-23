@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/app.dart';
 import '../../application/ads.dart';
 import '../../application/app_version.dart';
+import '../../application/platform.dart';
 import '../../application/settings.dart';
 import '../../application/store.dart';
 import '../play/welcome.dart';
@@ -28,6 +30,7 @@ class SettingsScreen extends ConsumerWidget {
     final storeName = Theme.of(context).platform == TargetPlatform.iOS
         ? 'the App Store'
         : 'Google Play';
+    final web = ref.watch(webVersionProvider);
     final version = ref.watch(appVersionProvider).value;
 
     return Scaffold(
@@ -44,40 +47,44 @@ class SettingsScreen extends ConsumerWidget {
             value: settings.sound,
             onChanged: controller.setSound,
           ),
-          SwitchListTile(
-            key: const Key('setting-vibration'),
-            secondary: const Icon(Icons.vibration_rounded),
-            title: const Text('Vibration'),
-            subtitle: const Text('A buzz when you tap, get promoted or win'),
-            value: settings.vibration,
-            onChanged: controller.setVibration,
-          ),
-          const _Header('Ads and purchases'),
-          ListTile(
-            key: const Key('setting-ad-privacy'),
-            leading: const Icon(Icons.privacy_tip_rounded),
-            title: const Text('Ad privacy'),
-            subtitle: Text(
-              ads.privacyOptions
-                  ? 'Choose whether ads may use your data'
-                  : 'Ads are not available on this device',
+          // Of all browsers, only those on Android can vibrate.
+          if (!web || defaultTargetPlatform == TargetPlatform.android)
+            SwitchListTile(
+              key: const Key('setting-vibration'),
+              secondary: const Icon(Icons.vibration_rounded),
+              title: const Text('Vibration'),
+              subtitle: const Text('A buzz when you tap, get promoted or win'),
+              value: settings.vibration,
+              onChanged: controller.setVibration,
             ),
-            enabled: ads.privacyOptions,
-            onTap: ref.read(adControllerProvider.notifier).showPrivacyOptions,
-          ),
-          ListTile(
-            key: const Key('setting-restore'),
-            leading: const Icon(Icons.restore_rounded),
-            title: const Text('Restore purchases'),
-            subtitle: Text(
-              store.status == StoreStatus.ready
-                  ? store.message ??
-                        'Get back items you bought before, for free'
-                  : 'Opens once the app is in $storeName',
+          if (!web) ...[
+            const _Header('Ads and purchases'),
+            ListTile(
+              key: const Key('setting-ad-privacy'),
+              leading: const Icon(Icons.privacy_tip_rounded),
+              title: const Text('Ad privacy'),
+              subtitle: Text(
+                ads.privacyOptions
+                    ? 'Choose whether ads may use your data'
+                    : 'Ads are not available on this device',
+              ),
+              enabled: ads.privacyOptions,
+              onTap: ref.read(adControllerProvider.notifier).showPrivacyOptions,
             ),
-            enabled: store.status == StoreStatus.ready,
-            onTap: ref.read(storeControllerProvider.notifier).restore,
-          ),
+            ListTile(
+              key: const Key('setting-restore'),
+              leading: const Icon(Icons.restore_rounded),
+              title: const Text('Restore purchases'),
+              subtitle: Text(
+                store.status == StoreStatus.ready
+                    ? store.message ??
+                          'Get back items you bought before, for free'
+                    : 'Opens once the app is in $storeName',
+              ),
+              enabled: store.status == StoreStatus.ready,
+              onTap: ref.read(storeControllerProvider.notifier).restore,
+            ),
+          ],
           const _Header('Game'),
           ListTile(
             key: const Key('setting-tips'),
@@ -92,9 +99,9 @@ class SettingsScreen extends ConsumerWidget {
               color: Theme.of(context).colorScheme.error,
             ),
             title: const Text('Start a new life'),
-            subtitle: const Text(
-              'Lose this life and begin again at 18. Settings and '
-              'purchases stay.',
+            subtitle: Text(
+              'Lose this life and begin again at 18. '
+              '${web ? 'Settings stay.' : 'Settings and purchases stay.'}',
             ),
             onTap: () => _confirmNewLife(context, ref),
           ),

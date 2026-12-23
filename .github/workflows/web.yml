@@ -1,0 +1,58 @@
+name: Web
+
+# Builds the web version for every pull request, and publishes it to GitHub
+# Pages from main. Publishing needs Settings > Pages > Source set to
+# "GitHub Actions" once.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: '3.50.3'
+
+jobs:
+  build:
+    name: Test and build for browsers
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      # The rules again, but with JavaScript's numbers.
+      - run: flutter test --platform chrome test/domain
+      - run: >-
+          flutter build web --release --wasm --no-web-resources-cdn
+          --base-href /tap-to-freedom/ --build-number=${{ github.run_number }}
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/web
+
+  publish:
+    name: Publish to GitHub Pages
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

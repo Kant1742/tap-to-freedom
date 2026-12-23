@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -51,7 +50,7 @@ abstract interface class AdGateway {
 final class PhoneAdGateway implements AdGateway {
   final YandexRewardedAds _yandex = YandexRewardedAds();
 
-  static String get _rewardedUnit => Platform.isIOS
+  static String get _rewardedUnit => defaultTargetPlatform == TargetPlatform.iOS
       ? const String.fromEnvironment('ADMOB_IOS_REWARDED_ID')
       : const String.fromEnvironment('ADMOB_ANDROID_REWARDED_ID');
 

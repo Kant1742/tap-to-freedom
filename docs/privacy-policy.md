@@ -24,7 +24,9 @@ The game saves your progress (money, career, investments, life choices,
 achievements and statistics) and your settings (sound, vibration, whether
 you have seen the tips) in the game's private storage on your device. This
 information is not sent to the developer or to anyone else. It is deleted
-when you uninstall the game or clear its data. "Start a new life" in
+when you uninstall the game or clear its data. In the web version it is kept
+in your browser's storage for the game's site, and clearing that site's data
+deletes it. The web version has no ads and no purchases. "Start a new life" in
 Settings also replaces your saved progress.
 
 ## Purchases
