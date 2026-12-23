@@ -1,0 +1,1242 @@
+import 'package:tap_to_freedom/domain/game_engine.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:tap_to_freedom/app/app.dart';
+import 'package:tap_to_freedom/application/ads.dart';
+import 'package:tap_to_freedom/application/game_controller.dart';
+import 'package:tap_to_freedom/application/game_sounds.dart';
+import 'package:tap_to_freedom/application/settings.dart';
+import 'package:tap_to_freedom/domain/game_config.dart';
+import 'package:tap_to_freedom/domain/game_state.dart';
+import 'package:tap_to_freedom/domain/story_state.dart';
+import 'package:tap_to_freedom/domain/life.dart';
+import 'package:tap_to_freedom/domain/money.dart';
+import 'package:tap_to_freedom/features/play/panel/life_tab.dart';
+import 'package:tap_to_freedom/features/play/panel/panel_row.dart';
+import 'package:tap_to_freedom/features/play/widgets/character.dart';
+import 'package:tap_to_freedom/features/play/work_feedback.dart';
+
+import 'support/round_numbers.dart';
+
+class _CountingSounds implements GameSounds {
+  int taps = 0;
+  int welcomes = 0;
+  int promotions = 0;
+
+  @override
+  void tap() => taps++;
+  @override
+  void welcome() => welcomes++;
+  @override
+  void promotion() => promotions++;
+  int achievements = 0;
+  @override
+  void achievement() => achievements++;
+  int purchases = 0;
+  @override
+  void purchase() => purchases++;
+}
+
+/// Scrolls the open bottom sheet until [key] is built and visible.
+Future<void> _sheetScrollTo(WidgetTester tester, String key) async {
+  await tester.scrollUntilVisible(
+    find.byKey(Key(key)),
+    80,
+    scrollable: find
+        .descendant(
+          of: find.byType(DraggableScrollableSheet),
+          matching: find.byType(Scrollable),
+        )
+        .first,
+  );
+  await tester.pumpAndSettle();
+}
+
+/// Opens the Passive tab and the bank deposit, the last row.
+Future<void> _openBank(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('tab-passive')));
+  await tester.tap(find.byKey(const Key('panel-expand')));
+  await tester.pumpAndSettle();
+  await tester.scrollUntilVisible(
+    find.byKey(const Key('investment-bank')),
+    60,
+    scrollable: find
+        .descendant(
+          of: find.byKey(const Key('game-panel')),
+          matching: find.byType(Scrollable),
+        )
+        .first,
+  );
+  await tester.tap(find.byKey(const Key('investment-bank')));
+  await tester.pumpAndSettle();
+}
+
+int _elapsedMinutes(WidgetTester tester) =>
+    ProviderScope.containerOf(tester.element(find.byType(TapToFreedomApp)))
+        .read(gameControllerProvider)
+        .elapsedMinutes;
+
+String _text(WidgetTester tester, String key) {
+  final text = tester.widget<Text>(find.byKey(Key(key)));
+  return text.data ?? text.textSpan!.toPlainText();
+}
+
+class _FakeAds implements AdGateway {
+  int shown = 0;
+  bool watchToTheEnd = true;
+
+  @override
+  Future<bool> start() async => true;
+  @override
+  Future<AdResult> showRewarded() async {
+    shown++;
+    return watchToTheEnd ? AdResult.earned : AdResult.closedEarly;
+  }
+
+  @override
+  String? get lastProblem => null;
+
+  @override
+  Future<bool> canRequestAds() async => true;
+  @override
+  Future<void> showPrivacyOptions() async {}
+}
+
+void main() {
+  setUp(() {
+    PackageInfo.setMockInitialValues(
+      appName: 'Tap to Freedom',
+      packageName: 'io.github.kant1742.taptofreedom',
+      version: '1.0.0',
+      buildNumber: '42',
+      buildSignature: '',
+    );
+  });
+
+  const funded = GameState(
+    balance: Money.dollars(100),
+    deposit: Money.zero,
+    elapsedMinutes: 0,
+  );
+
+  Future<void> startApp(
+    WidgetTester tester, {
+    Size? size,
+    GameSounds sounds = const SilentGameSounds(),
+    GameState? saved,
+    bool welcome = false,
+    GameState? replaced,
+    AdGateway? ads,
+    SettingsStore? settings,
+    GameEngine engine = const GameEngine(roundNumbers),
+  }) async {
+    tester.view.physicalSize = size ?? const Size(1080, 2400);
+    tester.view.devicePixelRatio = size == null ? 2.5 : 2;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          gameEngineProvider.overrideWithValue(engine),
+          loadedSoundsProvider.overrideWithValue(sounds),
+          if (settings != null) ...[
+            settingsStoreProvider.overrideWithValue(settings),
+            initialSettingsProvider.overrideWithValue(
+              (settings as MemorySettingsStore).saved,
+            ),
+          ],
+          initialGameProvider.overrideWithValue(saved),
+          replacedGameProvider.overrideWithValue(replaced),
+          welcomeEnabledProvider.overrideWithValue(welcome),
+          newGameSeedProvider.overrideWithValue(1),
+          adGatewayProvider.overrideWithValue(ads),
+        ],
+        child: const TapToFreedomApp(),
+      ),
+    );
+    await tester.pump();
+  }
+
+  Future<void> work(WidgetTester tester, [int times = 1]) async {
+    for (var i = 0; i < times; i++) {
+      await tester.tap(find.byType(Character));
+    }
+    await tester.pump();
+  }
+
+  testWidgets('starts with \$10 at age 18 as Trainee-01', (tester) async {
+    await startApp(tester);
+
+    expect(find.byType(AppBar), findsNothing);
+    expect(_text(tester, 'balance'), r'$10.00');
+    expect(find.textContaining('Age 18 · Day 1'), findsOneWidget);
+    expect(_text(tester, 'career-title'), 'Trainee-01');
+  });
+
+  testWidgets('tapping empty space works for \$0.10 a tap', (tester) async {
+    await startApp(tester);
+
+    await work(tester, 3);
+    // An empty spot beside the character works too.
+    await tester.tapAt(
+      tester.getCenter(find.byType(Character)) + const Offset(150, 0),
+    );
+    await tester.pump();
+
+    expect(_text(tester, 'balance'), r'$10.40');
+  });
+
+  testWidgets('the money tiles count as work, the panel does not', (
+    tester,
+  ) async {
+    await startApp(tester);
+
+    await tester.tap(find.byKey(const Key('balance')));
+    await tester.tap(find.text('Result without working'));
+    await tester.pump();
+    expect(_text(tester, 'balance'), r'$10.20');
+
+    await tester.tap(find.text('Grow your career'));
+    await tester.pump();
+    expect(_text(tester, 'balance'), r'$10.20');
+  });
+
+  testWidgets('a tap plays the sound and floats a green +\$X that fades', (
+    tester,
+  ) async {
+    final sounds = _CountingSounds();
+    await startApp(tester, sounds: sounds);
+
+    await tester.tap(find.byType(Character));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(sounds.taps, 1);
+    final feedback = ProviderScope.containerOf(
+      tester.element(find.byType(Character)),
+    ).read(workFeedbackProvider);
+    expect(feedback.floaters.single.amount, const Money.cents(10));
+
+    await tester.pump(const Duration(seconds: 1));
+    expect(feedback.floaters, isEmpty);
+  });
+
+  testWidgets('two fingers tapping together both count', (tester) async {
+    final sounds = _CountingSounds();
+    await startApp(tester, sounds: sounds);
+    final field = tester.getRect(find.byKey(const Key('tap-field')));
+
+    final a = await tester.startGesture(field.center + const Offset(-60, 0));
+    final b = await tester.startGesture(
+      field.center + const Offset(60, 0),
+      pointer: 7,
+    );
+    await a.up();
+    await b.up();
+    await tester.pump();
+
+    expect(_text(tester, 'balance'), r'$10.20');
+  });
+
+  testWidgets('a finger that scrolls does not count as a tap', (tester) async {
+    await startApp(tester);
+    final field = tester.getRect(find.byKey(const Key('tap-field')));
+
+    final g = await tester.startGesture(field.center);
+    await g.moveBy(const Offset(0, -80));
+    await g.up();
+    await tester.pumpAndSettle();
+
+    expect(_text(tester, 'balance'), r'$10.00');
+  });
+
+  testWidgets('buying an upgrade raises the rate and the career level', (
+    tester,
+  ) async {
+    await startApp(tester, saved: funded);
+    expect(
+      _text(tester, 'counting-options'),
+      'Only Micro job, Online course and Certificate count toward Junior.',
+    );
+
+    await tester.tap(find.byKey(const Key('buy-course')));
+    await tester.pump();
+
+    expect(_text(tester, 'balance'), r'$85.00');
+    expect(find.text(r'$0.14'), findsOneWidget);
+    expect(_text(tester, 'career-title'), 'Trainee-02');
+    expect(_text(tester, 'next-role'), 'Next role: Junior in 7 upgrades');
+    expect(find.text(r'$19'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('buy-course')));
+    await tester.pump();
+    expect(_text(tester, 'balance'), r'$66.00');
+    final certificate = find.byKey(const Key('buy-certificate'));
+    await tester.scrollUntilVisible(
+      certificate,
+      40,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('game-panel')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(tester.widget<PriceButton>(certificate).onPressed, isNull);
+  });
+
+  testWidgets('the first week is free', (tester) async {
+    await startApp(tester);
+    expect(find.text('Free: 7 days left'), findsOneWidget);
+
+    // 24 real seconds = 1 in-game day.
+    await tester.pump(const Duration(seconds: 24));
+
+    expect(_text(tester, 'balance'), r'$10.00');
+    expect(find.textContaining('Day 2'), findsOneWidget);
+    expect(find.text('Free: 6 days left'), findsOneWidget);
+  });
+
+  testWidgets('living costs are charged after the first week', (tester) async {
+    await startApp(
+      tester,
+      saved: const GameState(
+        balance: Money.dollars(100),
+        deposit: Money.zero,
+        elapsedMinutes: 7 * 24 * 60,
+      ),
+    );
+
+    await tester.pump(const Duration(seconds: 24));
+
+    expect(_text(tester, 'balance'), r'$84.00');
+    expect(find.text('Spending / day'), findsOneWidget);
+  });
+
+  testWidgets('a life from older rules is replaced, and the welcome says so', (
+    tester,
+  ) async {
+    // A small phone: the longer message must still fit.
+    await startApp(
+      tester,
+      size: const Size(640, 1136),
+      welcome: true,
+      replaced: funded,
+    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byKey(const Key('new-rules')), findsOneWidget);
+    await tester.tap(find.text("Let's go!"));
+    await tester.pump();
+    expect(find.byKey(const Key('new-rules')), findsNothing);
+  });
+
+  testWidgets('a new game opens with the welcome; time waits for it', (
+    tester,
+  ) async {
+    final sounds = _CountingSounds();
+    await startApp(tester, sounds: sounds, welcome: true);
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.byKey(const Key('welcome')), findsOneWidget);
+    expect(find.textContaining('Your parents gave you \$10'), findsOneWidget);
+    expect(sounds.welcomes, 1);
+    await tester.pump(const Duration(seconds: 5));
+    expect(_elapsedMinutes(tester), 0);
+
+    await tester.tap(find.text("Let's go!"));
+    await tester.pump();
+    expect(find.byKey(const Key('welcome')), findsNothing);
+
+    // The first time ever, four tips follow, and time still waits.
+    expect(find.byKey(const Key('tips')), findsOneWidget);
+    expect(_text(tester, 'tip-title'), 'Tap to work');
+    await tester.pump(const Duration(seconds: 2));
+    expect(_elapsedMinutes(tester), 0);
+    for (final title in [
+      'Mind your energy',
+      'Choose how you live',
+      'Invest in your career',
+    ]) {
+      await tester.tap(find.byKey(const Key('tips-next')));
+      await tester.pumpAndSettle();
+      expect(_text(tester, 'tip-title'), title);
+    }
+    await tester.tap(find.text('Got it'));
+    await tester.pump();
+    expect(find.byKey(const Key('tips')), findsNothing);
+
+    await tester.pump(const Duration(seconds: 2));
+    expect(_elapsedMinutes(tester), 120);
+  });
+
+  testWidgets('tips seen once are not shown for the next life', (tester) async {
+    final store = MemorySettingsStore(const AppSettings(tipsSeen: true));
+    await startApp(tester, welcome: true, settings: store);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text("Let's go!"));
+    await tester.pump();
+    expect(find.byKey(const Key('tips')), findsNothing);
+    await tester.pump(const Duration(seconds: 1));
+    expect(_elapsedMinutes(tester), 60);
+  });
+
+  testWidgets('skipping the tips remembers them as seen', (tester) async {
+    final store = MemorySettingsStore();
+    await startApp(tester, welcome: true, settings: store);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text("Let's go!"));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('tips-skip')));
+    await tester.pump();
+    expect(find.byKey(const Key('tips')), findsNothing);
+    expect(store.saved.tipsSeen, isTrue);
+  });
+
+  testWidgets('sound can be turned off in Settings, and time waits there', (
+    tester,
+  ) async {
+    final sounds = _CountingSounds();
+    final store = MemorySettingsStore();
+    await startApp(tester, sounds: sounds, settings: store);
+    await work(tester);
+    expect(sounds.taps, 1);
+
+    await tester.tap(find.byKey(const Key('tab-profile')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('open-settings')));
+    await tester.pumpAndSettle();
+    expect(find.text('Settings'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('setting-sound')));
+    await tester.tap(find.byKey(const Key('setting-vibration')));
+    await tester.pump();
+    expect(store.saved.sound, isFalse);
+    expect(store.saved.vibration, isFalse);
+    // The game is paused while Settings is open.
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(_elapsedMinutes(tester), 0);
+
+    await work(tester);
+    expect(sounds.taps, 1);
+    expect(_text(tester, 'balance'), r'$10.20');
+  });
+
+  testWidgets('without ads or a store, their settings say why', (tester) async {
+    await startApp(tester);
+    await tester.tap(find.byKey(const Key('tab-profile')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('open-settings')));
+    await tester.pumpAndSettle();
+    expect(find.text('Ads are not available on this device'), findsOneWidget);
+    expect(find.textContaining('Opens once the app is in'), findsOneWidget);
+    final restore = tester.widget<ListTile>(
+      find.byKey(const Key('setting-restore')),
+    );
+    expect(restore.enabled, isFalse);
+  });
+
+  testWidgets('a new life from Settings asks first, then starts over', (
+    tester,
+  ) async {
+    await startApp(tester, welcome: true, saved: funded);
+    await work(tester, 3);
+    await tester.tap(find.byKey(const Key('tab-profile')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('open-settings')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('setting-new-life')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Settings'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('setting-new-life')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirm-new-life')));
+    await tester.pumpAndSettle();
+    expect(find.text('Sound and feel'), findsNothing);
+    expect(find.byKey(const Key('welcome')), findsOneWidget);
+    expect(_text(tester, 'balance'), r'$10.00');
+    await tester.pump(const Duration(seconds: 2));
+    expect(_elapsedMinutes(tester), 0);
+  });
+
+  testWidgets('the tips can be shown again from Settings', (tester) async {
+    final store = MemorySettingsStore(const AppSettings(tipsSeen: true));
+    await startApp(tester, settings: store);
+    await tester.tap(find.byKey(const Key('tab-profile')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('open-settings')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('setting-tips')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('tips')), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    expect(_elapsedMinutes(tester), 0);
+    await tester.tap(find.byKey(const Key('tips-skip')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(_elapsedMinutes(tester), 60);
+  });
+
+  testWidgets('a saved game skips the welcome', (tester) async {
+    await startApp(
+      tester,
+      welcome: true,
+      saved: const GameState(
+        balance: Money.dollars(5),
+        deposit: Money.zero,
+        elapsedMinutes: 600,
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.byKey(const Key('welcome')), findsNothing);
+  });
+
+  testWidgets('a new role is celebrated with a banner and a fanfare', (
+    tester,
+  ) async {
+    final sounds = _CountingSounds();
+    await startApp(
+      tester,
+      sounds: sounds,
+      saved: const GameState(
+        balance: Money.dollars(1000),
+        deposit: Money.zero,
+        elapsedMinutes: 365 * 24 * 60,
+        upgradeLevels: {'microjob': 7},
+      ),
+    );
+    expect(_text(tester, 'career-title'), 'Trainee-08');
+
+    await tester.tap(find.byKey(const Key('buy-microjob')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(_text(tester, 'career-title'), 'Junior-01');
+    expect(find.text('Promoted to Junior!'), findsOneWidget);
+    expect(tester.widget<Character>(find.byType(Character)).cheering, isTrue);
+    expect(sounds.promotions, 1);
+
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.text('Promoted to Junior!'), findsNothing);
+    expect(tester.widget<Character>(find.byType(Character)).cheering, isFalse);
+
+    // Then the promotion's lifestyle creep is explained.
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('lifestyle-creep')), findsOneWidget);
+    expect(find.textContaining('increases by 20%'), findsOneWidget);
+    expect(
+      _text(tester, 'unlocked-options'),
+      'New career options: Networking, Mentor, MBA',
+    );
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('lifestyle-creep')), findsNothing);
+    // Close the "Moving up" achievement too.
+    await tester.tap(find.text('Awesome!'));
+    await tester.pump();
+
+    // A level up within the same role is not a promotion.
+    await tester.tap(find.byKey(const Key('buy-networking')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(sounds.promotions, 1);
+  });
+
+  testWidgets('cash can be moved into the bank deposit', (tester) async {
+    await startApp(tester);
+    await _openBank(tester);
+
+    await _sheetScrollTo(tester, 'deposit-share');
+    await tester.tap(find.byKey(const Key('deposit-share')));
+    await tester.pump();
+    expect(_text(tester, 'balance'), r'$9.00');
+
+    // The first deposit is an achievement; close the sheet and its window.
+    expect(find.text('Saver'), findsWidgets);
+    await tester.tap(find.byKey(const Key('sheet-close')));
+    await tester.pumpAndSettle();
+    expect(_text(tester, 'deposit'), r'$1');
+    await tester.tap(find.text('Awesome!'));
+    await tester.pump();
+
+    await tester.tap(find.byKey(const Key('investment-bank')));
+    await tester.pumpAndSettle();
+    await _sheetScrollTo(tester, 'deposit-all');
+    await tester.tap(find.byKey(const Key('deposit-all')));
+    await tester.pump();
+    expect(_text(tester, 'balance'), r'$0.00');
+    await _sheetScrollTo(tester, 'withdraw-share');
+    await tester.tap(find.byKey(const Key('withdraw-share')));
+    await tester.pump();
+    expect(_text(tester, 'balance'), r'$1.00');
+  });
+
+  testWidgets('skills are learned level by level', (tester) async {
+    await startApp(tester, saved: funded);
+    await tester.tap(find.byKey(const Key('tab-skills')));
+    await tester.pump();
+
+    expect(find.text('Stocks · 0/10'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('learn-stocks')));
+    await tester.pump();
+    expect(find.text('Stocks · 1/10'), findsOneWidget);
+    expect(_text(tester, 'balance'), r'$0.00');
+    // The next level costs more than what is left.
+    expect(
+      tester
+          .widget<PriceButton>(find.byKey(const Key('learn-stocks')))
+          .onPressed,
+      isNull,
+    );
+  });
+
+  testWidgets('a life event waits until it is opened and answered', (
+    tester,
+  ) async {
+    final state = funded.copyWith(
+      story: const StoryState(pendingEvent: 'wallet'),
+    );
+    await startApp(
+      tester,
+      saved: state,
+      engine: const GameEngine(GameConfig()),
+    );
+    expect(find.byKey(const Key('life-event-dialog')), findsNothing);
+    await tester.tap(find.byKey(const Key('life-event')));
+    await tester.pumpAndSettle();
+    final before = _elapsedMinutes(tester);
+    await tester.pump(const Duration(seconds: 3));
+    expect(_elapsedMinutes(tester), before);
+
+    await tester.tap(find.byKey(const Key('event-choice-1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Easy money. You sleep badly.'), findsOneWidget);
+    expect(find.text('-8 happiness'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('event-done')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('life-event')), findsNothing);
+  });
+
+  testWidgets('a project is started and moves with every tap', (tester) async {
+    await startApp(
+      tester,
+      saved: funded.copyWith(upgradeLevels: {'microjob': 8}),
+    );
+    await tester.tap(find.byKey(const Key('tab-oneTime')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('project-small')));
+    await tester.pump();
+    expect(find.textContaining('60 taps to go'), findsOneWidget);
+    await work(tester, 3);
+    expect(find.textContaining('57 taps to go'), findsOneWidget);
+  });
+
+  testWidgets('retiring ends the life with stars for the next', (tester) async {
+    await startApp(
+      tester,
+      saved: funded.copyWith(elapsedMinutes: 47 * GameConfig.minutesPerYear),
+    );
+    await tester.tap(find.byKey(const Key('tab-passive')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('retire')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirm-retire')));
+    await tester.pumpAndSettle();
+    expect(find.text('You are free'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('new-life')));
+    await tester.pump();
+    expect(find.byKey(const Key('game-over')), findsNothing);
+  });
+
+  testWidgets('investments open with skills and can be bought and sold', (
+    tester,
+  ) async {
+    await startApp(
+      tester,
+      saved: const GameState(
+        balance: Money.dollars(1000),
+        deposit: Money.zero,
+        upgradeLevels: {},
+        elapsedMinutes: 0,
+        skills: {'etf': 3},
+        rngSeed: 5,
+      ),
+    );
+    await tester.tap(find.byKey(const Key('tab-passive')));
+    await tester.tap(find.byKey(const Key('panel-expand')));
+    await tester.pumpAndSettle();
+    final scrollable = find
+        .descendant(
+          of: find.byKey(const Key('game-panel')),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('locked-investment-bonds')),
+      60,
+      scrollable: scrollable,
+    );
+    expect(find.text('Learn Bonds to level 3'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('investment-etf')),
+      60,
+      scrollable: scrollable,
+    );
+    await tester.tap(find.byKey(const Key('investment-etf')));
+    await tester.pumpAndSettle();
+    await _sheetScrollTo(tester, 'invest-share');
+    await tester.tap(find.byKey(const Key('invest-share')));
+    await tester.pump();
+    expect(_text(tester, 'balance'), r'$900.00');
+    // $100 less the 0.1% fee.
+    expect(find.text(r'$99.90'), findsWidgets);
+
+    await _sheetScrollTo(tester, 'sell-all');
+    await tester.tap(find.byKey(const Key('sell-all')));
+    await tester.pump();
+    expect(_text(tester, 'balance'), r'$999.81');
+  });
+
+  testWidgets('tapping a row shows its description, with a Buy button', (
+    tester,
+  ) async {
+    await startApp(tester, saved: funded);
+    await tester.tap(find.byKey(const Key('upgrade-course')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('details')), findsOneWidget);
+    expect(find.text('Learn a new skill in the evenings.'), findsOneWidget);
+    expect(find.text('Counts toward your next promotion.'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('details-buy')));
+    await tester.pump();
+    expect(_text(tester, 'balance'), r'$85.00');
+
+    // A tap outside closes it.
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('details')), findsNothing);
+  });
+
+  testWidgets('a locked investment shows how to open it and its market', (
+    tester,
+  ) async {
+    await startApp(tester);
+    await tester.tap(find.byKey(const Key('tab-passive')));
+    await tester.tap(find.byKey(const Key('panel-expand')));
+    await tester.pumpAndSettle();
+    final etf = find.byKey(const Key('locked-investment-etf'));
+    await tester.scrollUntilVisible(
+      etf,
+      60,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('game-panel')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(etf);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('investment-locked-note')), findsOneWidget);
+    expect(find.byKey(const Key('investment-chart')), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const Key('invest-all')))
+          .onPressed,
+      isNull,
+    );
+  });
+
+  testWidgets('interest earned while away is shown on return', (tester) async {
+    await startApp(
+      tester,
+      saved: GameState(
+        balance: Money.zero,
+        deposit: const Money.dollars(100000),
+        elapsedMinutes: 600,
+        lastSeenMs: DateTime.now()
+            .subtract(const Duration(hours: 1))
+            .millisecondsSinceEpoch,
+      ),
+    );
+    await tester.pump();
+    expect(find.byKey(const Key('away-message')), findsOneWidget);
+    expect(find.text('While you were away'), findsOneWidget);
+    await tester.tap(find.text('Nice!'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('away-message')), findsNothing);
+  });
+
+  testWidgets('the outfit follows the career role', (tester) async {
+    await startApp(tester);
+    expect(tester.widget<Character>(find.byType(Character)).role, 'Trainee');
+  });
+
+  testWidgets('the tabs switch the panel, and the main area stays', (
+    tester,
+  ) async {
+    await startApp(tester);
+    for (final (key, title) in [
+      ('skills', 'Learn skills'),
+      ('oneTime', 'Projects, team and tools'),
+      ('passive', 'Passive income'),
+      ('achievements', 'Achievements'),
+      ('store', 'Store'),
+      ('profile', 'Profile'),
+      ('career', 'Grow your career'),
+    ]) {
+      await tester.tap(find.byKey(Key('tab-$key')));
+      await tester.pump();
+      expect(_text(tester, 'panel-title'), title);
+      expect(find.byKey(const Key('balance')), findsOneWidget);
+      expect(find.byType(Character), findsOneWidget);
+    }
+  });
+
+  testWidgets('the panel expands and collapses', (tester) async {
+    await startApp(tester);
+    final panel = find.byKey(const Key('game-panel'));
+    final collapsed = tester.getSize(panel).height;
+
+    await tester.tap(find.byKey(const Key('panel-expand')));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(panel).height, greaterThan(collapsed * 1.5));
+
+    await tester.tap(find.byKey(const Key('panel-expand')));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(panel).height, collapsed);
+  });
+
+  testWidgets('a gig pays once, then waits a week', (tester) async {
+    await startApp(tester);
+    await tester.tap(find.byKey(const Key('tab-oneTime')));
+    await tester.pump();
+
+    await tester.tap(find.byKey(const Key('do-gig')));
+    await tester.pump();
+
+    expect(_text(tester, 'balance'), r'$40.00');
+    expect(find.text('Next gig in 7 days'), findsOneWidget);
+    expect(
+      tester.widget<PriceButton>(find.byKey(const Key('do-gig'))).onPressed,
+      isNull,
+    );
+  });
+
+  testWidgets('a buy button without enough money works like a tap', (
+    tester,
+  ) async {
+    final sounds = _CountingSounds();
+    await startApp(
+      tester,
+      sounds: sounds,
+      saved: const GameState(
+        balance: Money.zero,
+        deposit: Money.zero,
+        elapsedMinutes: 0,
+        upgradeLevels: {},
+      ),
+    );
+
+    await tester.tap(find.byKey(const Key('buy-microjob')));
+    await tester.pumpAndSettle();
+
+    expect(_text(tester, 'balance'), r'$0.10');
+    expect(sounds.taps, 1);
+    expect(find.byKey(const Key('details-close')), findsNothing);
+  });
+
+  testWidgets('a gig offer can be skipped for a new one next week', (
+    tester,
+  ) async {
+    await startApp(tester);
+    await tester.tap(find.byKey(const Key('tab-oneTime')));
+    await tester.pump();
+
+    await tester.tap(find.byKey(const Key('skip-gig')));
+    await tester.pump();
+
+    expect(_text(tester, 'balance'), r'$10.00');
+    expect(find.text('Next gig in 7 days'), findsOneWidget);
+    expect(find.byKey(const Key('skip-gig')), findsNothing);
+  });
+
+  testWidgets('options can be bought and sold before they expire', (
+    tester,
+  ) async {
+    await startApp(
+      tester,
+      saved: const GameState(
+        balance: Money.dollars(1000),
+        deposit: Money.zero,
+        upgradeLevels: {},
+        elapsedMinutes: 0,
+        skills: {'options': 10},
+        rngSeed: 5,
+      ),
+    );
+    await tester.tap(find.byKey(const Key('tab-passive')));
+    await tester.tap(find.byKey(const Key('panel-expand')));
+    await tester.pumpAndSettle();
+    final scrollable = find
+        .descendant(
+          of: find.byKey(const Key('game-panel')),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('investment-options')),
+      60,
+      scrollable: scrollable,
+    );
+    await tester.tap(find.byKey(const Key('investment-options')));
+    await tester.pumpAndSettle();
+    await _sheetScrollTo(tester, 'option-up');
+    await tester.tap(find.byKey(const Key('option-up')));
+    await tester.pump();
+    expect(_text(tester, 'balance'), r'$900.00');
+
+    await _sheetScrollTo(tester, 'sell-option-0');
+    await tester.tap(find.byKey(const Key('sell-option-0')));
+    await tester.pump();
+    expect(find.byKey(const Key('sell-option-0')), findsNothing);
+    // Sold at once, the contract returns its value less the spread.
+    expect(_text(tester, 'balance'), startsWith(r'$99'));
+  });
+
+  testWidgets('Passive lists investments in the order of Skills', (
+    tester,
+  ) async {
+    await startApp(tester);
+    await tester.tap(find.byKey(const Key('tab-passive')));
+    await tester.tap(find.byKey(const Key('panel-expand')));
+    await tester.pumpAndSettle();
+    final names = [
+      for (final t in tester.widgetList<Text>(
+        find.descendant(
+          of: find.byKey(const Key('game-panel')),
+          matching: find.byType(Text),
+        ),
+      ))
+        t.data,
+    ];
+    final order = [
+      for (final n in [
+        'Stocks',
+        'Dividend stocks',
+        'Bonds',
+        'ETF',
+        'Options',
+        'Crypto',
+      ])
+        names.indexOf(n),
+    ];
+    expect(order.every((i) => i >= 0), isTrue, reason: '$names');
+    expect([...order]..sort(), order);
+  });
+
+  testWidgets('a sheet closes with its X button', (tester) async {
+    await startApp(tester);
+    await _openBank(tester);
+    expect(find.byKey(const Key('sheet-handle')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('sheet-close')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('sheet-handle')), findsNothing);
+  });
+
+  testWidgets('a one-time item is bought once and raises tap income', (
+    tester,
+  ) async {
+    await startApp(tester, saved: funded);
+    await tester.tap(find.byKey(const Key('tab-oneTime')));
+    await tester.pump();
+
+    await tester.tap(find.byKey(const Key('buy-item-chair')));
+    await tester.pump();
+    // The first one-time item is an achievement too.
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.tap(find.text('Awesome!'));
+    await tester.pump();
+
+    expect(_text(tester, 'balance'), r'$40.00');
+    await tester.tap(find.byKey(const Key('panel-expand')));
+    await tester.pumpAndSettle();
+    expect(find.text('Owned'), findsOneWidget);
+    expect(find.text(r'$0.11'), findsOneWidget);
+  });
+
+  testWidgets('reaching an achievement shows a window with a sound', (
+    tester,
+  ) async {
+    final sounds = _CountingSounds();
+    await startApp(tester, sounds: sounds);
+
+    await work(tester, 100);
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.byKey(const Key('achievement-window')), findsOneWidget);
+    expect(find.text('Getting the hang of it'), findsOneWidget);
+    expect(sounds.achievements, 1);
+
+    // Tapping around the window keeps working, once energy came back.
+    await tester.pump(const Duration(seconds: 1));
+    final field = tester.getRect(find.byKey(const Key('tap-field')));
+    await tester.tapAt(field.bottomLeft + const Offset(20, -30));
+    await tester.pump();
+    expect(_text(tester, 'balance'), r'$20.10');
+    expect(find.byKey(const Key('achievement-window')), findsOneWidget);
+
+    // It stays until the player closes it.
+    await tester.pump(const Duration(seconds: 30));
+    expect(find.byKey(const Key('achievement-window')), findsOneWidget);
+    await tester.tap(find.text('Awesome!'));
+    await tester.pump();
+    expect(find.byKey(const Key('achievement-window')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('tab-achievements')));
+    await tester.pump();
+    expect(_text(tester, 'achievement-count'), startsWith('1 of '));
+  });
+
+  testWidgets('the profile counts taps', (tester) async {
+    await startApp(tester);
+    await work(tester, 3);
+    await tester.tap(find.byKey(const Key('tab-profile')));
+    await tester.pump();
+
+    final row = find.byKey(const Key('stat-taps'));
+    await tester.scrollUntilVisible(
+      row,
+      60,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('game-panel')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(find.descendant(of: row, matching: find.text('3')), findsOneWidget);
+  });
+
+  testWidgets('without a store, products cannot be bought', (tester) async {
+    await startApp(tester);
+    await tester.tap(find.byKey(const Key('tab-store')));
+    await tester.tap(find.byKey(const Key('panel-expand')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('store-status')), findsOneWidget);
+    expect(
+      tester
+          .widget<PriceButton>(find.byKey(const Key('store-golden_briefcase')))
+          .onPressed,
+      isNull,
+    );
+  });
+
+  testWidgets('unconfigured rewards stay disabled', (tester) async {
+    await startApp(tester, ads: PhoneAdGateway());
+    await tester.tap(find.byKey(const Key('tab-store')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Coming soon'), findsNWidgets(2));
+    expect(find.byKey(const Key('ad-privacy')), findsNothing);
+    for (final id in ['in_the_zone', 'lucky_coin']) {
+      final button = find.byKey(Key('ad-$id'));
+      expect(tester.widget<FilledButton>(button).onPressed, isNull);
+    }
+  });
+
+  testWidgets('watching an ad puts you in the zone, then it cools down', (
+    tester,
+  ) async {
+    final ads = _FakeAds();
+    await startApp(tester, ads: ads);
+    await tester.tap(find.byKey(const Key('tab-store')));
+    await tester.pump();
+
+    expect(find.text('Watch ad'), findsNWidgets(2));
+    await tester.tap(find.byKey(const Key('ad-in_the_zone')));
+    await tester.pump();
+    expect(ads.shown, 1);
+    expect(find.text('On · 30s'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('tab-career')));
+    await tester.pump();
+    await work(tester);
+    expect(_text(tester, 'balance'), r'$10.20');
+
+    // After 30 seconds the zone ends; the ad is ready again 5 minutes
+    // after watching.
+    final game = ProviderScope.containerOf(
+      tester.element(find.byType(Character)),
+    ).read(gameControllerProvider.notifier);
+    for (var i = 0; i < 30; i++) {
+      game.tick();
+    }
+    await tester.tap(find.byKey(const Key('tab-store')));
+    await tester.pump();
+    expect(find.text('4:30'), findsOneWidget);
+  });
+
+  testWidgets('the Lucky coin pays only for an ad watched to the end', (
+    tester,
+  ) async {
+    final ads = _FakeAds()..watchToTheEnd = false;
+    await startApp(tester, ads: ads);
+    await tester.tap(find.byKey(const Key('tab-store')));
+    await tester.pump();
+
+    await tester.tap(find.byKey(const Key('ad-lucky_coin')));
+    await tester.pump();
+    expect(_text(tester, 'balance'), r'$10.00');
+    expect(find.byKey(const Key('ads-message')), findsOneWidget);
+
+    ads.watchToTheEnd = true;
+    await tester.tap(find.byKey(const Key('ad-lucky_coin')));
+    await tester.pump();
+    expect(_text(tester, 'balance'), r'$60.00');
+  });
+
+  testWidgets('store items show their flavor text', (tester) async {
+    await startApp(tester);
+    await tester.tap(find.byKey(const Key('tab-store')));
+    await tester.tap(find.byKey(const Key('panel-expand')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('ads-status')), findsOneWidget);
+    expect(find.text('I love nepotism.'), findsOneWidget);
+  });
+
+  testWidgets('an achievement shows its progress and opens for details', (
+    tester,
+  ) async {
+    await startApp(tester);
+    await work(tester, 3);
+    await tester.tap(find.byKey(const Key('tab-achievements')));
+    await tester.pump();
+
+    expect(find.text('3 / 100'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('achievement-taps_100')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('achievement-details')), findsOneWidget);
+    expect(find.text('Tap 100 times.'), findsOneWidget);
+
+    // Tapping outside closes it.
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('achievement-details')), findsNothing);
+  });
+
+  testWidgets('buying plays the purchase sound', (tester) async {
+    final sounds = _CountingSounds();
+    await startApp(tester, saved: funded, sounds: sounds);
+
+    await tester.tap(find.byKey(const Key('buy-microjob')));
+    await tester.pump();
+    expect(sounds.purchases, 1);
+
+    await tester.tap(find.byKey(const Key('tab-oneTime')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('buy-item-chair')));
+    await tester.pump();
+    expect(sounds.purchases, 2);
+  });
+
+  testWidgets('fits a small 320 x 568 phone without overflow', (tester) async {
+    await startApp(tester, size: const Size(640, 1136));
+
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the Life tab switches how you live and what it costs', (
+    tester,
+  ) async {
+    await startApp(tester, saved: funded.copyWith(elapsedMinutes: 8 * 24 * 60));
+    expect(find.byKey(const Key('bar-energy')), findsOneWidget);
+    expect(find.byKey(const Key('bar-health')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('tab-life')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('panel-expand')));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('choose-studio')),
+      60,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('game-panel')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.ensureVisible(find.byKey(const Key('life-studio')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('choose-studio')));
+    await tester.pump();
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('life-studio')),
+        matching: find.text('Yours'),
+      ),
+      findsOneWidget,
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(LifeTab)),
+    );
+    final engine = container.read(gameEngineProvider);
+    final state = container.read(gameControllerProvider);
+    expect(engine.regularSpendingPerDay(state).cents, closeTo(7100, 30));
+  });
+
+  testWidgets('with no energy a tap says Too tired and earns nothing', (
+    tester,
+  ) async {
+    await startApp(
+      tester,
+      saved: funded.copyWith(life: const LifeState(energy: 0)),
+    );
+    await work(tester);
+    expect(_text(tester, 'balance'), r'$100.00');
+  });
+
+  testWidgets('when health runs out, the life ends and a new one starts', (
+    tester,
+  ) async {
+    await startApp(
+      tester,
+      saved: funded.copyWith(
+        elapsedMinutes: 23 * 60,
+        life: const LifeState(health: 10),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byKey(const Key('game-over')), findsOneWidget);
+    expect(find.text('Your life has ended'), findsOneWidget);
+
+    // Swiping shows every stat, section by section.
+    expect(_text(tester, 'game-over-page'), 'Summary');
+    await tester.drag(
+      find.byKey(const Key('game-over-pages')),
+      const Offset(-400, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(_text(tester, 'game-over-page'), 'Stars for your next life: 0');
+    await tester.drag(
+      find.byKey(const Key('game-over-pages')),
+      const Offset(-400, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(_text(tester, 'game-over-page'), 'Life');
+
+    await tester.tap(find.byKey(const Key('new-life')));
+    await tester.pump();
+    expect(find.byKey(const Key('game-over')), findsNothing);
+    expect(_text(tester, 'balance'), r'$10.00');
+    expect(find.textContaining('Age 18 · Day 1'), findsOneWidget);
+  });
+}

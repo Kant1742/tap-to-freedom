@@ -1,0 +1,52 @@
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/simulated_player.dart';
+
+/// Guards the pace of the real game: how long, in real minutes of play,
+/// things take. Tune with `dart run tool/balance_sim.dart`.
+void main() {
+  test('a normal player is promoted quickly at first, then less often', () {
+    final p = SimulatedPlayer()..playUntil(2.5);
+    expect(p.firstTime('Junior'), inInclusiveRange(4, 12));
+    expect(p.firstTime('Middle'), inInclusiveRange(17, 30));
+    expect(p.firstTime('Senior'), inInclusiveRange(50, 80));
+    expect(p.firstTime('Partner'), inInclusiveRange(110, 150));
+    expect(p.debtAt, isNull);
+  });
+
+  test('the first half hour brings something new every few minutes', () {
+    final p = SimulatedPlayer()..playUntil(0.5);
+    var last = 0.0;
+    for (final f in p.firsts) {
+      expect(f.minute - last, lessThan(5), reason: f.what);
+      last = f.minute;
+    }
+  });
+
+  test('a slow player who buys upgrades stays out of debt', () {
+    final p = SimulatedPlayer(tapsPerSecond: 0.7)..playUntil(1.5);
+    expect(p.firstTime('Junior'), lessThan(20));
+    expect(p.debtAt, isNull);
+  });
+
+  test('a player who never buys anything is safe at first, then loses', () {
+    final p = SimulatedPlayer(buys: false)..playUntil(1);
+    expect(p.debtAt, inInclusiveRange(12, 60));
+  });
+
+  test('the middle of the game keeps bringing new things', () {
+    final p = SimulatedPlayer()..playUntil(9);
+    expect(p.firstTime('General Partner'), inInclusiveRange(200, 280));
+    expect(p.firstTime('Executive'), inInclusiveRange(400, 520));
+    expect(p.debtAt, isNull);
+    // From hour one to nine, never more than an hour without a first.
+    final times = [
+      60.0,
+      ...p.firsts.map((f) => f.minute).where((m) => m > 60),
+      540.0,
+    ];
+    for (var i = 1; i < times.length; i++) {
+      expect(times[i] - times[i - 1], lessThan(60));
+    }
+  });
+}

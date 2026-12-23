@@ -1,0 +1,216 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../application/game_controller.dart';
+import '../../../application/game_sounds.dart';
+import '../../../domain/game_config.dart';
+import '../../../domain/one_time_item.dart';
+import '../../../domain/venture.dart';
+import 'details_dialog.dart';
+import 'panel_row.dart';
+import 'venture_rows.dart';
+
+/// Work beyond the daily job: a gig now and then, projects with a
+/// deadline, the team, and tools bought once.
+class OneTimeTab extends ConsumerWidget {
+  const OneTimeTab({super.key});
+
+  static const Map<String, (IconData, Color)> _looks = {
+    'chair': (Icons.chair_rounded, Color(0xFF8B5CF6)),
+    'laptop': (Icons.laptop_mac_rounded, Color(0xFF0EA5E9)),
+    'headphones': (Icons.headphones_rounded, Color(0xFFEC4899)),
+    'internet': (Icons.wifi_rounded, Color(0xFF22C55E)),
+  };
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final engine = ref.watch(gameEngineProvider);
+    final owned = ref.watch(gameControllerProvider.select((s) => s.items));
+    Widget row(OneTimeItemSpec item) => _ItemRow(
+      item: item,
+      look: _looks[item.id] ?? (Icons.star_rounded, Colors.amber),
+    );
+    final wanted = engine.config.items.where((i) => !owned.contains(i.id));
+    final bought = engine.config.items.where((i) => owned.contains(i.id));
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      children: [
+        const _GigRow(),
+        const ProjectSection(),
+        if (wanted.isNotEmpty) const PanelHeading('Tools'),
+        for (final item in wanted) row(item),
+        const VentureSection(VentureGroup.team),
+        const VentureSection(VentureGroup.team, owned: true),
+        if (bought.isNotEmpty) const PanelHeading('Your tools'),
+        for (final item in bought) row(item),
+      ],
+    );
+  }
+}
+
+class _GigRow extends ConsumerWidget {
+  const _GigRow();
+
+  static const Color _orange = Color(0xFFF97316);
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final engine = ref.watch(gameEngineProvider);
+    // Days left changes once a day; pay changes with the tap rate.
+    final (minutesLeft, pay, times) = ref.watch(
+      gameControllerProvider.select(
+        (s) => (engine.minutesUntilGig(s), engine.gigPay(s), s.gigMultiplier),
+      ),
+    );
+    final daysLeft =
+        (minutesLeft + GameConfig.minutesPerDay - 1) ~/
+        GameConfig.minutesPerDay;
+    final days = engine.config.gigCooldownDays;
+    final controller = ref.read(gameControllerProvider.notifier);
+    final ready = minutesLeft == 0;
+
+    return PanelRow(
+      key: const Key('gig'),
+      icon: Icons.delivery_dining_rounded,
+      color: _orange,
+      title: ready ? 'Weekend gig · ${times}x' : 'Weekend gig',
+      subtitle: ready
+          ? 'Earn ${pay.format()} · $times taps of work'
+          : 'Next gig in $daysLeft ${daysLeft == 1 ? 'day' : 'days'}',
+      onTap: () => showDetails(context, (context, ref) {
+        final s = ref.watch(gameControllerProvider);
+        return DetailsCard(
+          icon: Icons.delivery_dining_rounded,
+          color: _orange,
+          title: 'Weekend gig',
+          description:
+              'Extra work on the side, one offer every $days days. Each '
+              'offer pays a random ${engine.config.gigMinMultiplier}x to '
+              '${engine.config.gigMaxMultiplier}x your money per tap; big '
+              'ones are rare. Skip an offer to wait for the next one.',
+          facts: [
+            if (engine.canDoGig(s)) ...[
+              ('This offer', '${s.gigMultiplier}x'),
+              ('Pays', engine.gigPay(s).format()),
+            ],
+            ('Gigs done', '${s.stats.gigs}'),
+          ],
+          note: 'The Negotiation skill raises gig pay.',
+        );
+      }),
+      trailing: ready
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextButton(
+                  key: const Key('skip-gig'),
+                  onPressed: controller.skipGig,
+                  child: const Text('Skip'),
+                ),
+                PriceButton(
+                  key: const Key('do-gig'),
+                  icon: Icons.bolt_rounded,
+                  label: 'Do it',
+                  onPressed: controller.doGig,
+                ),
+              ],
+            )
+          : PriceButton(
+              key: const Key('do-gig'),
+              icon: Icons.bolt_rounded,
+              label: '${daysLeft}d',
+              onPressed: null,
+            ),
+    );
+  }
+}
+
+class _ItemRow extends ConsumerWidget {
+  const _ItemRow({required this.item, required this.look});
+
+  final OneTimeItemSpec item;
+  final (IconData, Color) look;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final engine = ref.watch(gameEngineProvider);
+    final (owned, affordable, cost) = ref.watch(
+      gameControllerProvider.select(
+        (s) => (
+          s.items.contains(item.id),
+          engine.canBuyItem(s, item.id),
+          engine.itemCost(s, item.id),
+        ),
+      ),
+    );
+    final (icon, color) = look;
+
+    return PanelRow(
+      icon: icon,
+      color: color,
+      title: item.name,
+      subtitle: '+${item.tapBonusPercent}% tap income · ${item.description}',
+      onTap: () => showDetails(context, (context, ref) {
+        final s = ref.watch(gameControllerProvider);
+        final has = s.items.contains(item.id);
+        return DetailsCard(
+          icon: icon,
+          color: color,
+          title: item.name,
+          description: item.description,
+          facts: [
+            ('Tap income', '+${item.tapBonusPercent}%'),
+            if (!has) ('Price now', engine.itemCost(s, item.id).format()),
+          ],
+          note: has
+              ? 'You own it.'
+              : 'Bought once, kept forever. Each item you buy makes the '
+                    'others ${engine.config.itemPriceGrowthPercent ~/ 100} '
+                    'times dearer.',
+          action: has ? null : _BuyItemButton(item: item),
+        );
+      }),
+      trailing: owned
+          ? const DoneBadge('Owned')
+          : PriceButton.price(
+              key: Key('buy-item-${item.id}'),
+              price: cost,
+              onPressed: affordable
+                  ? () {
+                      ref
+                          .read(gameControllerProvider.notifier)
+                          .buyItem(item.id);
+                      ref.read(gameSoundsProvider).purchase();
+                    }
+                  : null,
+            ),
+    );
+  }
+}
+
+/// The Buy button of an item's details window.
+class _BuyItemButton extends ConsumerWidget {
+  const _BuyItemButton({required this.item});
+
+  final OneTimeItemSpec item;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final engine = ref.watch(gameEngineProvider);
+    final (price, affordable) = ref.watch(
+      gameControllerProvider.select(
+        (s) => (engine.itemCost(s, item.id), engine.canBuyItem(s, item.id)),
+      ),
+    );
+    return PriceButton.price(
+      key: const Key('details-buy'),
+      price: price,
+      onPressed: affordable
+          ? () {
+              ref.read(gameControllerProvider.notifier).buyItem(item.id);
+              ref.read(gameSoundsProvider).purchase();
+            }
+          : null,
+    );
+  }
+}

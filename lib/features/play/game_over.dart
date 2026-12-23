@@ -1,0 +1,204 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/theme.dart';
+import '../../application/game_controller.dart';
+import '../../domain/game_config.dart';
+import '../../domain/story_rules.dart';
+import 'panel/profile_tab.dart';
+import 'welcome.dart';
+
+/// Covers the game when health runs out or the player retires: a short look back at this life,
+/// every stat one swipe away, and a way to start a new life.
+class GameOverOverlay extends ConsumerStatefulWidget {
+  const GameOverOverlay({super.key});
+
+  @override
+  ConsumerState<GameOverOverlay> createState() => _GameOverOverlayState();
+}
+
+class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
+  final PageController _pages = PageController();
+  int _page = 0;
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(gameControllerProvider);
+    final engine = ref.watch(gameEngineProvider);
+    final text = Theme.of(context).textTheme;
+    final retired = state.story.retired;
+    final stars = engine.starsEarned(state);
+    final years = state.elapsedMinutes ~/ GameConfig.minutesPerYear;
+    final summary = [
+      ('Age', '${engine.ageYears(state)}'),
+      ('Years on your own', '$years'),
+      ('Job', engine.career(state).title),
+      ('Net worth', engine.netWorth(state).format()),
+      ('Earned by working', state.stats.workEarned.format()),
+      (
+        'Achievements',
+        '${state.achievements.length} of ${engine.achievements.length}',
+      ),
+    ];
+    final pages = <(String, List<Widget>)>[
+      (
+        'Summary',
+        [
+          for (final (label, value) in summary)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Row(
+                children: [
+                  Expanded(child: Text(label, style: text.bodyMedium)),
+                  Text(
+                    value,
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+      (
+        'Stars for your next life: $stars',
+        [
+          for (final (label, count) in engine.lifeStars(state))
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Row(
+                children: [
+                  Expanded(child: Text(label, style: text.bodyMedium)),
+                  if (count == 0) const Text('-'),
+                  for (var i = 0; i < count; i++)
+                    const Icon(
+                      Icons.star_rounded,
+                      size: 20,
+                      color: AppTheme.gold,
+                    ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 8),
+          Text(
+            'Each star gives every later life '
+            '+${engine.config.tapPercentPerStar}% per tap and '
+            '${engine.config.cashPerStar.formatCompact()} more at the start.',
+            textAlign: TextAlign.center,
+            style: text.bodySmall,
+          ),
+        ],
+      ),
+      ...profileSections(state, engine),
+    ];
+    final colors = Theme.of(context).colorScheme;
+
+    return ColoredBox(
+      key: const Key('game-over'),
+      color: Colors.black54,
+      child: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Card(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      retired
+                          ? Icons.beach_access_rounded
+                          : Icons.local_florist_rounded,
+                      size: 44,
+                      color: AppTheme.gold,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      retired ? 'You are free' : 'Your life has ended',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${retired ? 'You retired on your own terms.' : 'Your health ran out.'} '
+                      'Swipe to see how this life went.',
+                      textAlign: TextAlign.center,
+                      style: text.bodyMedium,
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      pages[_page].$1,
+                      key: const Key('game-over-page'),
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w900,
+                        color: colors.primary,
+                      ),
+                    ),
+                    SizedBox(
+                      height: 260,
+                      child: PageView(
+                        key: const Key('game-over-pages'),
+                        controller: _pages,
+                        onPageChanged: (i) => setState(() => _page = i),
+                        children: [
+                          for (final (_, rows) in pages)
+                            ListView(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 6,
+                              ),
+                              children: rows,
+                            ),
+                        ],
+                      ),
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        for (var i = 0; i < pages.length; i++)
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 150),
+                            margin: const EdgeInsets.all(3),
+                            width: i == _page ? 18 : 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              color: i == _page
+                                  ? colors.primary
+                                  : colors.outlineVariant,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton(
+                      key: const Key('new-life'),
+                      onPressed: () =>
+                          ref.read(welcomeProvider.notifier).startNewLife(),
+                      child: Text(
+                        stars > 0
+                            ? 'Start a new life with $stars more '
+                                  '${stars == 1 ? 'star' : 'stars'}'
+                            : 'Start a new life',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

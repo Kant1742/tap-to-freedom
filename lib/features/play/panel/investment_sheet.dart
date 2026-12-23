@@ -1,0 +1,639 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/theme.dart';
+import '../../../application/game_controller.dart';
+import '../../../application/game_sounds.dart';
+import '../../../domain/economy.dart';
+import '../../../domain/game_config.dart';
+import '../../../domain/game_engine.dart';
+import '../../../domain/game_state.dart';
+import '../../../domain/investment.dart';
+import '../../../domain/market_stats.dart';
+import '../../../domain/money.dart';
+import 'game_sheet.dart';
+import 'panel_row.dart';
+import 'value_chart.dart';
+
+const Map<String, (IconData, Color)> _looks = {
+  'bonds': (Icons.receipt_long_rounded, Color(0xFF64748B)),
+  'etf': (Icons.pie_chart_rounded, Color(0xFF3B82F6)),
+  'dividend_stocks': (Icons.payments_rounded, Color(0xFF10B981)),
+  'stocks': (Icons.show_chart_rounded, Color(0xFF22C55E)),
+  'crypto': (Icons.currency_bitcoin_rounded, Color(0xFFF59E0B)),
+  'options': (Icons.casino_rounded, Color(0xFFA855F7)),
+};
+
+const Color _bankBlue = Color(0xFF3B82F6);
+
+(IconData, Color) _lookOf(InvestmentSpec spec) =>
+    _looks[spec.id] ?? (Icons.trending_up_rounded, AppTheme.gain);
+
+/// Money in an investment now.
+Money _valueOf(GameEngine engine, GameState s, InvestmentSpec spec) =>
+    spec.kind == InvestmentKind.options
+    ? engine.optionsValue(s)
+    : s.holdings[spec.id]?.value ?? Money.zero;
+
+/// "+$120.00 / +12.0%", or with minus signs for a loss.
+String signedWithPercent(Money amount, Money base) {
+  final sign = amount < Money.zero ? '' : '+';
+  final money = '$sign${amount.format()}';
+  if (base <= Money.zero) return money;
+  final percent = amount.cents / base.cents * 100;
+  return '$money / $sign${percent.toStringAsFixed(1)}%';
+}
+
+Color _signColor(Money amount) =>
+    amount < Money.zero ? AppTheme.loss : AppTheme.gain;
+
+String _pct(int bp) {
+  final v = bp / 100;
+  return '${v.toStringAsFixed(v.abs() >= 10 || bp % 100 == 0 ? 0 : 1)}%';
+}
+
+/// The bank deposit as a row of the Passive tab.
+class BankRow extends ConsumerWidget {
+  const BankRow({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final engine = ref.watch(gameEngineProvider);
+    final (deposit, rate) = ref.watch(
+      gameControllerProvider.select((s) => (s.deposit, engine.bankRateBp(s))),
+    );
+    return PanelRow(
+      key: const Key('investment-bank'),
+      icon: Icons.account_balance_rounded,
+      color: _bankBlue,
+      title: 'Bank deposit',
+      subtitle: '${_pct(rate)} a year · safe, open from the start',
+      onTap: () => showBankSheet(context),
+      trailing: deposit > Money.zero
+          ? Text(
+              deposit.formatCompact(),
+              key: const Key('deposit'),
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
+            )
+          : Icon(
+              Icons.chevron_right_rounded,
+              color: Theme.of(context).colorScheme.outline,
+            ),
+    );
+  }
+}
+
+/// One investment in the Passive tab. Tapping it shows its details, with
+/// buy and sell buttons once it is open.
+class InvestmentRow extends ConsumerWidget {
+  const InvestmentRow({required this.spec, super.key});
+
+  final InvestmentSpec spec;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final engine = ref.watch(gameEngineProvider);
+    final (open, value) = ref.watch(
+      gameControllerProvider.select(
+        (s) => (engine.isInvestmentOpen(s, spec), _valueOf(engine, s, spec)),
+      ),
+    );
+    final (icon, color) = _lookOf(spec);
+    final skill = engine.skillById(spec.skillId);
+
+    if (!open) {
+      return PanelRow(
+        key: Key('locked-investment-${spec.id}'),
+        icon: Icons.lock_outline_rounded,
+        color: color,
+        dimmed: true,
+        title: spec.name,
+        subtitle: 'Learn ${skill.name} to level ${spec.requiredSkillLevel}',
+        trailing: LockBadge('Skill ${spec.requiredSkillLevel}'),
+        onTap: () => showInvestmentSheet(context, spec),
+      );
+    }
+
+    return PanelRow(
+      key: Key('investment-${spec.id}'),
+      icon: icon,
+      color: color,
+      title: spec.name,
+      subtitle: spec.summary,
+      onTap: () => showInvestmentSheet(context, spec),
+      trailing: value > Money.zero
+          ? Text(
+              value.formatCompact(),
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
+            )
+          : Icon(
+              Icons.chevron_right_rounded,
+              color: Theme.of(context).colorScheme.outline,
+            ),
+    );
+  }
+}
+
+/// The bank deposit's window: its value, interest, graphs and buttons.
+Future<void> showBankSheet(BuildContext context) => showGameSheet(
+  context,
+  icon: Icons.account_balance_rounded,
+  color: _bankBlue,
+  title: 'Bank deposit',
+  children: (context, ref) {
+    final engine = ref.watch(gameEngineProvider);
+    final state = ref.watch(gameControllerProvider);
+    final controller = ref.read(gameControllerProvider.notifier);
+    final hasCash = state.balance > Money.zero;
+    final hasDeposit = state.deposit > Money.zero;
+    final text = Theme.of(context).textTheme;
+    return [
+      Text(
+        'Safe and simple: the bank pays interest every hour, and for up to '
+        '3 hours while the app is closed. The rate follows inflation. Money '
+        'in the bank is safe from spending, but you cannot use it until you '
+        'withdraw it.',
+        style: text.bodyMedium,
+      ),
+      const SizedBox(height: 12),
+      _Charts(
+        mine: state.economy.portfolioHistory['bank'],
+        market: state.economy.marketHistory['bank'],
+        startAge: engine.config.startingAgeYears,
+        marketLabel: 'Interest rate',
+        marketNote: "The bank's interest rate, year by year.",
+        marketFormat: _pct,
+      ),
+      const SizedBox(height: 12),
+      _Line(
+        'In the bank',
+        state.deposit.format(),
+        key: const Key('bank-value'),
+      ),
+      _Line('Interest paid out', state.stats.interestEarned.format()),
+      _Line(
+        'Total returns',
+        signedWithPercent(engine.totalReturns(state, 'bank'), Money.zero),
+        color: AppTheme.gain,
+      ),
+      const SizedBox(height: 8),
+      _Line(
+        'Interest now',
+        '${_pct(engine.bankRateBp(state))} a year',
+        small: true,
+      ),
+      _Line(
+        'Inflation this year',
+        _pct(engine.inflationBp(state)),
+        small: true,
+      ),
+      _Line(
+        'Earns now',
+        '${engine.bankIncomePerDay(state).format()} a day',
+        small: true,
+      ),
+      const SizedBox(height: 12),
+      _ButtonPair(
+        left: FilledButton(
+          key: const Key('deposit-share'),
+          style: FilledButton.styleFrom(backgroundColor: _bankBlue),
+          onPressed: hasCash ? controller.depositShareOfCash : null,
+          child: FittedBox(
+            child: Text('Deposit ${engine.config.depositSharePercent}%'),
+          ),
+        ),
+        right: FilledButton(
+          key: const Key('deposit-all'),
+          style: FilledButton.styleFrom(backgroundColor: _bankBlue),
+          onPressed: hasCash ? () => controller.deposit(state.balance) : null,
+          child: const FittedBox(child: Text('Deposit all')),
+        ),
+      ),
+      const SizedBox(height: 8),
+      _ButtonPair(
+        left: OutlinedButton(
+          key: const Key('withdraw-share'),
+          onPressed: hasDeposit ? controller.withdrawShare : null,
+          child: FittedBox(
+            child: Text('Withdraw ${engine.config.depositSharePercent}%'),
+          ),
+        ),
+        right: OutlinedButton(
+          key: const Key('withdraw-all'),
+          onPressed: hasDeposit ? controller.withdrawAll : null,
+          child: const FittedBox(child: Text('Withdraw all')),
+        ),
+      ),
+    ];
+  },
+);
+
+/// Opens the details of [spec].
+Future<void> showInvestmentSheet(BuildContext context, InvestmentSpec spec) {
+  final (icon, color) = _lookOf(spec);
+  return showGameSheet(
+    context,
+    icon: icon,
+    color: color,
+    title: spec.name,
+    children: (context, ref) => _investmentContent(context, ref, spec),
+  );
+}
+
+List<Widget> _investmentContent(
+  BuildContext context,
+  WidgetRef ref,
+  InvestmentSpec spec,
+) {
+  final engine = ref.watch(gameEngineProvider);
+  final state = ref.watch(gameControllerProvider);
+  final controller = ref.read(gameControllerProvider.notifier);
+  final isOptions = spec.kind == InvestmentKind.options;
+  final open = engine.isInvestmentOpen(state, spec);
+  final holding = state.holdings[spec.id];
+  final hasCash = open && state.balance > Money.zero;
+  final text = Theme.of(context).textTheme;
+  final feePercent = engine.config.tradeFeeBp / 100;
+  final skill = engine.skillById(spec.skillId);
+  final share = engine.config.depositSharePercent;
+  final value = _valueOf(engine, state, spec);
+  final putIn = isOptions
+      ? engine.optionsStake(state)
+      : holding?.invested ?? Money.zero;
+  final pnl = value - putIn;
+  final returns = state.returnsOf(spec.id);
+  final total = engine.totalReturns(state, spec.id);
+
+  void buy(VoidCallback action) {
+    action();
+    ref.read(gameSoundsProvider).purchase();
+  }
+
+  return [
+    Text(spec.description, style: text.bodyMedium),
+    if (!open) ...[
+      const SizedBox(height: 8),
+      Text(
+        'Learn ${skill.name} to level ${spec.requiredSkillLevel} on the '
+        'Skills tab to open it.',
+        key: const Key('investment-locked-note'),
+        style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w800),
+      ),
+    ],
+    const SizedBox(height: 12),
+    _Charts(
+      mine: state.economy.portfolioHistory[spec.id],
+      // Options follow the stock market.
+      market: state.economy.marketHistory[isOptions ? 'etf' : spec.id],
+      startAge: engine.config.startingAgeYears,
+      marketLabel: 'Market',
+      marketNote: isOptions
+          ? r'The stock market: what $100 in the ETF when your life began '
+                'would be worth now.'
+          : r'What $100 put in when your life began would be worth now.',
+    ),
+    const SizedBox(height: 12),
+    _Line('Value', value.format(), key: const Key('investment-value')),
+    _Line('Put in', putIn.format()),
+    _Line(
+      'PNL',
+      signedWithPercent(pnl, putIn),
+      color: _signColor(pnl),
+      key: const Key('investment-pnl'),
+    ),
+    if (spec.kind == InvestmentKind.market)
+      _Line('Paid out in dividends', returns.paidOut.format()),
+    if (spec.kind == InvestmentKind.bond)
+      _Line('Paid out in interest', returns.paidOut.format()),
+    _Line(
+      'Total returns',
+      total < Money.zero ? total.format() : '+${total.format()}',
+      color: _signColor(total),
+      key: const Key('investment-total'),
+    ),
+    const SizedBox(height: 8),
+    for (final (label, fact) in _facts(engine, state, spec))
+      _Line(label, fact, small: true),
+    if (isOptions) ..._contracts(context, ref, engine, state),
+    const SizedBox(height: 12),
+    if (isOptions)
+      _ButtonPair(
+        left: FilledButton(
+          key: const Key('option-up'),
+          onPressed: hasCash
+              ? () => buy(
+                  () => controller.buyOption(controller.investShare, up: true),
+                )
+              : null,
+          child: FittedBox(child: Text('Up · $share% of cash')),
+        ),
+        right: FilledButton(
+          key: const Key('option-down'),
+          style: FilledButton.styleFrom(backgroundColor: AppTheme.loss),
+          onPressed: hasCash
+              ? () => buy(
+                  () => controller.buyOption(controller.investShare, up: false),
+                )
+              : null,
+          child: FittedBox(child: Text('Down · $share% of cash')),
+        ),
+      )
+    else ...[
+      _ButtonPair(
+        left: FilledButton(
+          key: const Key('invest-share'),
+          onPressed: hasCash
+              ? () => buy(
+                  () => controller.invest(spec.id, controller.investShare),
+                )
+              : null,
+          child: FittedBox(child: Text('Invest $share%')),
+        ),
+        right: FilledButton(
+          key: const Key('invest-all'),
+          onPressed: hasCash
+              ? () => buy(() => controller.invest(spec.id, state.balance))
+              : null,
+          child: const FittedBox(child: Text('Invest all')),
+        ),
+      ),
+      const SizedBox(height: 8),
+      _ButtonPair(
+        left: OutlinedButton(
+          key: const Key('sell-share'),
+          onPressed: holding == null
+              ? null
+              : () => controller.sell(spec.id, 10),
+          child: const FittedBox(child: Text('Sell 10%')),
+        ),
+        right: OutlinedButton(
+          key: const Key('sell-all'),
+          onPressed: holding == null
+              ? null
+              : () => controller.sell(spec.id, 100),
+          child: const FittedBox(child: Text('Sell all')),
+        ),
+      ),
+    ],
+    const SizedBox(height: 10),
+    Text(
+      'A $feePercent% fee is paid when you buy and when you sell. Prices move '
+      'once a day, at midnight.',
+      style: text.bodySmall,
+    ),
+  ];
+}
+
+/// How it behaves now, at the player's skill, and in real history.
+List<(String, String)> _facts(
+  GameEngine engine,
+  GameState state,
+  InvestmentSpec spec,
+) {
+  final skill = engine.skillById(spec.skillId);
+  final level = state.skillLevel(spec.skillId);
+  final facts = <(String, String)>[
+    ('Your ${skill.name} skill', '$level/${skill.maxLevel}'),
+  ];
+  List<(String, String)> history(MarketStats m) => [
+    ('Real life since 1970', 'about ${_pct(m.averageBp)} a year'),
+    ('Worst year', '${_pct(m.worstYearBp)} in ${m.worstYear}'),
+    (
+      'Biggest fall',
+      '${_pct(m.biggestFallBp)} from ${m.fallYear}, '
+          '${(m.recoveryMonths / 12).round()} years to recover',
+    ),
+  ];
+  switch (spec.kind) {
+    case InvestmentKind.fund:
+      facts.addAll([
+        ('Skill bonus', '+${_pct(engine.skillGrowthBp(state, spec))} a year'),
+        ...history(MarketStats.stocks),
+      ]);
+    case InvestmentKind.market:
+      facts.addAll([
+        (
+          'Dividends now',
+          '${_pct(engine.dividendYieldBp(state, spec))} a year, in cash',
+        ),
+        ('Moves with the market', '${spec.betaPercent}%'),
+        ('Own swings', _pct(engine.ownVolatilityBp(state, spec))),
+        ('Skill bonus', '+${_pct(engine.skillGrowthBp(state, spec))} a year'),
+      ]);
+    case InvestmentKind.bond:
+      facts.addAll([
+        ('Interest now', '${_pct(engine.bondRateBp(state))} a year'),
+        (
+          'Chance of a default',
+          '${_pct(engine.bondDefaultChanceBp(state))} a year',
+        ),
+        ...history(MarketStats.bonds),
+      ]);
+    case InvestmentKind.crypto:
+      facts.addAll([
+        ('Chance of a good year', '${engine.cryptoGoodYearPercent(state)}%'),
+        (
+          'Chance of going to zero',
+          '${_pct(engine.cryptoZeroChanceBp(state))} a year',
+        ),
+      ]);
+    case InvestmentKind.options:
+      facts.addAll([
+        ('Contract length', '${engine.config.optionDays} days'),
+        ('Most it can pay', '${engine.config.optionMaxPayout}x the stake'),
+      ]);
+  }
+  return facts;
+}
+
+List<Widget> _contracts(
+  BuildContext context,
+  WidgetRef ref,
+  GameEngine engine,
+  GameState state,
+) {
+  final small = Theme.of(context).textTheme.bodySmall;
+  if (state.optionContracts.isEmpty) {
+    return [
+      const SizedBox(height: 8),
+      Text('No open contracts.', style: small),
+    ];
+  }
+  return [
+    const SizedBox(height: 8),
+    for (var i = 0; i < state.optionContracts.length; i++)
+      _ContractRow(index: i, contract: state.optionContracts[i]),
+  ];
+}
+
+class _ContractRow extends ConsumerWidget {
+  const _ContractRow({required this.index, required this.contract});
+
+  final int index;
+  final OptionContract contract;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final engine = ref.watch(gameEngineProvider);
+    final state = ref.watch(gameControllerProvider);
+    final value = engine.optionValue(state, contract);
+    final pnl = value - contract.stake;
+    final minutes = contract.expiresMinute - state.elapsedMinutes;
+    final days =
+        (minutes + GameConfig.minutesPerDay - 1) ~/ GameConfig.minutesPerDay;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Icon(
+            contract.up
+                ? Icons.trending_up_rounded
+                : Icons.trending_down_rounded,
+            color: contract.up ? AppTheme.gain : AppTheme.loss,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${contract.up ? 'Up' : 'Down'} · ${value.format()}',
+                  style: const TextStyle(fontWeight: FontWeight.w900),
+                ),
+                Text(
+                  '${signedWithPercent(pnl, contract.stake)} · '
+                  '${days <= 1 ? 'ends today' : 'ends in $days days'}',
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: _signColor(pnl)),
+                ),
+              ],
+            ),
+          ),
+          OutlinedButton(
+            key: Key('sell-option-$index'),
+            onPressed: () =>
+                ref.read(gameControllerProvider.notifier).sellOption(index),
+            child: const Text('Sell'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Your money" and "Market" graphs with a switch between them.
+class _Charts extends StatefulWidget {
+  const _Charts({
+    required this.mine,
+    required this.market,
+    required this.startAge,
+    required this.marketLabel,
+    required this.marketNote,
+    this.marketFormat,
+  });
+
+  final ValueHistory? mine;
+  final ValueHistory? market;
+  final int startAge;
+  final String marketLabel;
+  final String marketNote;
+  final String Function(int)? marketFormat;
+
+  @override
+  State<_Charts> createState() => _ChartsState();
+}
+
+class _ChartsState extends State<_Charts> {
+  bool? _market;
+
+  @override
+  Widget build(BuildContext context) {
+    final mine = widget.mine;
+    final showMarket = _market ?? (mine == null || mine.isEmpty);
+    final points = (showMarket ? widget.market : mine)?.points() ?? const [];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SegmentedButton<bool>(
+          segments: [
+            const ButtonSegment(value: false, label: Text('Your money')),
+            ButtonSegment(value: true, label: Text(widget.marketLabel)),
+          ],
+          selected: {showMarket},
+          showSelectedIcon: false,
+          onSelectionChanged: (v) => setState(() => _market = v.single),
+        ),
+        const SizedBox(height: 8),
+        ValueChart(
+          key: const Key('investment-chart'),
+          points: points,
+          startAge: widget.startAge,
+          format: showMarket && widget.marketFormat != null
+              ? widget.marketFormat!
+              : (v) => Money.cents(v).formatCompact(),
+        ),
+        Text(
+          showMarket ? widget.marketNote : 'Your money in it, day by day.',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
+    );
+  }
+}
+
+class _ButtonPair extends StatelessWidget {
+  const _ButtonPair({required this.left, required this.right});
+
+  final Widget left;
+  final Widget right;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(child: left),
+      const SizedBox(width: 8),
+      Expanded(child: right),
+    ],
+  );
+}
+
+class _Line extends StatelessWidget {
+  const _Line(
+    this.label,
+    this.value, {
+    this.color,
+    this.small = false,
+    super.key,
+  });
+
+  final String label;
+  final String value;
+  final Color? color;
+  final bool small;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = small ? Theme.of(context).textTheme.bodySmall : null;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: Text(label, style: style)),
+          const SizedBox(width: 12),
+          Flexible(
+            flex: small ? 2 : 1,
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: (style ?? const TextStyle()).copyWith(
+                fontWeight: FontWeight.w900,
+                color: color,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

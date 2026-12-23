@@ -1,0 +1,326 @@
+import 'money.dart';
+import 'booster.dart';
+import 'investment.dart';
+import 'life.dart';
+import 'life_event.dart';
+import 'one_time_item.dart';
+import 'skill.dart';
+import 'upgrade.dart';
+import 'venture.dart';
+
+/// Balance numbers for the game. Kept in one place so tuning the game never
+/// means hunting through the engine.
+final class GameConfig {
+  const GameConfig({
+    this.gameMinutesPerTick = 360,
+    this.startingAgeYears = 18,
+    this.startingBalance = const Money.dollars(100),
+    this.baseRatePerClick = const Money.dollars(3),
+    this.upgrades = defaultUpgrades,
+    this.lifeOptions = defaultLifeOptions,
+    this.freeLivingDays = 75,
+    this.halfLivingDays = 180,
+    this.bankRateBelowInflationBp = 100,
+    this.bankRateMinBp = 50,
+    this.awayMaxRealSeconds = 3 * 60 * 60,
+    this.awayMinutesPerSecond = 60,
+    this.marketWiggleBp = 600,
+    this.items = defaultItems,
+    this.gigCooldownDays = 90,
+    this.gigMinMultiplier = 2,
+    this.gigMaxMultiplier = 50,
+    this.wealthMilestones = defaultWealthMilestones,
+    this.minGigPay = const Money.dollars(60),
+    this.depositSharePercent = 10,
+    this.lifestyleCreepPercent = 20,
+    this.itemPriceGrowthPercent = 300,
+    this.skills = defaultSkills,
+    this.investments = defaultInvestments,
+    this.tradeFeeBp = 10,
+    this.dividendsPerYear = 2,
+    this.bondRatePerSkillBp = 10,
+    this.bondDefaultChanceBp = 300,
+    this.bondDefaultCutPerSkillBp = 25,
+    this.bondDefaultLossPercent = 40,
+    this.cryptoGoodYearPercent = 25,
+    this.cryptoGoodYearPerSkillPercent = 1,
+    this.cryptoZeroChanceBp = 500,
+    this.cryptoZeroCutPerSkillBp = 30,
+    this.cryptoDailyVolatilityBp = 6000,
+    this.optionDays = 30,
+    this.optionMaxPayout = 5,
+    this.optionImpliedVolatilityBp = 2000,
+    this.optionSpreadPercent = 3,
+    this.focusPercentPerLevel = 5,
+    this.frugalityPercentPerLevel = 3,
+    this.negotiationPercentPerLevel = 10,
+    this.zoneTicks = 30,
+    this.adCooldownTicks = 5 * 60,
+    this.luckyCoinTaps = 500,
+    this.bossCousinPercent = 50,
+    this.maxEnergy = 100,
+    this.energyRefillPerDay = 8,
+    this.lowHappiness = 30,
+    this.highHappiness = 70,
+    this.lowHappinessRefillPercent = 50,
+    this.lowHappinessTapPercent = 80,
+    this.highHappinessTapPercent = 110,
+    this.goodDayHappiness = lifePoint * 2 ~/ 60,
+    this.debtHappiness = lifePoint * 5 ~/ 60,
+    this.exhaustionHappiness = lifePoint * 3 ~/ 60,
+    this.exhaustionsCountedPerDay = 1,
+    this.healthDeclinePerYear = const [(50, 5), (70, 15), (999, 30)],
+    this.exhaustionHealth = 0,
+    this.unhappyHealthPercent = 150,
+    this.debtHealthPercent = 200,
+    this.holidayEveryDays = 180,
+    this.boosters = defaultBoosters,
+    this.happinessDriftBp = 33,
+    this.boosterHealthCapPercent = 50,
+    this.napRefillTimes = 5,
+    this.machineCoffeePrice = const Money.dollars(4),
+    this.homeGymEnergy = 15,
+    this.ventures = defaultVentures,
+    this.ventureResalePercent = 80,
+    this.taxPercentPerLevel = 3,
+    this.partnerHappiness = lifePoint ~/ 60,
+    this.kidsHappiness = lifePoint ~/ 80,
+    this.kidsCostPerDay = const Money.dollars(14),
+    this.dealTaps = 1000,
+    this.dealDays = 200,
+    this.events = defaultEvents,
+    this.firstEventDay = 60,
+    this.eventEveryDays = const [110, 130, 160, 240, 300, 380, 450],
+    this.eventRepeatGap = 9,
+    this.retireAge = 50,
+    this.retireAnywayAge = 65,
+    this.tapPercentPerStar = 2,
+    this.cashPerStar = const Money.dollars(20),
+    this.maxLegacyStars = 60,
+  });
+
+  /// In-game minutes that pass on each real-time tick (one tick per second).
+  final int gameMinutesPerTick;
+
+  /// The character's age when a new game starts.
+  final int startingAgeYears;
+
+  final Money startingBalance;
+
+  /// Money earned per click before any upgrades.
+  final Money baseRatePerClick;
+
+  /// What the player can buy to earn more per click.
+  final List<UpgradeSpec> upgrades;
+
+  /// Life choices (housing, food, health care, holidays), whose daily costs
+  /// are the cost of living, charged continuously over each in-game day.
+  final List<LifeOptionSpec> lifeOptions;
+
+  /// Days at the start of a game when living costs are already paid, and
+  /// the day until which the parents still pay half of them.
+  final int freeLivingDays;
+  final int halfLivingDays;
+
+  /// The bank pays this much less than the year's inflation, but never
+  /// less than [bankRateMinBp].
+  final int bankRateBelowInflationBp;
+  final int bankRateMinBp;
+
+  /// Longest real time the bank earns interest while the app is closed.
+  final int awayMaxRealSeconds;
+
+  /// Game minutes that pass for the bank per real second with the app
+  /// closed: slower than while playing, so staying away never beats it.
+  final int awayMinutesPerSecond;
+
+  /// Extra day-to-day swings of the stock market on top of the real
+  /// monthly moves, yearly, in basis points.
+  final int marketWiggleBp;
+
+  /// One-time purchases.
+  final List<OneTimeItemSpec> items;
+
+  /// Days between gigs.
+  final int gigCooldownDays;
+
+  /// Each gig pays a random number of taps of work, from the smallest to
+  /// the biggest multiplier; big ones are rare.
+  final int gigMinMultiplier;
+  final int gigMaxMultiplier;
+
+  /// Net worth milestones and how much each raises living costs, in
+  /// percent, when first reached.
+  final List<(Money, int)> wealthMilestones;
+  final Money minGigPay;
+
+  /// Share of cash the "Deposit" button puts in the bank, in percent.
+  final int depositSharePercent;
+
+  /// How much living costs rise with each promotion to a new role, in
+  /// percent. Rises add up: two promotions mean 1.2 x 1.2.
+  final int lifestyleCreepPercent;
+
+  /// Each one-time item bought multiplies the price of the others by this
+  /// percentage (300 = triple).
+  final int itemPriceGrowthPercent;
+
+  final List<SkillSpec> skills;
+  final List<InvestmentSpec> investments;
+
+  /// Fee for buying and for selling an investment (10 = 0.1%).
+  final int tradeFeeBp;
+
+  /// Dividends are paid this many times a year, on random days.
+  final int dividendsPerYear;
+
+  /// Bonds pay the real year's 10-year bond rate plus this much per Bonds
+  /// skill level, and may default: yearly chance (cut by each level) and
+  /// the share of value lost.
+  final int bondRatePerSkillBp;
+  final int bondDefaultChanceBp;
+  final int bondDefaultCutPerSkillBp;
+  final int bondDefaultLossPercent;
+
+  /// Crypto: chance a year is a good one (up 50% to 300%; otherwise down
+  /// 60% to up 3%), yearly chance of going to zero, and daily noise.
+  final int cryptoGoodYearPercent;
+  final int cryptoGoodYearPerSkillPercent;
+  final int cryptoZeroChanceBp;
+  final int cryptoZeroCutPerSkillBp;
+  final int cryptoDailyVolatilityBp;
+
+  /// Options: contract length in game days, the most a contract can pay
+  /// (times the stake), the market swings used to price contracts, and
+  /// how much below fair value a contract is worth right after buying.
+  final int optionDays;
+  final int optionMaxPayout;
+  final int optionImpliedVolatilityBp;
+  final int optionSpreadPercent;
+
+  /// Life skills, per level.
+  final int focusPercentPerLevel;
+  final int frugalityPercentPerLevel;
+  final int negotiationPercentPerLevel;
+
+  /// How long "In the zone" doubles tap income, and how long until an ad
+  /// reward can be collected again, in ticks (real seconds while playing).
+  final int zoneTicks;
+  final int adCooldownTicks;
+
+  /// The Lucky coin pays this many taps, plus a day of passive income.
+  final int luckyCoinTaps;
+
+  /// Extra tap income from the Boss's cousin, in percent.
+  final int bossCousinPercent;
+
+  /// Energy: the most the player can have, in points, and how much comes
+  /// back each game day (2 a second while playing). Each tap costs one point.
+  final int maxEnergy;
+  final int energyRefillPerDay;
+
+  /// Happiness below [lowHappiness] slows energy refill and cuts tap
+  /// income; above [highHappiness] it raises tap income (percentages).
+  final int lowHappiness;
+  final int highHappiness;
+  final int lowHappinessRefillPercent;
+  final int lowHappinessTapPercent;
+  final int highHappinessTapPercent;
+
+  /// Daily happiness changes, in life points: a day that ended richer, a
+  /// day that ended in debt, and each time energy ran out (counted up to
+  /// [exhaustionsCountedPerDay] a day).
+  final int goodDayHappiness;
+  final int debtHappiness;
+  final int exhaustionHappiness;
+  final int exhaustionsCountedPerDay;
+
+  /// Health lost each year by age: (up to this age, tenths of a point).
+  final List<(int, int)> healthDeclinePerYear;
+
+  /// Health lost each time energy runs out (counted like happiness), in
+  /// life points. 0: running out of energy is a happiness matter, because
+  /// an active player runs out nearly every hour.
+  final int exhaustionHealth;
+
+  /// How much faster health declines while unhappy or in debt, in percent.
+  final int unhappyHealthPercent;
+  final int debtHealthPercent;
+
+  /// The holiday trip comes every this many days and refills energy.
+  final int holidayEveryDays;
+
+  /// Consumables, actions and upgrades for energy, happiness and health.
+  final List<BoosterSpec> boosters;
+
+  /// Each day happiness moves this share (in basis points) of the way
+  /// to 50.
+  final int happinessDriftBp;
+
+  /// The most boosters together can slow health decline, in percent.
+  final int boosterHealthCapPercent;
+
+  /// How much faster energy refills during a nap.
+  final int napRefillTimes;
+
+  /// Coffee's price with a coffee machine, and the energy a gym session
+  /// takes with a home gym (points).
+  final Money machineCoffeePrice;
+  final int homeGymEnergy;
+
+  /// Team members, businesses and dreams, and what share of today's price
+  /// selling a business brings.
+  final List<VentureSpec> ventures;
+  final int ventureResalePercent;
+
+  /// Extra business income per level of the Tax skill, in percent.
+  final int taxPercentPerLevel;
+
+  /// Happiness a day from a partner and from children, in life points, and
+  /// what children at home cost before inflation and lifestyle.
+  final int partnerHappiness;
+  final int kidsHappiness;
+  final Money kidsCostPerDay;
+
+  /// A deal's stake, in taps of work, and how long it takes.
+  final int dealTaps;
+  final int dealDays;
+
+  /// Life events: the first day one can come, the days between them by
+  /// role, and how many others come before one repeats.
+  final List<LifeEventSpec> events;
+  final int firstEventDay;
+  final List<int> eventEveryDays;
+  final int eventRepeatGap;
+
+  /// The age from which the financially free, and everyone, can retire.
+  final int retireAge;
+  final int retireAnywayAge;
+
+  /// What each star from earlier lives gives in a new one.
+  final int tapPercentPerStar;
+  final Money cashPerStar;
+  final int maxLegacyStars;
+
+  static const int minutesPerDay = 24 * 60;
+  static const int daysPerYear = 365;
+  static const int minutesPerYear = minutesPerDay * daysPerYear;
+  static const int basisPointsPerUnit = 10000;
+}
+
+/// Lifestyle creep from wealth: +10% living costs at each milestone up to
+/// $1M, +25% at each one after.
+const List<(Money, int)> defaultWealthMilestones = [
+  (Money.dollars(10000), 10),
+  (Money.dollars(50000), 10),
+  (Money.dollars(100000), 10),
+  (Money.dollars(250000), 10),
+  (Money.dollars(500000), 10),
+  (Money.dollars(1000000), 10),
+  (Money.dollars(2500000), 25),
+  (Money.dollars(5000000), 25),
+  (Money.dollars(10000000), 25),
+  (Money.dollars(25000000), 25),
+  (Money.dollars(50000000), 25),
+  (Money.dollars(100000000), 25),
+];

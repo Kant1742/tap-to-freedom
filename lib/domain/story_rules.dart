@@ -1,0 +1,498 @@
+import 'dart:math';
+
+import 'booster.dart';
+import 'game_config.dart';
+import 'game_engine.dart';
+import 'game_state.dart';
+import 'life.dart';
+import 'life_event.dart';
+import 'money.dart';
+import 'random.dart';
+import 'story_state.dart';
+import 'venture.dart';
+
+/// The rules around the job: team, businesses, dreams, projects, deals,
+/// life events, family and retirement.
+extension StoryRules on GameEngine {
+  /// Random numbers for this moment. They come from the game's seed but do
+  /// not use it up, so markets move the same with or without them.
+  GameRandom _dice(GameState s, int salt) =>
+      GameRandom((s.rngSeed ^ (s.elapsedMinutes * 7919)) + salt)..nextDouble();
+
+  Money _taps(GameState s, int taps) => usualRatePerClick(s).times(taps);
+
+  GameState _pay(GameState s, Money amount, StoryState story) {
+    final balance = s.balance + amount;
+    return s.copyWith(
+      balance: balance,
+      story: story,
+      stats: s.stats.withBalance(balance),
+    );
+  }
+
+  // Ventures -----------------------------------------------------------------
+
+  VentureSpec ventureById(String id) => config.ventures.firstWhere(
+    (v) => v.id == id,
+    orElse: () => throw ArgumentError.value(id, 'id', 'unknown venture'),
+  );
+
+  Iterable<VentureSpec> ownedVentures(GameState s, VentureGroup group) => config
+      .ventures
+      .where((v) => v.group == group && s.story.ventures.contains(v.id));
+
+  Money venturePrice(GameState s, String id) =>
+      inflated(s, ventureById(id).cost);
+
+  bool isVentureUnlocked(GameState s, VentureSpec v) =>
+      roleIndex(s) >= v.unlockRoleIndex &&
+      (v.requires == null || s.story.ventures.contains(v.requires));
+
+  bool canBuyVenture(GameState s, String id) =>
+      !s.isOver &&
+      !s.story.ventures.contains(id) &&
+      isVentureUnlocked(s, ventureById(id)) &&
+      s.balance >= venturePrice(s, id);
+
+  GameState buyVenture(GameState s, String id) {
+    if (!canBuyVenture(s, id)) {
+      throw const GameRuleException('This cannot be bought now.');
+    }
+    final price = venturePrice(s, id);
+    return s.copyWith(
+      balance: s.balance - price,
+      story: s.story.copyWith(
+        ventures: {...s.story.ventures, id},
+        ventureSpent: s.story.ventureSpent + price,
+      ),
+    );
+  }
+
+  /// What selling business [id] brings: most of what it costs today.
+  Money ventureResale(GameState s, String id) => Money.cents(
+    venturePrice(s, id).cents * config.ventureResalePercent ~/ 100,
+  );
+
+  /// The business built on top of [id], which has to be sold first.
+  VentureSpec? soldBefore(GameState s, String id) => config.ventures
+      .where((v) => v.requires == id && s.story.ventures.contains(v.id))
+      .firstOrNull;
+
+  bool canSellVenture(GameState s, String id) =>
+      !s.isOver &&
+      ventureById(id).group == VentureGroup.business &&
+      s.story.ventures.contains(id) &&
+      soldBefore(s, id) == null;
+
+  GameState sellVenture(GameState s, String id) {
+    if (!canSellVenture(s, id)) {
+      throw const GameRuleException('This cannot be sold now.');
+    }
+    final price = ventureResale(s, id);
+    return _pay(
+      s,
+      price,
+      s.story.copyWith(
+        ventures: {...s.story.ventures}..remove(id),
+        ventureSpent: s.story.ventureSpent - price,
+      ),
+    );
+  }
+
+  /// What all businesses would sell for, as part of net worth.
+  Money businessValue(GameState s) => ownedVentures(
+    s,
+    VentureGroup.business,
+  ).fold(Money.zero, (sum, v) => sum + ventureResale(s, v.id));
+
+  /// What business [v] earns a day now, after inflation and with the Tax
+  /// skill.
+  Money businessIncome(GameState s, VentureSpec v) => v.incomePerDay.scaledBy(
+    s.economy.priceFactor *
+        (1 + s.skillLevel('tax') * config.taxPercentPerLevel / 100),
+  );
+
+  Money businessIncomePerDay(GameState s) => ownedVentures(
+    s,
+    VentureGroup.business,
+  ).fold(Money.zero, (sum, v) => sum + businessIncome(s, v));
+
+  /// The team's work a day, in hundredths of a tap.
+  int teamWorkPerDay(GameState s) => ownedVentures(
+    s,
+    VentureGroup.team,
+  ).fold(0, (sum, v) => sum + v.tapsPer100Days);
+
+  Money teamIncome(GameState s, int tapsPer100Days) =>
+      Money.cents(usualRatePerClick(s).cents * tapsPer100Days ~/ 100);
+
+  /// What the team earns a day. It depends on the player's own rate, and is
+  /// work, not passive income.
+  Money teamIncomePerDay(GameState s) => teamIncome(s, teamWorkPerDay(s));
+
+  // Family -------------------------------------------------------------------
+
+  bool hasPartner(GameState s) => s.story.flags.contains(partnerFlag);
+
+  bool hasKidsAtHome(GameState s) =>
+      s.story.flags.contains(kidsFlag) &&
+      !s.story.flags.contains(kidsGrownFlag);
+
+  /// Happiness from family and dreams a day, in life points.
+  int storyHappinessPerDay(GameState s) {
+    if (s.story.ventures.isEmpty && s.story.flags.isEmpty) return 0;
+    var sum = ownedVentures(
+      s,
+      VentureGroup.dream,
+    ).fold(0, (sum, v) => sum + v.happinessPerDay);
+    if (hasPartner(s)) {
+      sum +=
+          config.partnerHappiness *
+          (100 + 10 * s.skillLevel('relationships')) ~/
+          100;
+    }
+    if (s.story.flags.contains(kidsFlag)) {
+      sum +=
+          config.kidsHappiness * (100 + 10 * s.skillLevel('parenting')) ~/ 100;
+    }
+    return sum;
+  }
+
+  /// What children at home cost a day, before inflation and lifestyle.
+  Money kidsBaseCost(GameState s) => hasKidsAtHome(s)
+      ? config.kidsCostPerDay.scaledBy(1 - 0.05 * s.skillLevel('parenting'))
+      : Money.zero;
+
+  // Projects -----------------------------------------------------------------
+
+  bool projectsOpen(GameState s) => roleIndex(s) >= projectsRoleIndex;
+
+  /// The bonus a project of [size] would pay if started now.
+  Money projectPay(GameState s, ProjectSize size) =>
+      Money.cents(_taps(s, size.taps).cents * size.bonusPercent ~/ 100);
+
+  bool canStartProject(GameState s) =>
+      projectsOpen(s) && s.story.project == null && !s.isOver;
+
+  GameState startProject(GameState s, ProjectSize size) {
+    if (!canStartProject(s)) {
+      throw const GameRuleException('No project can be started now.');
+    }
+    return s.copyWith(
+      story: s.story.copyWith(
+        project: Project(
+          size: size,
+          roleIndex: roleIndex(s),
+          workLeft: size.taps * 100,
+          pay: projectPay(s, size),
+          untilMinute: s.elapsedMinutes + size.days * GameConfig.minutesPerDay,
+        ),
+      ),
+    );
+  }
+
+  /// Moves the running project forward by [work] hundredths of a tap, and
+  /// pays its bonus when it is done.
+  GameState workOnProject(GameState s, int work) {
+    final project = s.story.project;
+    if (project == null || work <= 0) return s;
+    final left = project.workLeft - work;
+    if (left > 0) {
+      return s.copyWith(
+        story: s.story.copyWith(project: project.withWorkLeft(left)),
+      );
+    }
+    return _cheer(
+      _pay(
+        s,
+        project.pay,
+        s.story.copyWith(
+          project: null,
+          projectsDone: s.story.projectsDone + 1,
+          projectEarned: s.story.projectEarned + project.pay,
+        ),
+      ),
+      2 * lifePoint,
+    );
+  }
+
+  GameState _cheer(GameState s, int happiness) => s.copyWith(
+    life: s.life.copyWith(
+      happiness: (s.life.happiness + happiness).clamp(0, 100 * lifePoint),
+    ),
+  );
+
+  // Deals --------------------------------------------------------------------
+
+  bool dealsOpen(GameState s) => roleIndex(s) >= dealsRoleIndex;
+
+  /// The stake of a deal made now: some taps of work at today's pay.
+  Money dealStake(GameState s) => _taps(s, config.dealTaps);
+
+  bool canMakeDeal(GameState s) =>
+      dealsOpen(s) &&
+      s.story.deal == null &&
+      !s.isOver &&
+      s.balance >= dealStake(s);
+
+  GameState makeDeal(GameState s, DealRisk risk) {
+    if (!canMakeDeal(s)) {
+      throw const GameRuleException('No deal can be made now.');
+    }
+    final stake = dealStake(s);
+    return s.copyWith(
+      balance: s.balance - stake,
+      story: s.story.copyWith(
+        deal: Deal(
+          risk: risk,
+          stake: stake,
+          untilMinute:
+              s.elapsedMinutes + config.dealDays * GameConfig.minutesPerDay,
+        ),
+      ),
+    );
+  }
+
+  GameState _settleDeal(GameState s) {
+    final deal = s.story.deal;
+    if (deal == null || s.elapsedMinutes < deal.untilMinute) return s;
+    final won = _dice(s, 3).chance(deal.risk.chancePercent / 100);
+    final percent = won ? deal.risk.winPercent : deal.risk.losePercent;
+    final back = Money.cents(deal.stake.cents * percent ~/ 100);
+    return _pay(
+      s,
+      back,
+      s.story.copyWith(
+        deal: null,
+        dealsWon: s.story.dealsWon + (won ? 1 : 0),
+        dealsLost: s.story.dealsLost + (won ? 0 : 1),
+        dealProfit: s.story.dealProfit + back - deal.stake,
+      ),
+    );
+  }
+
+  // Life events --------------------------------------------------------------
+
+  LifeEventSpec? pendingEvent(GameState s) =>
+      config.events.where((e) => e.id == s.story.pendingEvent).firstOrNull;
+
+  bool _canHappen(GameState s, LifeEventSpec e) {
+    final log = s.story.eventLog;
+    final age = ageYears(s);
+    return roleIndex(s) >= e.minRole &&
+        age >= e.minAge &&
+        age <= e.maxAge &&
+        s.story.flags.containsAll(e.needs) &&
+        !e.without.any(s.story.flags.contains) &&
+        (!e.once || !log.contains(e.id)) &&
+        !log.skip(max(0, log.length - config.eventRepeatGap)).contains(e.id);
+  }
+
+  int _eventPause(GameState s) =>
+      config.eventEveryDays[min(
+        roleIndex(s),
+        config.eventEveryDays.length - 1,
+      )] *
+      GameConfig.minutesPerDay;
+
+  GameState _maybeEvent(GameState s) {
+    if (s.story.pendingEvent != null) return s;
+    if (s.elapsedMinutes < s.story.nextEventMinute) return s;
+    final possible = [
+      for (final e in config.events)
+        if (_canHappen(s, e)) ...[
+          e,
+          // What happens once, or needs a family, comes up more often.
+          if (e.once || e.needs.isNotEmpty || e.without.isNotEmpty) ...[e, e],
+        ],
+    ];
+    if (possible.isEmpty) {
+      return s.copyWith(
+        story: s.story.copyWith(
+          nextEventMinute: s.elapsedMinutes + _eventPause(s),
+        ),
+      );
+    }
+    final pick = (_dice(s, 1).nextDouble() * possible.length).floor();
+    return s.copyWith(story: s.story.copyWith(pendingEvent: possible[pick].id));
+  }
+
+  Money eventCost(GameState s, EventChoice choice) => _taps(s, choice.costTaps);
+
+  bool canChoose(GameState s, EventChoice choice) =>
+      choice.costTaps == 0 || s.balance >= eventCost(s, choice);
+
+  /// How the answer [choice] to the waiting event turns out right now.
+  EventOutcome eventOutcome(GameState s, EventChoice choice) {
+    final total = choice.outcomes.fold(0, (sum, o) => sum + o.weight);
+    var roll = _dice(s, 2).nextDouble() * total;
+    for (final o in choice.outcomes) {
+      roll -= o.weight;
+      if (roll < 0) return o;
+    }
+    return choice.outcomes.last;
+  }
+
+  /// The money [outcome] brings; a loss is at most the cash left.
+  Money outcomeMoney(GameState s, EventOutcome outcome) {
+    final money = _taps(s, outcome.taps);
+    if (!money.isNegative) return money;
+    final most = s.balance.isNegative ? Money.zero : s.balance;
+    return -money > most ? -most : money;
+  }
+
+  /// Answers the waiting event with choice number [index].
+  GameState answerEvent(GameState s, int index) {
+    final event = pendingEvent(s);
+    if (event == null || s.isOver) {
+      throw const GameRuleException('Nothing is waiting for an answer.');
+    }
+    final choice = event.choices[index];
+    if (!canChoose(s, choice)) {
+      throw const GameRuleException('Not enough cash.');
+    }
+    final outcome = eventOutcome(s, choice);
+    final money = outcomeMoney(s, outcome) - eventCost(s, choice);
+    final flags = {...s.story.flags, ?outcome.addFlag}
+      ..remove(outcome.removeFlag);
+    final effect = outcome.effect;
+    final life = s.life;
+    final paid = _pay(
+      s,
+      money,
+      s.story.copyWith(
+        pendingEvent: null,
+        nextEventMinute: s.elapsedMinutes + _eventPause(s),
+        eventLog: [...s.story.eventLog, event.id],
+        flags: flags,
+        eventMoney: s.story.eventMoney + money,
+      ),
+    );
+    return paid.copyWith(
+      life: life.copyWith(
+        happiness: (life.happiness + outcome.happiness * lifePoint).clamp(
+          0,
+          100 * lifePoint,
+        ),
+        // An answer never ends a life by itself.
+        health: (life.health + outcome.health * lifePoint).clamp(
+          min(life.health, lifePoint),
+          100 * lifePoint,
+        ),
+        energy: (life.energy + outcome.energy * lifePoint).clamp(
+          0,
+          max(life.energy, maxEnergy(s)),
+        ),
+        effects: [
+          ...life.effects,
+          if (effect != null)
+            TimedEffect(
+              kind: effect,
+              percent: outcome.effectPercent,
+              untilMinute:
+                  s.elapsedMinutes +
+                  outcome.effectDays * GameConfig.minutesPerDay,
+            ),
+        ],
+      ),
+    );
+  }
+
+  // The end of a day ---------------------------------------------------------
+
+  /// Pays the team and the businesses, moves the project and the deal, and
+  /// may bring a life event.
+  GameState storyDay(GameState s) {
+    var next = s;
+    final team = teamIncomePerDay(s);
+    final business = businessIncomePerDay(s);
+    if (team > Money.zero || business > Money.zero) {
+      next = _pay(
+        s,
+        team + business,
+        s.story.copyWith(
+          teamEarned: s.story.teamEarned + team,
+          businessEarned: s.story.businessEarned + business,
+        ),
+      );
+    }
+    next = workOnProject(next, teamWorkPerDay(next));
+    final project = next.story.project;
+    if (project != null && next.elapsedMinutes >= project.untilMinute) {
+      next = _cheer(
+        next.copyWith(story: next.story.copyWith(project: null)),
+        -3 * lifePoint,
+      );
+    }
+    return _maybeEvent(_settleDeal(next));
+  }
+
+  // Retirement and legacy ----------------------------------------------------
+
+  /// Whether money comes in without work faster than it goes out.
+  bool isFree(GameState s) =>
+      halfPaidDaysLeft(s) == 0 && passiveIncomePerDay(s) >= spendingPerDay(s);
+
+  /// Retiring is open from [GameConfig.retireAge] to the financially free,
+  /// and from [GameConfig.retireAnywayAge] to everyone.
+  bool canRetire(GameState s) =>
+      !s.isOver &&
+      (ageYears(s) >= config.retireAnywayAge ||
+          ageYears(s) >= config.retireAge && isFree(s));
+
+  GameState retire(GameState s) {
+    if (!canRetire(s)) {
+      throw const GameRuleException('Too early to retire.');
+    }
+    return s.copyWith(story: s.story.copyWith(retired: true));
+  }
+
+  /// The stars this life earns, with the reason for each.
+  List<(String, int)> lifeStars(GameState s) {
+    final worth = netWorth(s) ~/ s.economy.priceFactor;
+    final role = roleIndex(s);
+    final dreams = ownedVentures(s, VentureGroup.dream).length;
+    int step(int value, List<int> steps) =>
+        steps.where((goal) => value >= goal).length;
+    return [
+      ('Wealth', step(worth, const [100000, 1000000, 10000000, 100000000])),
+      ('Career', step(role, const [2, 4, 6])),
+      ('Dreams come true', step(dreams, const [2, 5, 9])),
+      (
+        'Family',
+        (hasPartner(s) ? 1 : 0) + (s.story.flags.contains(kidsFlag) ? 1 : 0),
+      ),
+      ('A happy life', s.life.happiness >= 60 * lifePoint ? 1 : 0),
+      ('Retired', s.story.retired ? 2 : 0),
+    ];
+  }
+
+  int starsEarned(GameState s) =>
+      lifeStars(s).fold(0, (sum, star) => sum + star.$2);
+
+  /// The life after [ended]: a fresh start with what was bought in the
+  /// store and, if the life was lived to its end, its stars.
+  GameState nextLife(GameState ended, {required int seed}) {
+    final fresh = newGame(seed: seed);
+    final stars = min(
+      config.maxLegacyStars,
+      ended.story.legacyStars + (ended.isOver ? starsEarned(ended) : 0),
+    );
+    return fresh.copyWith(
+      balance: fresh.balance + config.cashPerStar.times(stars),
+      perks: ended.perks,
+      grantedPurchases: ended.grantedPurchases,
+      story: fresh.story.copyWith(legacyStars: stars),
+      life: fresh.life.copyWith(
+        dayStartWorthCents:
+            (fresh.balance + config.cashPerStar.times(stars)).cents,
+      ),
+    );
+  }
+}
+
+extension on Money {
+  /// Whole dollars after taking out inflation.
+  int operator ~/(double factor) =>
+      cents ~/ (factor * Money.centsPerDollar).round();
+}

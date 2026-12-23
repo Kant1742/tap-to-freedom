@@ -1,0 +1,111 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../application/game_controller.dart';
+import '../../domain/money.dart';
+import 'lifestyle_creep.dart';
+
+/// Pops up news: dividends paid, a holiday taken, a project or deal done, and living costs rising
+/// when net worth passes a milestone. Invisible itself.
+class MoneyNotices extends ConsumerStatefulWidget {
+  const MoneyNotices({super.key});
+
+  @override
+  ConsumerState<MoneyNotices> createState() => _MoneyNoticesState();
+}
+
+class _MoneyNoticesState extends ConsumerState<MoneyNotices> {
+  late final ValueNotifier<Money?> _dividends;
+  late final ValueNotifier<String?> _holiday;
+  late final ValueNotifier<String?> _story;
+
+  @override
+  void initState() {
+    super.initState();
+    final controller = ref.read(gameControllerProvider.notifier);
+    _dividends = controller.dividendNotice;
+    _dividends.addListener(_paid);
+    _holiday = controller.holidayNotice;
+    _holiday.addListener(_holidayTaken);
+    _story = controller.storyNotice;
+    _story.addListener(_storyNews);
+  }
+
+  @override
+  void dispose() {
+    _dividends.removeListener(_paid);
+    _holiday.removeListener(_holidayTaken);
+    _story.removeListener(_storyNews);
+    super.dispose();
+  }
+
+  void _storyNews() {
+    final news = _story.value;
+    if (news == null || !mounted) return;
+    _story.value = null;
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          key: const Key('story-notice'),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 3),
+          content: Text(news),
+        ),
+      );
+  }
+
+  void _holidayTaken() {
+    final name = _holiday.value;
+    if (name == null || !mounted) return;
+    _holiday.value = null;
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          key: const Key('holiday-notice'),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 3),
+          content: Text('Holiday! $name refilled your energy.'),
+        ),
+      );
+  }
+
+  void _paid() {
+    final amount = _dividends.value;
+    if (amount == null || !mounted) return;
+    _dividends.value = null;
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          key: const Key('dividend-notice'),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 3),
+          content: Text('You gained +${amount.format()} in Dividends'),
+        ),
+      );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final engine = ref.watch(gameEngineProvider);
+    ref.listen(gameControllerProvider.select((s) => s.wealthMilestones), (
+      before,
+      after,
+    ) {
+      if (before == null || after <= before) return;
+      // Several at once (a lucky day) are told as one.
+      var percent = 1.0;
+      for (var i = before; i < after; i++) {
+        percent *= 1 + engine.config.wealthMilestones[i].$2 / 100;
+      }
+      showWealthCreep(
+        context,
+        engine.config.wealthMilestones[after - 1].$1,
+        ((percent - 1) * 100).round(),
+      );
+    });
+    return const SizedBox.shrink();
+  }
+}

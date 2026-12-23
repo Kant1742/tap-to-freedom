@@ -1,0 +1,202 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../application/game_controller.dart';
+import '../../../application/game_sounds.dart';
+import '../../../domain/booster.dart';
+import '../../../domain/career.dart';
+import '../../../domain/game_config.dart';
+import '../../../domain/life.dart';
+import '../../../domain/money.dart';
+import 'details_dialog.dart';
+import 'panel_row.dart';
+
+const Map<String, (IconData, Color)> _looks = {
+  'coffee': (Icons.coffee_rounded, Color(0xFF92400E)),
+  'energy_drink': (Icons.bolt_rounded, Color(0xFF84CC16)),
+  'sweets': (Icons.cake_rounded, Color(0xFFEC4899)),
+  'pizza': (Icons.local_pizza_rounded, Color(0xFFF97316)),
+  'vitamins': (Icons.medication_rounded, Color(0xFF10B981)),
+  'spa': (Icons.spa_rounded, Color(0xFF8B5CF6)),
+  'nap': (Icons.bedtime_rounded, Color(0xFF6366F1)),
+  'run': (Icons.directions_run_rounded, Color(0xFFEF4444)),
+  'gym': (Icons.fitness_center_rounded, Color(0xFF0EA5E9)),
+  'meditate': (Icons.self_improvement_rounded, Color(0xFF14B8A6)),
+  'friends': (Icons.groups_rounded, Color(0xFFF59E0B)),
+  'checkup': (Icons.medical_services_rounded, Color(0xFFDC2626)),
+  'mattress': (Icons.bed_rounded, Color(0xFF6366F1)),
+  'coffee_machine': (Icons.coffee_maker_rounded, Color(0xFF92400E)),
+  'standing_desk': (Icons.desk_rounded, Color(0xFF64748B)),
+  'console': (Icons.sports_esports_rounded, Color(0xFF3B82F6)),
+  'home_gym': (Icons.fitness_center_rounded, Color(0xFF0EA5E9)),
+  'cat': (Icons.pets_rounded, Color(0xFFF59E0B)),
+};
+
+/// "6 h" or "3 days", for game time left.
+String waitLabel(int minutes) {
+  if (minutes < GameConfig.minutesPerDay) {
+    return '${(minutes + 59) ~/ 60} h';
+  }
+  final days =
+      (minutes + GameConfig.minutesPerDay - 1) ~/ GameConfig.minutesPerDay;
+  return '$days ${days == 1 ? 'day' : 'days'}';
+}
+
+String _limitLabel(BoosterSpec spec) {
+  final limit = spec.limit;
+  if (limit == null) return '';
+  final per = switch (spec.limitDays) {
+    1 => 'a day',
+    7 => 'a week',
+    30 => 'a month',
+    365 => 'a year',
+    _ => 'every ${spec.limitDays} days',
+  };
+  return limit == 1 ? 'once $per' : '$limit $per';
+}
+
+/// What booster [spec] does, in short: "+20 energy", "health 15% slower".
+List<String> boosterEffects(BoosterSpec spec) {
+  String points(int value) {
+    final v = value / lifePoint;
+    return v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(2);
+  }
+
+  return [
+    if (spec.napMinutes > 0)
+      'no tapping for ${spec.napMinutes ~/ 60} h, refill x5',
+    if (spec.fullEnergy) 'full energy',
+    if (spec.energyGains.isNotEmpty)
+      '+${points(spec.energyGains.first)} energy',
+    if (spec.happinessGains.isNotEmpty)
+      '+${points(spec.happinessGains.first)} happiness',
+    if (spec.healthCost > 0) '-${points(spec.healthCost)} health',
+    if (spec.effect == TimedEffectKind.healthSlower)
+      'health ${spec.effectPercent}% slower',
+    if (spec.refillPercent > 0) 'refill +${spec.refillPercent}%',
+    if (spec.happinessPerDay > 0)
+      '+${points(spec.happinessPerDay * 30)} happiness a month',
+  ];
+}
+
+/// One consumable, action or upgrade, with what it costs and whether it
+/// can be used now.
+class BoosterRow extends ConsumerWidget {
+  const BoosterRow({required this.spec, super.key});
+
+  final BoosterSpec spec;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final engine = ref.watch(gameEngineProvider);
+    final id = spec.id;
+    final (blocker, unlocked, price, wait, left, owned, off) = ref.watch(
+      gameControllerProvider.select(
+        (s) => (
+          engine.boosterBlocker(s, id),
+          engine.isBoosterUnlocked(s, id),
+          engine.boosterPrice(s, id),
+          engine.boosterWaitMinutes(s, id),
+          engine.usesLeft(s, id),
+          engine.ownsUpgrade(s, id),
+          s.life.upgradesOff.contains(id),
+        ),
+      ),
+    );
+    final (icon, color) = _looks[id] ?? (Icons.star_rounded, Colors.amber);
+    final upgrade = spec.kind == BoosterKind.upgrade;
+
+    void use() {
+      ref.read(gameControllerProvider.notifier).useBooster(id);
+      ref.read(gameSoundsProvider).purchase();
+    }
+
+    final Widget trailing;
+    if (upgrade && owned) {
+      trailing = spec.switchable
+          ? Switch(
+              key: Key('switch-$id'),
+              value: !off,
+              onChanged: (_) =>
+                  ref.read(gameControllerProvider.notifier).toggleUpgrade(id),
+            )
+          : const DoneBadge('Owned');
+    } else if (!unlocked) {
+      trailing = LockBadge(careerLadder[spec.unlockRoleIndex].name);
+    } else if (wait > 0) {
+      trailing = LockBadge(
+        'In ${waitLabel(wait)}',
+        icon: Icons.schedule_rounded,
+      );
+    } else if (price > Money.zero) {
+      trailing = PriceButton.price(
+        key: Key('boost-$id'),
+        price: price,
+        onPressed: blocker == null ? use : null,
+      );
+    } else {
+      trailing = FilledButton.tonal(
+        key: Key('boost-$id'),
+        onPressed: blocker == null ? use : null,
+        child: const Text('Do it'),
+      );
+    }
+
+    final energy = ref.watch(
+      gameControllerProvider.select((s) => engine.boosterEnergyCost(s, id)),
+    );
+    final parts = [
+      ...boosterEffects(spec),
+      if (energy > 0) '-${energy ~/ lifePoint} energy',
+      if (!upgrade && left != null) '$left left',
+      if (upgrade && spec.switchable && owned) off ? 'Off' : 'On',
+    ];
+
+    return PanelRow(
+      key: Key('booster-$id'),
+      icon: icon,
+      color: color,
+      dimmed: !unlocked,
+      title: spec.name,
+      subtitle: parts.isEmpty ? spec.description : parts.join(' · '),
+      trailing: trailing,
+      onTap: () => showDetails(context, (context, ref) {
+        final s = ref.watch(gameControllerProvider);
+        final why = engine.boosterBlocker(s, id);
+        final cost = engine.boosterPrice(s, id);
+        final ownedNow = engine.ownsUpgrade(s, id);
+        return DetailsCard(
+          icon: icon,
+          color: color,
+          title: spec.name,
+          description: spec.description,
+          facts: [
+            if (cost > Money.zero) ('Price', cost.format()),
+            if (engine.boosterEnergyCost(s, id) > 0)
+              ('Energy', '${engine.boosterEnergyCost(s, id) ~/ lifePoint}'),
+            if (spec.limit != null) ('Limit', _limitLabel(spec)),
+          ],
+          note: why == null || (upgrade && ownedNow) ? null : 'Now: $why',
+          action: upgrade && ownedNow
+              ? const DoneBadge('Owned')
+              : FilledButton(
+                  key: const Key('details-boost'),
+                  onPressed: why == null
+                      ? () {
+                          ref
+                              .read(gameControllerProvider.notifier)
+                              .useBooster(id);
+                          ref.read(gameSoundsProvider).purchase();
+                        }
+                      : null,
+                  child: Text(switch (spec.kind) {
+                    BoosterKind.consumable => 'Buy',
+                    BoosterKind.action => 'Do it',
+                    BoosterKind.upgrade => 'Buy',
+                  }),
+                ),
+        );
+      }),
+    );
+  }
+}

@@ -1,0 +1,156 @@
+import 'money.dart';
+import 'venture.dart';
+
+/// Everything around the job: team, businesses, dreams, the project and
+/// the deal running now, family, life events, and how the life ends.
+final class StoryState {
+  const StoryState({
+    this.ventures = const {},
+    this.flags = const {},
+    this.project,
+    this.deal,
+    this.pendingEvent,
+    this.nextEventMinute = 0,
+    this.eventLog = const [],
+    this.projectsDone = 0,
+    this.dealsWon = 0,
+    this.dealsLost = 0,
+    this.teamEarned = Money.zero,
+    this.businessEarned = Money.zero,
+    this.projectEarned = Money.zero,
+    this.dealProfit = Money.zero,
+    this.ventureSpent = Money.zero,
+    this.eventMoney = Money.zero,
+    this.legacyStars = 0,
+    this.retired = false,
+  });
+
+  /// Ventures owned, by id.
+  final Set<String> ventures;
+
+  /// Lasting facts about this life, such as having a partner. See
+  /// `life_event.dart`.
+  final Set<String> flags;
+
+  final Project? project;
+  final Deal? deal;
+
+  /// The life event waiting for an answer, by id.
+  final String? pendingEvent;
+
+  /// The next event comes at this game minute, once the last is answered.
+  final int nextEventMinute;
+
+  /// Events answered, oldest first.
+  final List<String> eventLog;
+
+  final int projectsDone;
+  final int dealsWon;
+  final int dealsLost;
+
+  /// Money by source, for the profile.
+  final Money teamEarned;
+  final Money businessEarned;
+  final Money projectEarned;
+  final Money dealProfit;
+  final Money ventureSpent;
+
+  /// What life events brought (or cost, if negative).
+  final Money eventMoney;
+
+  /// Stars earned in earlier lives; each makes this one a little easier.
+  final int legacyStars;
+
+  /// Whether the player chose to stop working, which ends the game.
+  final bool retired;
+
+  static const Object _keep = Object();
+
+  StoryState copyWith({
+    Set<String>? ventures,
+    Set<String>? flags,
+    Object? project = _keep,
+    Object? deal = _keep,
+    Object? pendingEvent = _keep,
+    int? nextEventMinute,
+    List<String>? eventLog,
+    int? projectsDone,
+    int? dealsWon,
+    int? dealsLost,
+    Money? teamEarned,
+    Money? businessEarned,
+    Money? projectEarned,
+    Money? dealProfit,
+    Money? ventureSpent,
+    Money? eventMoney,
+    int? legacyStars,
+    bool? retired,
+  }) => StoryState(
+    ventures: ventures != null ? Set.unmodifiable(ventures) : this.ventures,
+    flags: flags != null ? Set.unmodifiable(flags) : this.flags,
+    project: identical(project, _keep) ? this.project : project as Project?,
+    deal: identical(deal, _keep) ? this.deal : deal as Deal?,
+    pendingEvent: identical(pendingEvent, _keep)
+        ? this.pendingEvent
+        : pendingEvent as String?,
+    nextEventMinute: nextEventMinute ?? this.nextEventMinute,
+    eventLog: eventLog != null ? List.unmodifiable(eventLog) : this.eventLog,
+    projectsDone: projectsDone ?? this.projectsDone,
+    dealsWon: dealsWon ?? this.dealsWon,
+    dealsLost: dealsLost ?? this.dealsLost,
+    teamEarned: teamEarned ?? this.teamEarned,
+    businessEarned: businessEarned ?? this.businessEarned,
+    projectEarned: projectEarned ?? this.projectEarned,
+    dealProfit: dealProfit ?? this.dealProfit,
+    ventureSpent: ventureSpent ?? this.ventureSpent,
+    eventMoney: eventMoney ?? this.eventMoney,
+    legacyStars: legacyStars ?? this.legacyStars,
+    retired: retired ?? this.retired,
+  );
+
+  List<Object?> get _scalars => [
+    project,
+    deal,
+    pendingEvent,
+    nextEventMinute,
+    projectsDone,
+    dealsWon,
+    dealsLost,
+    teamEarned,
+    businessEarned,
+    projectEarned,
+    dealProfit,
+    ventureSpent,
+    eventMoney,
+    legacyStars,
+    retired,
+  ];
+
+  static bool _sameList(List<Object?> a, List<Object?> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  static bool _sameSet(Set<String> a, Set<String> b) =>
+      a.length == b.length && a.containsAll(b);
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is StoryState &&
+          _sameSet(other.ventures, ventures) &&
+          _sameSet(other.flags, flags) &&
+          _sameList(other.eventLog, eventLog) &&
+          _sameList(other._scalars, _scalars);
+
+  @override
+  int get hashCode => Object.hash(
+    Object.hashAllUnordered(ventures),
+    Object.hashAllUnordered(flags),
+    Object.hashAll(eventLog),
+    Object.hashAll(_scalars),
+  );
+}

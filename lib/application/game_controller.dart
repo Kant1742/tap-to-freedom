@@ -1,0 +1,504 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../domain/game_config.dart';
+import '../domain/game_engine.dart';
+import '../domain/game_state.dart';
+import '../domain/investment.dart';
+import '../domain/life.dart';
+import '../domain/life_event.dart';
+import '../domain/money.dart';
+import '../domain/story_rules.dart';
+import '../domain/story_state.dart';
+import '../domain/venture.dart';
+import 'game_store.dart';
+
+/// The rules engine. Overridable in tests with a different config.
+final gameEngineProvider = Provider<GameEngine>((ref) => const GameEngine());
+
+/// Real time between game ticks. Each tick advances the game by
+/// `GameConfig.gameMinutesPerTick` in-game minutes.
+final tickIntervalProvider = Provider<Duration>(
+  (ref) => const Duration(seconds: 1),
+);
+
+/// Where the game is saved. Null means saving is off (as in most tests).
+final gameStoreProvider = Provider<GameStore?>((ref) => null);
+
+/// The game loaded at startup, or null to start a new game.
+final initialGameProvider = Provider<GameState?>((ref) => null);
+
+/// A life saved under older rules, which an update of the game replaces
+/// with a new one; null otherwise. What was paid for moves over.
+final replacedGameProvider = Provider<GameState?>((ref) => null);
+
+/// Whether a brand-new game opens with the welcome message. Tests that are
+/// not about the welcome turn it off.
+final welcomeEnabledProvider = Provider<bool>((ref) => true);
+
+/// The seed of a new game's markets; null picks a random one. Tests set
+/// it so markets repeat.
+final newGameSeedProvider = Provider<int?>((ref) => null);
+
+/// The real clock, replaceable in tests.
+final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+/// What the bank earned while the app was closed.
+final class AwayReport {
+  const AwayReport({
+    required this.realSeconds,
+    required this.interest,
+    required this.capped,
+  });
+
+  /// Real time away, counted up to the limit.
+  final int realSeconds;
+  final Money interest;
+
+  /// Whether the player was away longer than the bank keeps earning.
+  final bool capped;
+}
+
+/// Real time between autosaves while playing.
+final autosaveIntervalProvider = Provider<Duration>(
+  (ref) => const Duration(seconds: 10),
+);
+
+/// Holds the running game and turns player actions and the passing of real
+/// time into engine calls.
+///
+/// Time only passes while the app is in the foreground: the game pauses
+/// while it is closed. Progress is saved every few seconds and whenever the
+/// player leaves the app.
+class GameController extends Notifier<GameState> {
+  Timer? _ticker;
+  Timer? _autosave;
+  AppLifecycleListener? _lifecycle;
+  GameState? _lastSaved;
+
+  /// False for a brand-new game until the player has read the welcome
+  /// message; time does not pass before that.
+  bool _started = false;
+
+  /// When the player last left the app, while it stayed in memory.
+  DateTime? _leftAt;
+
+  /// Set when the bank earned interest while the app was closed, for the
+  /// "While you were away" message. The message clears it.
+  final ValueNotifier<AwayReport?> awayReport = ValueNotifier(null);
+
+  DateTime _now() => ref.read(clockProvider)();
+  Duration _interval = const Duration(seconds: 1);
+
+  GameEngine get _engine => ref.read(gameEngineProvider);
+
+  @override
+  GameState build() {
+    final interval = ref.watch(tickIntervalProvider);
+    _interval = interval;
+    final autosaveInterval = ref.watch(autosaveIntervalProvider);
+    final loaded = ref.read(initialGameProvider);
+    _started = loaded != null || !ref.read(welcomeEnabledProvider);
+    _startTicker(interval);
+    _autosave = Timer.periodic(autosaveInterval, (_) => unawaited(save()));
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        _returned();
+        _startTicker(interval);
+      },
+      onInactive: _leave,
+      onHide: _leave,
+      onPause: _leave,
+    );
+    ref.onDispose(() {
+      _stopTicker();
+      _autosave?.cancel();
+      _autosave = null;
+      _lifecycle?.dispose();
+      _lifecycle = null;
+      awayReport.dispose();
+      dividendNotice.dispose();
+      holidayNotice.dispose();
+      storyNotice.dispose();
+    });
+    final engine = ref.read(gameEngineProvider);
+    _lastSaved = loaded;
+    // Goals an older save already met are recorded without a celebration.
+    if (loaded == null) {
+      final seed = ref.read(newGameSeedProvider) ?? _freshSeed();
+      final fresh = engine.newGame(seed: seed);
+      final replaced = ref.read(replacedGameProvider);
+      _replacedByUpdate = replaced != null;
+      return engine.withNewAchievements(
+        replaced == null
+            ? fresh
+            : fresh.copyWith(
+                perks: replaced.perks,
+                grantedPurchases: replaced.grantedPurchases,
+              ),
+      );
+    }
+    var game = _withSeed(engine.withKnownUpgradesOnly(loaded));
+    final lastSeen = loaded.lastSeenMs;
+    if (lastSeen != null) {
+      game = _payAway(
+        game,
+        _now().millisecondsSinceEpoch ~/ 1000 - lastSeen ~/ 1000,
+      );
+    }
+    return engine.withNewAchievements(game);
+  }
+
+  /// A random starting point for the markets, so every game differs.
+  static int _freshSeed() => Random().nextInt(1 << 31) + 2;
+
+  /// Saves from before investing all start with seed 1; give them their own.
+  static GameState _withSeed(GameState loaded) =>
+      loaded.rngSeed == 1 ? loaded.copyWith(rngSeed: _freshSeed()) : loaded;
+
+  /// Pays the bank interest for [seconds] away, and reports it.
+  GameState _payAway(GameState game, int seconds) {
+    final interest = _engine.awayInterest(game, seconds);
+    if (interest <= Money.zero) return game;
+    final max = _engine.config.awayMaxRealSeconds;
+    awayReport.value = AwayReport(
+      realSeconds: seconds > max ? max : seconds,
+      interest: interest + (awayReport.value?.interest ?? Money.zero),
+      capped: seconds > max,
+    );
+    return _engine.collectAwayInterest(game, interest);
+  }
+
+  /// Back in the app after leaving it open in the background.
+  void _returned() {
+    final left = _leftAt;
+    _leftAt = null;
+    if (left == null || !_started) return;
+    final seconds = _now().difference(left).inSeconds;
+    // A glance at the notifications is not time away.
+    if (seconds < 60) return;
+    _apply(_payAway(state, seconds));
+  }
+
+  /// Saves the game if it changed since the last save, stamped with the
+  /// time so interest while away can be paid on the next start.
+  Future<void> save() async {
+    final store = ref.read(gameStoreProvider);
+    final current = state;
+    if (store == null || current == _lastSaved) return;
+    _lastSaved = current;
+    try {
+      await store.save(
+        current.copyWith(lastSeenMs: _now().millisecondsSinceEpoch),
+      );
+    } on Object catch (e) {
+      // Try again on the next autosave rather than crash the game.
+      if (_lastSaved == current) _lastSaved = null;
+      debugPrint('Saving failed: $e');
+    }
+  }
+
+  void _leave() {
+    _stopTicker();
+    // Leaving passes through several steps; save once, with a fresh time
+    // stamp.
+    if (_leftAt != null) return;
+    _leftAt = _now();
+    _lastSaved = null;
+    unawaited(save());
+  }
+
+  /// Runs [action] with game time stopped, such as while an ad plays.
+  Future<T> whilePaused<T>(Future<T> Function() action) async {
+    _stopTicker();
+    try {
+      return await action();
+    } finally {
+      _startTicker(_interval);
+    }
+  }
+
+  bool _replacedByUpdate = false;
+
+  /// Whether this new life replaces one from older rules, so the welcome
+  /// message can say why.
+  bool get replacedByUpdate => _replacedByUpdate;
+
+  /// Whether the game is still waiting for the player to start it.
+  bool get waitingToStart => !_started;
+
+  /// Starts time for a new game, after the welcome message, and saves at
+  /// once so the welcome is not shown again.
+  void startPlaying() {
+    if (_started) return;
+    _started = true;
+    _startTicker(_interval);
+    unawaited(save());
+  }
+
+  /// Every change goes through here, so new achievements are recorded the
+  /// moment they are reached.
+  void _apply(GameState next) {
+    final before = state;
+    final after = _engine.withNewAchievements(
+      _engine.withWealthMilestones(next),
+    );
+    final day = before.elapsedMinutes ~/ GameConfig.minutesPerDay;
+    final nextDay = after.elapsedMinutes ~/ GameConfig.minutesPerDay;
+    for (var d = day + 1; d <= nextDay; d++) {
+      if (_engine.isHolidayDay(after, d)) {
+        holidayNotice.value = _engine
+            .lifeChoice(after, LifeCategory.holidays)
+            .name;
+      }
+    }
+    _reportStory(before.story, after.story);
+    if (after.isOver && !before.isOver) {
+      _stopTicker();
+      _lastSaved = null;
+      unawaited(save());
+    }
+    final dividends = _dividends(after) - _dividends(before);
+    if (dividends > Money.zero) {
+      dividendNotice.value = (dividendNotice.value ?? Money.zero) + dividends;
+    }
+    state = after;
+  }
+
+  /// Tells the player how a project or a deal ended.
+  void _reportStory(StoryState before, StoryState after) {
+    final project = before.project;
+    if (project != null && after.project == null) {
+      storyNotice.value = after.projectsDone > before.projectsDone
+          ? '${project.name}: done! +${project.pay.format()}'
+          : '${project.name}: out of time. No bonus.';
+    }
+    final deal = before.deal;
+    if (deal != null && after.deal == null) {
+      final result = after.dealProfit - before.dealProfit;
+      storyNotice.value = result.isNegative
+          ? 'Your deal failed. You lost ${(-result).format()}.'
+          : 'Your deal paid off! +${result.format()}';
+    }
+  }
+
+  /// How a project or deal just ended, for a notice. The notice clears it.
+  final ValueNotifier<String?> storyNotice = ValueNotifier(null);
+
+  /// Dividends paid so far by all investments that pay them.
+  Money _dividends(GameState s) => _engine.config.investments
+      .where((i) => i.kind == InvestmentKind.market)
+      .fold(Money.zero, (sum, i) => sum + s.returnsOf(i.id).paidOut);
+
+  /// Dividends paid since the player last saw a notice. The notice clears
+  /// it.
+  final ValueNotifier<Money?> dividendNotice = ValueNotifier(null);
+
+  /// The holiday just taken, by name, for a notice. The notice clears it.
+  final ValueNotifier<String?> holidayNotice = ValueNotifier(null);
+
+  void click() => _apply(_engine.click(state));
+
+  /// Switches a life choice (housing, food, health care or holidays).
+  void chooseLife(String id) {
+    if (_engine.isLifeOptionUnlocked(state, id) && !state.isOver) {
+      _apply(_engine.chooseLife(state, id));
+    }
+  }
+
+  /// Buys or does booster [id] (a consumable, an action or an upgrade).
+  void useBooster(String id) {
+    if (_engine.canUseBooster(state, id)) {
+      _apply(_engine.useBooster(state, id));
+    }
+  }
+
+  /// Switches an upgrade such as the standing desk off or on.
+  void toggleUpgrade(String id) {
+    if (_engine.ownsUpgrade(state, id) && _engine.boosterById(id).switchable) {
+      _apply(_engine.toggleUpgrade(state, id));
+    }
+  }
+
+  /// Ends this life and starts the next one from the beginning: after the
+  /// life is over, with the stars it earned, or from Settings once the
+  /// player confirmed it. What was bought in the store is kept. Time
+  /// waits for the welcome message, as in a brand-new game.
+  Future<void> startNewLife() async {
+    _stopTicker();
+    _started = !ref.read(welcomeEnabledProvider);
+    _replacedByUpdate = false;
+    final seed = ref.read(newGameSeedProvider) ?? _freshSeed();
+    state = _engine.withNewAchievements(_engine.nextLife(state, seed: seed));
+    awayReport.value = null;
+    dividendNotice.value = null;
+    holidayNotice.value = null;
+    storyNotice.value = null;
+    _lastSaved = null;
+    _startTicker(_interval);
+    await save();
+  }
+
+  void buyUpgrade(String id) {
+    if (_engine.canBuyUpgrade(state, id)) {
+      _apply(_engine.buyUpgrade(state, id));
+    }
+  }
+
+  void buyItem(String id) {
+    if (_engine.canBuyItem(state, id)) _apply(_engine.buyItem(state, id));
+  }
+
+  void buyVenture(String id) {
+    if (_engine.canBuyVenture(state, id)) _apply(_engine.buyVenture(state, id));
+  }
+
+  void sellVenture(String id) {
+    if (_engine.canSellVenture(state, id)) {
+      _apply(_engine.sellVenture(state, id));
+    }
+  }
+
+  void startProject(ProjectSize size) {
+    if (_engine.canStartProject(state)) {
+      _apply(_engine.startProject(state, size));
+    }
+  }
+
+  void makeDeal(DealRisk risk) {
+    if (_engine.canMakeDeal(state)) _apply(_engine.makeDeal(state, risk));
+  }
+
+  /// Answers the waiting life event, and says how it turned out: the
+  /// outcome and the money it brought. Null if nothing was waiting.
+  (EventOutcome, Money)? answerEvent(int index) {
+    final event = _engine.pendingEvent(state);
+    if (event == null || state.isOver) return null;
+    final choice = event.choices[index];
+    if (!_engine.canChoose(state, choice)) return null;
+    final outcome = _engine.eventOutcome(state, choice);
+    final money = _engine.outcomeMoney(state, outcome);
+    _apply(_engine.answerEvent(state, index));
+    return (outcome, money);
+  }
+
+  /// Ends the life by choice, with everything earned so far.
+  void retire() {
+    if (_engine.canRetire(state)) _apply(_engine.retire(state));
+  }
+
+  void doGig() {
+    if (_engine.canDoGig(state)) _apply(_engine.doGig(state));
+  }
+
+  void skipGig() {
+    if (_engine.canDoGig(state)) _apply(_engine.skipGig(state));
+  }
+
+  /// Buys an options contract on the market going [up] (or down).
+  void buyOption(Money amount, {required bool up}) {
+    final capped = amount > state.balance ? state.balance : amount;
+    if (capped > _engine.tradeFee(capped) &&
+        _engine.isInvestmentOpen(state, _engine.investmentById('options'))) {
+      _apply(_engine.buyOption(state, capped, up: up));
+    }
+  }
+
+  /// Sells the options contract at [index].
+  void sellOption(int index) {
+    if (index >= 0 && index < state.optionContracts.length) {
+      _apply(_engine.sellOption(state, index));
+    }
+  }
+
+  void learnSkill(String id) {
+    if (_engine.canLearnSkill(state, id)) _apply(_engine.learnSkill(state, id));
+  }
+
+  /// The share of cash one tap on Invest puts in, as for the bank.
+  Money get investShare => depositShare;
+
+  /// Invests up to [amount] of cash in investment [id].
+  void invest(String id, Money amount) {
+    final capped = amount > state.balance ? state.balance : amount;
+    if (_engine.canInvest(state, id, capped)) {
+      _apply(_engine.invest(state, id, capped));
+    }
+  }
+
+  /// Sells [percent] of investment [id].
+  void sell(String id, int percent) {
+    final holding = state.holdings[id];
+    if (holding != null && holding.value > Money.zero) {
+      _apply(_engine.sell(state, id, percent));
+    }
+  }
+
+  /// Deposits up to [amount], limited to the cash on hand.
+  void deposit(Money amount) {
+    final capped = amount > state.balance ? state.balance : amount;
+    if (capped > Money.zero) _apply(_engine.depositToBank(state, capped));
+  }
+
+  /// The share of cash the Deposit button puts in the bank, at least a cent.
+  Money get depositShare {
+    final cents =
+        state.balance.cents * _engine.config.depositSharePercent ~/ 100;
+    return Money.cents(cents < 1 ? 1 : cents);
+  }
+
+  /// Puts [GameConfig.depositSharePercent] of the cash in the bank.
+  void depositShareOfCash() => deposit(depositShare);
+
+  /// Withdraws [GameConfig.depositSharePercent] of the deposit.
+  void withdrawShare() {
+    final cents =
+        state.deposit.cents * _engine.config.depositSharePercent ~/ 100;
+    final amount = Money.cents(cents < 1 ? state.deposit.cents : cents);
+    if (amount > Money.zero) {
+      _apply(_engine.withdrawFromBank(state, amount));
+    }
+  }
+
+  /// Withdraws the whole deposit.
+  void withdrawAll() {
+    if (state.deposit > Money.zero) {
+      _apply(_engine.withdrawFromBank(state, state.deposit));
+    }
+  }
+
+  /// Gives the reward for a watched ad and saves at once.
+  Future<void> grantAdReward(String id) async {
+    if (_engine.adWaitMinutes(state, id) > 0) return;
+    _apply(_engine.grantAdReward(state, id));
+    await save();
+  }
+
+  /// Delivers a store purchase and saves at once, so it is never lost.
+  Future<void> grantPurchase(String productId, String purchaseId) async {
+    _apply(_engine.grantPurchase(state, productId, purchaseId));
+    await save();
+  }
+
+  /// Advances the game by one tick. Called by the timer; public for tests.
+  @visibleForTesting
+  void tick() =>
+      _apply(_engine.advance(state, _engine.config.gameMinutesPerTick));
+
+  void _startTicker(Duration interval) {
+    if (!_started || stateOrNull?.isOver == true) return;
+    _ticker ??= Timer.periodic(interval, (_) => tick());
+  }
+
+  void _stopTicker() {
+    _ticker?.cancel();
+    _ticker = null;
+  }
+}
+
+final gameControllerProvider = NotifierProvider<GameController, GameState>(
+  GameController.new,
+);

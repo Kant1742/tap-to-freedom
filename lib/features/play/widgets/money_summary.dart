@@ -1,0 +1,223 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/theme.dart';
+import '../../../application/game_controller.dart';
+import '../../../domain/money.dart';
+import '../../../domain/story_rules.dart';
+import 'life_bars.dart';
+
+/// Cash and age on a bright banner, then per tap, income, spending and the daily
+/// result as colourful tiles.
+class MoneySummary extends ConsumerWidget {
+  const MoneySummary({super.key});
+
+  static const TextStyle _smallStyle = TextStyle(
+    color: Colors.white,
+    fontSize: 14,
+    fontWeight: FontWeight.w700,
+    height: 1.1,
+  );
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(gameControllerProvider);
+    final engine = ref.watch(gameEngineProvider);
+    final result = engine.resultPerDay(state);
+    final freeDays = engine.freeDaysLeft(state);
+    final halfDays = engine.halfPaidDaysLeft(state);
+    final inDebt = state.balance.isNegative;
+    final team = engine.teamIncomePerDay(state);
+
+    return Column(
+      children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(18, 9, 18, 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: inDebt
+                  ? const [Color(0xFFF87171), Color(0xFFDC2626)]
+                  : const [Color(0xFF34D399), Color(0xFF059669)],
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      inDebt ? 'In debt: work to pay it off' : 'Cash',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _smallStyle,
+                    ),
+                  ),
+                  Text(
+                    'Age ${engine.ageYears(state)} · '
+                    'Day ${engine.dayOfYear(state)}',
+                    key: const Key('age'),
+                    style: _smallStyle,
+                  ),
+                ],
+              ),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  state.balance.format(),
+                  key: const Key('balance'),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 34,
+                    fontWeight: FontWeight.w900,
+                    height: 1.15,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            _Tile(
+              icon: Icons.touch_app_rounded,
+              color: const Color(0xFFF59E0B),
+              label: 'Per tap',
+              value: engine.ratePerClick(state).format(),
+            ),
+            const SizedBox(width: 8),
+            _Tile(
+              icon: Icons.savings_rounded,
+              color: const Color(0xFF3B82F6),
+              label: team > Money.zero ? 'Income + team / day' : 'Income / day',
+              value: (engine.passiveIncomePerDay(state) + team).format(),
+            ),
+            const SizedBox(width: 8),
+            _Tile(
+              icon: Icons.shopping_bag_rounded,
+              color: const Color(0xFFEC4899),
+              label: freeDays > 0
+                  ? 'Free: $freeDays ${freeDays == 1 ? 'day' : 'days'} left'
+                  : halfDays > 0
+                  ? 'Half paid: $halfDays d left'
+                  : 'Spending / day',
+              value: engine.spendingPerDay(state).format(),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        const LifeBars(),
+        const SizedBox(height: 6),
+        _ResultBar(result: result),
+      ],
+    );
+  }
+}
+
+class _Tile extends StatelessWidget {
+  const _Tile({
+    required this.icon,
+    required this.color,
+    required this.label,
+    required this.value,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(8, 7, 8, 7),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, color: color, size: 18),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      value,
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: Theme.of(context).textTheme.labelSmall,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ResultBar extends StatelessWidget {
+  const _ResultBar({required this.result});
+
+  final Money result;
+
+  @override
+  Widget build(BuildContext context) {
+    final good = !result.isNegative;
+    final color = good ? AppTheme.gain : const Color(0xFFDC2626);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            good ? Icons.trending_up_rounded : Icons.trending_down_rounded,
+            color: color,
+            size: 20,
+          ),
+          const SizedBox(width: 8),
+          const Expanded(
+            child: Text(
+              'Result without working',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+          Text(
+            '${good ? '+' : ''}${result.format()} / day',
+            style: TextStyle(color: color, fontWeight: FontWeight.w900),
+          ),
+        ],
+      ),
+    );
+  }
+}

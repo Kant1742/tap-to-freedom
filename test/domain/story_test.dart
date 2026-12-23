@@ -1,0 +1,283 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tap_to_freedom/data/save_codec.dart';
+import 'package:tap_to_freedom/domain/booster.dart';
+import 'package:tap_to_freedom/domain/game_config.dart';
+import 'package:tap_to_freedom/domain/game_engine.dart';
+import 'package:tap_to_freedom/domain/game_state.dart';
+import 'package:tap_to_freedom/domain/life.dart';
+import 'package:tap_to_freedom/domain/life_event.dart';
+import 'package:tap_to_freedom/domain/money.dart';
+import 'package:tap_to_freedom/domain/story_rules.dart';
+import 'package:tap_to_freedom/domain/story_state.dart';
+import 'package:tap_to_freedom/domain/venture.dart';
+
+/// The real game's rules around the job.
+void main() {
+  const engine = GameEngine();
+  const day = GameConfig.minutesPerDay;
+
+  /// Someone at [role] with cash, at [age].
+  GameState at(int role, {int dollars = 1000000, int age = 18}) {
+    final levels = {
+      for (final u in engine.config.upgrades)
+        if (u.unlockRoleIndex < role) u.id: u.maxLevel!,
+    };
+    final s = engine.newGame().copyWith(
+      balance: Money.dollars(dollars),
+      upgradeLevels: levels,
+      elapsedMinutes: (age - 18) * GameConfig.minutesPerYear,
+    );
+    expect(engine.roleIndex(s), role);
+    return s;
+  }
+
+  test('the catalogue is consistent', () {
+    final ids = {for (final v in engine.config.ventures) v.id};
+    expect(ids, hasLength(engine.config.ventures.length));
+    for (final v in engine.config.ventures) {
+      expect(v.requires == null || ids.contains(v.requires), isTrue);
+    }
+    final events = {for (final e in engine.config.events) e.id};
+    expect(events, hasLength(engine.config.events.length));
+    for (final e in engine.config.events) {
+      expect(
+        e.choices.any((c) => c.costTaps == 0),
+        isTrue,
+        reason: '${e.id} needs a free answer',
+      );
+    }
+  });
+
+  group('ventures', () {
+    test('open with the role and with what comes before', () {
+      expect(engine.canBuyVenture(at(3), 'company'), isFalse);
+      final s = at(4);
+      expect(engine.canBuyVenture(s, 'product'), isFalse);
+      expect(
+        engine.canBuyVenture(engine.buyVenture(s, 'company'), 'product'),
+        isTrue,
+      );
+    });
+
+    test('a business pays every day and is passive income', () {
+      final before = at(3);
+      final s = engine.buyVenture(before, 'rental');
+      final income = engine.businessIncomePerDay(s);
+      expect(income, engine.ventureById('rental').incomePerDay);
+      expect(engine.passiveIncomePerDay(s), income);
+      final next = engine.storyDay(s);
+      expect(next.balance, s.balance + income);
+      expect(next.story.businessEarned, income);
+    });
+
+    test('a business sells for most of its price, top one first', () {
+      var s = engine.buyVenture(at(4), 'company');
+      s = engine.buyVenture(s, 'product');
+      expect(engine.canSellVenture(s, 'company'), isFalse);
+      final cash = s.balance;
+      final worth = engine.netWorth(s);
+      s = engine.sellVenture(s, 'product');
+      expect(s.balance, cash + engine.ventureResale(s, 'product'));
+      expect(engine.netWorth(s), worth);
+      expect(engine.canSellVenture(s, 'company'), isTrue);
+    });
+
+    test('the team works by itself, but is not passive income', () {
+      final s = engine.buyVenture(at(2), 'assistant');
+      expect(engine.passiveIncomePerDay(s), Money.zero);
+      expect(
+        engine.teamIncomePerDay(s).cents,
+        engine.usualRatePerClick(s).cents * 40 ~/ 100,
+      );
+      expect(
+        engine.storyDay(s).balance - s.balance,
+        engine.teamIncomePerDay(s),
+      );
+    });
+
+    test('dreams and family make life happier', () {
+      final s = at(1);
+      final happier = engine.buyVenture(s, 'bike');
+      expect(
+        engine.choicesHappinessPerDay(happier),
+        greaterThan(engine.choicesHappinessPerDay(s)),
+      );
+      final family = s.copyWith(
+        story: s.story.copyWith(flags: {partnerFlag, kidsFlag}),
+      );
+      expect(engine.storyHappinessPerDay(family), greaterThan(0));
+      expect(
+        engine.regularSpendingPerDay(family),
+        greaterThan(engine.regularSpendingPerDay(s)),
+      );
+    });
+  });
+
+  group('projects', () {
+    test('taps finish a project, which pays its bonus', () {
+      var s = engine.startProject(at(1), ProjectSize.small);
+      final pay = s.story.project!.pay;
+      final rate = engine.ratePerClick(s);
+      final cash = s.balance;
+      for (var i = 0; i < 60; i++) {
+        s = engine.click(s);
+      }
+      expect(s.story.project, isNull);
+      expect(s.story.projectsDone, 1);
+      expect(s.balance, cash + rate.times(60) + pay);
+    });
+
+    test('a late project pays nothing', () {
+      var s = engine.startProject(at(1), ProjectSize.small);
+      s = engine.advance(s, (ProjectSize.small.days + 1) * day);
+      expect(s.story.project, isNull);
+      expect(s.story.projectsDone, 0);
+      expect(s.story.projectEarned, Money.zero);
+    });
+
+    test('are closed to a Trainee', () {
+      expect(engine.canStartProject(engine.newGame()), isFalse);
+    });
+  });
+
+  test('a deal takes the stake, then pays by its result', () {
+    var s = engine.makeDeal(at(5), DealRisk.bold);
+    final stake = s.story.deal!.stake;
+    expect(s.balance, const Money.dollars(1000000) - stake);
+    expect(engine.canMakeDeal(s), isFalse);
+    s = engine.advance(s, (engine.config.dealDays + 1) * day);
+    expect(s.story.deal, isNull);
+    expect(s.story.dealsWon + s.story.dealsLost, 1);
+    expect(
+      s.story.dealProfit,
+      s.story.dealsWon == 1
+          ? Money.cents(stake.cents * 320 ~/ 100)
+          : Money.zero - stake,
+    );
+  });
+
+  group('life events', () {
+    GameState withEvent(GameState s, String id) =>
+        s.copyWith(story: s.story.copyWith(pendingEvent: id));
+
+    test('the first comes after a while and waits for an answer', () {
+      var s = engine.newGame();
+      s = engine.advance(s, (engine.config.firstEventDay - 1) * day);
+      expect(s.story.pendingEvent, isNull);
+      s = engine.advance(s, 2 * day);
+      final event = s.story.pendingEvent;
+      expect(event, isNotNull);
+      s = engine.advance(s, 30 * day);
+      expect(s.story.pendingEvent, event);
+      final free = engine
+          .pendingEvent(s)!
+          .choices
+          .indexWhere((c) => c.costTaps == 0);
+      s = engine.answerEvent(s, free);
+      expect(s.story.pendingEvent, isNull);
+      expect(s.story.eventLog, [event]);
+      expect(s.story.nextEventMinute, greaterThan(s.elapsedMinutes));
+    });
+
+    test('every answer of every event works, and never ends a life', () {
+      for (final e in engine.config.events) {
+        for (var i = 0; i < e.choices.length; i++) {
+          var s = withEvent(at(6, age: 60), e.id);
+          s = s.copyWith(life: s.life.copyWith(health: lifePoint));
+          final next = engine.answerEvent(s, i);
+          expect(next.isOver, isFalse, reason: e.id);
+          expect(next.balance.isNegative, isFalse, reason: e.id);
+        }
+      }
+    });
+
+    test('an answer that costs more than the cash is closed', () {
+      final s = withEvent(at(0, dollars: 0), 'broken_laptop');
+      expect(engine.canChoose(s, engine.pendingEvent(s)!.choices[0]), isFalse);
+      expect(() => engine.answerEvent(s, 0), throwsA(isA<GameRuleException>()));
+      final slow = engine.answerEvent(s, 1);
+      expect(slow.life.effects.single.kind, TimedEffectKind.tapLess);
+      expect(
+        engine.usualRatePerClick(slow),
+        lessThan(engine.usualRatePerClick(s)),
+      );
+    });
+  });
+
+  group('retirement', () {
+    test('needs the age and enough passive income', () {
+      GameState owner(int age) {
+        final s = at(6, age: age);
+        return s.copyWith(story: s.story.copyWith(ventures: {'fund'}));
+      }
+
+      expect(engine.canRetire(owner(49)), isFalse);
+      expect(engine.canRetire(at(6, age: 50)), isFalse);
+      expect(engine.canRetire(owner(50)), isTrue);
+      expect(engine.canRetire(at(6, age: 65)), isTrue);
+
+      final done = engine.retire(owner(50));
+      expect(done.isOver, isTrue);
+      expect(engine.click(done), same(done));
+      expect(engine.starsEarned(done), engine.starsEarned(owner(50)) + 2);
+    });
+
+    test('the next life keeps stars and store purchases', () {
+      final s = at(
+        6,
+        age: 65,
+      ).copyWith(perks: {'boss_cousin'}, grantedPurchases: {'p1'});
+      final done = engine.retire(s);
+      final stars = engine.starsEarned(done);
+      final next = engine.nextLife(done, seed: 3);
+      expect(next.story.legacyStars, stars);
+      expect(next.perks, {'boss_cousin'});
+      expect(next.grantedPurchases, {'p1'});
+      expect(next.isOver, isFalse);
+      expect(
+        next.balance,
+        engine.config.startingBalance + engine.config.cashPerStar.times(stars),
+      );
+      // Giving up a life earns nothing.
+      expect(engine.nextLife(s, seed: 3).story.legacyStars, 0);
+    });
+  });
+
+  test('everything survives saving', () {
+    final s = at(5).copyWith(
+      story: const StoryState(
+        ventures: {'rental', 'bike'},
+        flags: {partnerFlag},
+        project: Project(
+          size: ProjectSize.large,
+          roleIndex: 3,
+          workLeft: 1234,
+          pay: Money.cents(999),
+          untilMinute: 77,
+        ),
+        deal: Deal(risk: DealRisk.safe, stake: Money.cents(5), untilMinute: 88),
+        pendingEvent: 'party',
+        nextEventMinute: 5,
+        eventLog: ['wallet', 'party'],
+        projectsDone: 2,
+        dealsWon: 3,
+        dealsLost: 4,
+        teamEarned: Money.cents(1),
+        businessEarned: Money.cents(2),
+        projectEarned: Money.cents(3),
+        dealProfit: Money.cents(-4),
+        ventureSpent: Money.cents(5),
+        eventMoney: Money.cents(-6),
+        legacyStars: 7,
+      ),
+    );
+    final json =
+        jsonDecode(jsonEncode(SaveCodec.encode(s))) as Map<String, Object?>;
+    expect(SaveCodec.decode(json), s);
+    // The format before this one had none of it.
+    final old = {...json, 'v': 10}..remove('story');
+    expect(SaveCodec.decode(old).story, const StoryState());
+  });
+}
