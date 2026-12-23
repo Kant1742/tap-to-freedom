@@ -99,7 +99,7 @@ const List<SkillSpec> defaultSkills = [
   SkillSpec(
     id: 'relationships',
     name: 'Relationships',
-    effect: 'A partner makes you 10% happier per level.',
+    effect: 'The woman you love makes you 10% happier per level.',
     group: SkillGroup.life,
     baseCost: Money.dollars(240),
   ),

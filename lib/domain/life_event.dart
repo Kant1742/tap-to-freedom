@@ -277,7 +277,7 @@ const List<LifeEventSpec> defaultEvents = [
     choices: [
       EventChoice('Take a week off', costTaps: 60, [
         EventOutcome(
-          'You read a whole book. You are a person again.',
+          'You read a whole book. You feel human again.',
           happiness: 10,
           energy: 100,
         ),
@@ -325,7 +325,7 @@ const List<LifeEventSpec> defaultEvents = [
     choices: [
       EventChoice('Hire an accountant', costTaps: 70, [
         EventOutcome(
-          'They even found a mistake in your favor.',
+          'The accountant even found a mistake in your favor.',
           taps: 60,
           happiness: 3,
         ),
@@ -405,14 +405,14 @@ const List<LifeEventSpec> defaultEvents = [
   // Love and family.
   LifeEventSpec(
     id: 'meet',
-    title: 'Someone at the coffee shop',
-    text: 'You both reach for the same cup, and you both laugh.',
+    title: 'The woman at the coffee shop',
+    text: 'She reaches for the same cup as you, and you both laugh.',
     minRole: 1,
     without: [partnerFlag],
     choices: [
-      EventChoice('Ask them out', costTaps: 15, [
+      EventChoice('Ask her out', costTaps: 15, [
         EventOutcome(
-          'One coffee becomes a hundred. You are together.',
+          'She says yes. One coffee becomes a hundred.',
           happiness: 12,
           addFlag: partnerFlag,
           weight: 3,
@@ -420,14 +420,14 @@ const List<LifeEventSpec> defaultEvents = [
         EventOutcome('No spark, but a nice evening.', happiness: 2),
       ]),
       EventChoice('Smile and go back to work', [
-        EventOutcome('You think about it for a week.', happiness: -2),
+        EventOutcome('You think about her for a week.', happiness: -2),
       ]),
     ],
   ),
   LifeEventSpec(
     id: 'wedding',
     title: 'Shall we get married?',
-    text: 'You are not sure who asked first.',
+    text: 'She says you asked first. You remember it differently.',
     minAge: 24,
     needs: [partnerFlag],
     once: true,
@@ -439,29 +439,32 @@ const List<LifeEventSpec> defaultEvents = [
         EventOutcome('Small, sunny and perfect.', happiness: 18),
       ]),
       EventChoice('We are fine as we are', [
-        EventOutcome('You already have each other.', happiness: 4),
+        EventOutcome('She takes your hand. That is enough.', happiness: 4),
       ]),
     ],
   ),
   LifeEventSpec(
     id: 'argument',
     title: 'You work too much',
-    text: 'Your partner ate dinner alone again.',
+    text: 'She ate dinner alone again.',
     needs: [partnerFlag],
     choices: [
       EventChoice('Plan a weekend for two', costTaps: 50, [
-        EventOutcome('Phones off. You remember why you met.', happiness: 9),
+        EventOutcome(
+          'Phones off. You remember why you fell for her.',
+          happiness: 9,
+        ),
       ]),
       EventChoice('Promise to do better', [
-        EventOutcome('You mean it, and it shows.', happiness: 2, weight: 2),
-        EventOutcome('They have heard that before.', happiness: -7),
+        EventOutcome('You mean it, and she can tell.', happiness: 2, weight: 2),
+        EventOutcome('She has heard that before.', happiness: -7),
       ]),
     ],
   ),
   LifeEventSpec(
     id: 'child',
     title: 'Room for one more?',
-    text: 'You talk about having a child until the tea is cold.',
+    text: 'You and she talk about having a child until the tea is cold.',
     minAge: 25,
     maxAge: 36,
     needs: [partnerFlag],
@@ -475,7 +478,7 @@ const List<LifeEventSpec> defaultEvents = [
           addFlag: kidsFlag,
         ),
       ]),
-      EventChoice('Not now', [EventOutcome('You make fresh tea.')]),
+      EventChoice('Not now', [EventOutcome('She smiles and makes fresh tea.')]),
     ],
   ),
   LifeEventSpec(
@@ -547,16 +550,16 @@ const List<LifeEventSpec> defaultEvents = [
   LifeEventSpec(
     id: 'grandchild',
     title: 'A very small visitor',
-    text: 'You are a grandparent. They already have your nose.',
+    text: 'You are a grandfather. The baby already has your nose.',
     minAge: 58,
     needs: [kidsGrownFlag],
     once: true,
     choices: [
-      EventChoice('Open a savings account for them', costTaps: 300, [
-        EventOutcome('They will thank you in 18 years.', happiness: 22),
+      EventChoice('Open a savings account for the baby', costTaps: 300, [
+        EventOutcome('You will get a thank-you in 18 years.', happiness: 22),
       ]),
       EventChoice('Build a wooden train', [
-        EventOutcome('It falls apart. They love it.', happiness: 16),
+        EventOutcome('It falls apart. The baby loves it.', happiness: 16),
       ]),
     ],
   ),
@@ -564,7 +567,7 @@ const List<LifeEventSpec> defaultEvents = [
   LifeEventSpec(
     id: 'partnership',
     title: 'An offer from an old colleague',
-    text: 'They start something new and want you in.',
+    text: 'He is starting something new and wants you in.',
     minRole: 4,
     choices: [
       EventChoice('Put money in', costTaps: 250, [
@@ -572,14 +575,14 @@ const List<LifeEventSpec> defaultEvents = [
         EventOutcome('It runs out of money by spring.', happiness: -5),
       ]),
       EventChoice('Give advice for free', [
-        EventOutcome('They thank you in every interview.', happiness: 6),
+        EventOutcome('He thanks you in every interview.', happiness: 6),
       ]),
     ],
   ),
   LifeEventSpec(
     id: 'interview',
     title: 'A journalist calls',
-    text: 'They want to write about "the person behind the money".',
+    text: 'They want to write about "the man behind the money".',
     minRole: 5,
     choices: [
       EventChoice('Tell everything', [
@@ -590,7 +593,7 @@ const List<LifeEventSpec> defaultEvents = [
           effectDays: 200,
           weight: 2,
         ),
-        EventOutcome('They quote the wrong sentence.', happiness: -7),
+        EventOutcome('The paper quotes the wrong sentence.', happiness: -7),
       ]),
       EventChoice('No comment', [
         EventOutcome('You keep your peace and quiet.', happiness: 3),
@@ -621,12 +624,12 @@ const List<LifeEventSpec> defaultEvents = [
     text: r'A student with $100 and a big plan asks for ten minutes.',
     minAge: 48,
     choices: [
-      EventChoice('Give them an afternoon', [
-        EventOutcome('They write down every word.', happiness: 10, energy: -30),
+      EventChoice('Give him an afternoon', [
+        EventOutcome('He writes down every word.', happiness: 10, energy: -30),
       ]),
-      EventChoice('Give them a check', costTaps: 200, [
-        EventOutcome('They pay you back with interest.', taps: 330),
-        EventOutcome('It fails, and they learn a lot.', happiness: 6),
+      EventChoice('Give him a check', costTaps: 200, [
+        EventOutcome('He pays you back with interest.', taps: 330),
+        EventOutcome('It fails, and he learns a lot.', happiness: 6),
       ]),
       EventChoice('No time', [EventOutcome('You feel old.', happiness: -4)]),
     ],
