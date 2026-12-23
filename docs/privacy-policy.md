@@ -58,9 +58,19 @@ ad is requested, using Google's consent form. You can change your choice at
 any time in **Settings > Ad privacy**. You can also reset or remove your
 advertising identifier in your device settings.
 
+## Visits to the web version
+
+The web version counts visits with GoatCounter, which uses no cookies. When
+you open the page, GoatCounter receives the page's address, the page that
+sent you, your browser, system, screen size and language, and your country
+worked out from your IP address. The developer sees totals, not who you are.
+Nothing about how you play is sent. The phone apps do not do this.
+
+- GoatCounter: https://www.goatcounter.com/help/privacy
+
 ## What the game does not do
 
-- No analytics or tracking by the developer.
+- No tracking of how you play, and no analytics in the phone apps.
 - No location, contacts, photos, microphone or camera access.
 - No selling of personal information.
 
