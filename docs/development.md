@@ -65,6 +65,8 @@ flutter test --platform chrome test/domain
 - There are no ads and no purchases on the web, so the Store tab is hidden.
 - The save stays in the browser's storage on that device. Clearing the site's
   data deletes it, and it is not shared with the app.
+- Visits are counted by GoatCounter (the script at the end of `web/index.html`)
+  and shown at https://kant1742.goatcounter.com. Local runs are not counted.
 - `web/start.js` lets the game run in one tab at a time, because two tabs would
   overwrite each other's save.
 
