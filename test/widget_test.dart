@@ -1,12 +1,15 @@
 import 'package:tap_to_freedom/domain/game_engine.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:tap_to_freedom/app/app.dart';
+import 'package:tap_to_freedom/app/phone_frame.dart';
 import 'package:tap_to_freedom/application/ads.dart';
 import 'package:tap_to_freedom/application/game_controller.dart';
 import 'package:tap_to_freedom/application/game_sounds.dart';
+import 'package:tap_to_freedom/application/platform.dart';
 import 'package:tap_to_freedom/application/settings.dart';
 import 'package:tap_to_freedom/domain/game_config.dart';
 import 'package:tap_to_freedom/domain/game_state.dart';
@@ -129,6 +132,7 @@ void main() {
     bool welcome = false,
     GameState? replaced,
     AdGateway? ads,
+    bool web = false,
     SettingsStore? settings,
     GameEngine engine = const GameEngine(roundNumbers),
   }) async {
@@ -151,6 +155,7 @@ void main() {
           welcomeEnabledProvider.overrideWithValue(welcome),
           newGameSeedProvider.overrideWithValue(1),
           adGatewayProvider.overrideWithValue(ads),
+          webVersionProvider.overrideWithValue(web),
         ],
         child: const TapToFreedomApp(),
       ),
@@ -1021,6 +1026,43 @@ void main() {
           .first,
     );
     expect(find.descendant(of: row, matching: find.text('3')), findsOneWidget);
+  });
+
+  testWidgets('the web version has no store, ads or vibration switch', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    await startApp(tester, web: true);
+    expect(find.byKey(const Key('tab-store')), findsNothing);
+    await tester.tap(find.byKey(const Key('tab-profile')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open-settings')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('setting-sound')), findsOneWidget);
+    expect(find.byKey(const Key('setting-vibration')), findsNothing);
+    expect(find.byKey(const Key('setting-ad-privacy')), findsNothing);
+    expect(find.byKey(const Key('setting-restore')), findsNothing);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('a wide window shows a phone-shaped game', (tester) async {
+    tester.view.physicalSize = const Size(1600, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    late Size inside;
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (_, child) => PhoneFrame(child: child!),
+        home: Builder(
+          builder: (context) {
+            inside = MediaQuery.sizeOf(context);
+            return const SizedBox.expand(key: Key('game'));
+          },
+        ),
+      ),
+    );
+    expect(inside, const Size(480, 960));
+    expect(tester.getRect(find.byKey(const Key('game'))).center.dx, 800);
   });
 
   testWidgets('without a store, products cannot be bought', (tester) async {

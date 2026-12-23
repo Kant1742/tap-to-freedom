@@ -7,7 +7,8 @@ from a basement desk to a corner office above the city, and build enough
 passive income to never have to tap again. A full life takes about 20 hours of
 play, and every one goes differently.
 
-For Android and iOS, built with Flutter.
+**[Play it in your browser](https://kant1742.github.io/tap-to-freedom/)**, on a
+computer or a phone. Also for Android and iOS, built with Flutter.
 
 <table>
 <tr>
@@ -79,8 +80,8 @@ Try it yourself: `dart run tool/balance_sim.dart 1.2`
 - **Money is exact.** Whole cents, never floating point balances.
 - **Drawn in code.** The character, all seven offices and the homes are painted
   with Flutter's canvas. There is not a single image file in the game's scenes.
-- **Saves that last.** A versioned save format in SQLite, saved every few seconds
-  while you play.
+- **Saves that last.** A versioned save format, saved every few seconds while you
+  play, in SQLite on phones and in the browser's storage on the web.
 - **More than 240 automated tests**, from tax skills to tiny phone screens.
 
 Built with Flutter, Riverpod and Drift.

@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:drift_flutter/drift_flutter.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,9 +11,11 @@ import 'app/licenses.dart';
 import 'application/ads.dart';
 import 'application/game_controller.dart';
 import 'application/game_sounds.dart';
+import 'application/platform.dart';
 import 'application/settings.dart';
 import 'application/store.dart';
 import 'data/app_database.dart';
+import 'data/preferences_slots.dart';
 import 'data/save_repository.dart';
 
 Future<void> main() async {
@@ -28,7 +30,9 @@ Future<void> main() async {
 
   // The splash screen stays up while the save loads (a few milliseconds).
   final saves = SaveRepository(
-    AppDatabase(driftDatabase(name: 'tap_to_freedom')),
+    kIsWeb
+        ? PreferencesSlots()
+        : AppDatabase(driftDatabase(name: 'tap_to_freedom')),
   );
   final loaded = await saves.load();
   final sounds = await AudioGameSounds.create();
@@ -46,9 +50,9 @@ Future<void> main() async {
         loadedSoundsProvider.overrideWithValue(sounds),
         settingsStoreProvider.overrideWithValue(settingsStore),
         initialSettingsProvider.overrideWithValue(settings),
-        if (Platform.isAndroid || Platform.isIOS)
+        if (!kIsWeb && isPhone)
           storeGatewayProvider.overrideWithValue(PluginStoreGateway()),
-        if (Platform.isAndroid || Platform.isIOS)
+        if (!kIsWeb && isPhone)
           adGatewayProvider.overrideWithValue(PhoneAdGateway()),
       ],
       child: const TapToFreedomApp(),

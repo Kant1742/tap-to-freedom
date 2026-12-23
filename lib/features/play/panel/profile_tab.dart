@@ -30,7 +30,7 @@ class ProfileTab extends ConsumerWidget {
           icon: Icons.settings_rounded,
           color: Theme.of(context).colorScheme.primary,
           title: 'Settings',
-          subtitle: 'Sound, vibration, tips and a new life',
+          subtitle: 'Sound, tips and a new life',
           trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () => _openSettings(context, ref),
         ),

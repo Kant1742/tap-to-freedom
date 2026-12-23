@@ -1,5 +1,7 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../application/platform.dart';
 import 'achievements_tab.dart';
 import 'career_tab.dart';
 import 'life_tab.dart';
@@ -141,14 +143,16 @@ class _GamePanelState extends State<GamePanel> {
   }
 }
 
-class _TabBar extends StatelessWidget {
+class _TabBar extends ConsumerWidget {
   const _TabBar({required this.selected, required this.onSelect});
 
   final PanelTab selected;
   final ValueChanged<PanelTab> onSelect;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // The web version sells nothing and has no ads.
+    final web = ref.watch(webVersionProvider);
     final colors = Theme.of(context).colorScheme;
     return Container(
       height: GamePanel.tabBarHeight,
@@ -160,13 +164,14 @@ class _TabBar extends StatelessWidget {
       child: Row(
         children: [
           for (final tab in PanelTab.values)
-            Expanded(
-              child: _TabButton(
-                tab: tab,
-                selected: tab == selected,
-                onTap: () => onSelect(tab),
+            if (tab != PanelTab.store || !web)
+              Expanded(
+                child: _TabButton(
+                  tab: tab,
+                  selected: tab == selected,
+                  onTap: () => onSelect(tab),
+                ),
               ),
-            ),
         ],
       ),
     );
