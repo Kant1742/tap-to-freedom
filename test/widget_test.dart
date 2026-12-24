@@ -1082,8 +1082,8 @@ void main() {
     );
   });
 
-  testWidgets('unconfigured rewards stay disabled', (tester) async {
-    await startApp(tester, ads: PhoneAdGateway());
+  testWidgets('rewards stay disabled without an ad network', (tester) async {
+    await startApp(tester);
     await tester.tap(find.byKey(const Key('tab-store')));
     await tester.pumpAndSettle();
 

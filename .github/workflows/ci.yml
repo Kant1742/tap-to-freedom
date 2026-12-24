@@ -111,6 +111,23 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: flutter build appbundle --release --build-number=${{ github.run_number }}
+      # The Data safety form says the app collects no data, so an ad SDK or
+      # the advertising ID permission must not slip back in unnoticed.
+      - name: Check that the bundle has no ad SDK
+        run: |
+          aab=build/app/outputs/bundle/release/app-release.aab
+          unzip -p "$aab" base/manifest/AndroidManifest.xml | strings -n 6 > "$RUNNER_TEMP/manifest.txt"
+          unzip -p "$aab" BUNDLE-METADATA/com.android.tools.build.libraries/dependencies.pb | strings -n 4 > "$RUNNER_TEMP/libraries.txt"
+          test -s "$RUNNER_TEMP/libraries.txt"
+          grep -q "com.kantstudio.taptofreedom" "$RUNNER_TEMP/manifest.txt"
+          echo "Package, permissions and components:"
+          grep -E "taptofreedom|permission|Provider|Service|Receiver" "$RUNNER_TEMP/manifest.txt" | sort -u
+          echo "Libraries:"
+          grep -E "^.?(com|io|org|androidx)\\." "$RUNNER_TEMP/libraries.txt" | sort -u
+          if grep -iE "yandex|appmetrica|play-services-ads|ads-mobile-sdk|user-messaging-platform|permission\.AD_ID|ACCESS_ADSERVICES" "$RUNNER_TEMP/manifest.txt" "$RUNNER_TEMP/libraries.txt"; then
+            echo "::error::The bundle contains an ad SDK or the advertising ID permission. See docs/development.md, Rewarded ads."
+            exit 1
+          fi
       - name: Remove the upload key
         if: always()
         run: rm -f "$RUNNER_TEMP/upload.jks"

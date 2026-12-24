@@ -1,6 +1,6 @@
 # Tap to Freedom: Privacy Policy
 
-**Effective date:** 23 December 2026
+**Effective date:** 24 December 2026
 **Developer:** Kant Studio
 **Contact:** kantstudiodevelopment@gmail.com
 
@@ -12,8 +12,7 @@ what information the game handles and why.
 - The game has no accounts, no sign-in, and no servers of its own.
 - Your progress and settings stay on your device.
 - Payments are handled by Google Play or the Apple App Store.
-- Watching an ad is always optional. When you watch one, the ad network
-  receives information about your device to show and measure the ad.
+- The phone apps show no ads and collect no data.
 
 ## Information stored on your device
 
@@ -36,24 +35,11 @@ can give it to you and restore it later.
 - Google Play: https://policies.google.com/privacy
 - Apple: https://www.apple.com/legal/privacy/
 
-## Rewarded ads
+## Ads
 
-Some rewards can be earned by choosing to watch a video ad. Ads are shown
-only when you tap such a reward. The game uses these ad networks:
-
-- Google AdMob: https://policies.google.com/technologies/ads
-- Yandex Advertising Network: https://yandex.com/legal/confidential/
-
-When an ad is requested, the ad network may collect your device's
-advertising identifier, IP address, device model, operating system,
-language, and how you interacted with the ad. They use it to show ads,
-prevent fraud and measure results.
-
-Where the law requires your consent (for example in the European Economic
-Area, the United Kingdom and Switzerland), the game asks for it before any
-ad is requested, using Google's consent form. You can change your choice at
-any time in **Settings > Ad privacy**. You can also reset or remove your
-advertising identifier in your device settings.
+The game shows no ads and contains no advertising software. It does not use
+your device's advertising identifier. If ads are added later, this policy will
+be updated first.
 
 ## Visits to the web version
 
@@ -80,8 +66,8 @@ knowingly collect personal information from them.
 
 Because the developer holds no personal information about you, there is
 nothing to access or delete on the developer's side. Your on-device data
-can be deleted by uninstalling the game. For information held by Google,
-Apple or Yandex, use their privacy tools linked above. You can contact the
+can be deleted by uninstalling the game. For information held by Google or
+Apple, use their privacy tools linked above. You can contact the
 developer with any question at the address above.
 
 ## Changes

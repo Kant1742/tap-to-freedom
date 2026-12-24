@@ -101,15 +101,22 @@ single-player game with no trading.
 
 ## Rewarded ads
 
-The public Google and Yandex demo ad unit IDs have been removed. Rewarded ads are disabled until production IDs are configured. The game retains the rewarded-ad implementation for a later release.
+**The app contains no ad SDK for now.** Ad libraries can start and read the
+advertising ID by themselves, even with no ads set up. Without them, the app
+collects no data, and that is what the Google Play Data safety form says.
 
-Before enabling either network, configure the real AdMob app ID for the
-shared consent flow. On Android, replace the MobileAdsInitProvider removal
-in android/app/src/main/AndroidManifest.xml with the
+To bring ads back, run `git revert e6b020f10f`. It restores the Google and Yandex
+code and packages. Then update the "Ads" part of `docs/privacy-policy.md` and
+the Data safety and Ads answers in Play Console **before** the release, and
+remove the "Check that the bundle has no ad SDK" step from
+`.github/workflows/ci.yml`.
+
+After that, configure the real AdMob app ID for the shared consent flow. On
+Android, replace the MobileAdsInitProvider removal in
+android/app/src/main/AndroidManifest.xml with the
 `com.google.android.gms.ads.APPLICATION_ID` metadata. On iOS, replace
-`GADApplicationIdentifier` in ios/Runner/Info.plist: it holds Google's sample
-app id for now, because the iOS SDK can stop the app at launch when the key is
-missing. The sample id alone requests no ads.
+`GADApplicationIdentifier` in ios/Runner/Info.plist, which holds Google's
+sample app id.
 
 Pass the relevant rewarded unit IDs with `--dart-define` using
 `ADMOB_ANDROID_REWARDED_ID`, `ADMOB_IOS_REWARDED_ID` or `YANDEX_REWARDED_ID`.
