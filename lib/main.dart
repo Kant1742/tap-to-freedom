@@ -8,7 +8,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app/app.dart';
 import 'app/licenses.dart';
-import 'application/ads.dart';
 import 'application/game_controller.dart';
 import 'application/game_sounds.dart';
 import 'application/platform.dart';
@@ -52,8 +51,6 @@ Future<void> main() async {
         initialSettingsProvider.overrideWithValue(settings),
         if (storeInBuild && isPhone)
           storeGatewayProvider.overrideWithValue(PluginStoreGateway()),
-        if (storeInBuild && isPhone)
-          adGatewayProvider.overrideWithValue(PhoneAdGateway()),
       ],
       child: const TapToFreedomApp(),
     ),
