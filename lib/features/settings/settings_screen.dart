@@ -31,6 +31,7 @@ class SettingsScreen extends ConsumerWidget {
         ? 'the App Store'
         : 'Google Play';
     final web = ref.watch(webVersionProvider);
+    final hasStore = ref.watch(storeProvider);
     final version = ref.watch(appVersionProvider).value;
 
     return Scaffold(
@@ -57,7 +58,7 @@ class SettingsScreen extends ConsumerWidget {
               value: settings.vibration,
               onChanged: controller.setVibration,
             ),
-          if (!web) ...[
+          if (hasStore) ...[
             const _Header('Ads and purchases'),
             ListTile(
               key: const Key('setting-ad-privacy'),
@@ -101,7 +102,7 @@ class SettingsScreen extends ConsumerWidget {
             title: const Text('Start a new life'),
             subtitle: Text(
               'Lose this life and begin again at 18. '
-              '${web ? 'Settings stay.' : 'Settings and purchases stay.'}',
+              '${hasStore ? 'Settings and purchases stay.' : 'Settings stay.'}',
             ),
             onTap: () => _confirmNewLife(context, ref),
           ),

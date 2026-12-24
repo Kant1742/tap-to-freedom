@@ -151,8 +151,7 @@ class _TabBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // The web version sells nothing and has no ads.
-    final web = ref.watch(webVersionProvider);
+    final store = ref.watch(storeProvider);
     final colors = Theme.of(context).colorScheme;
     return Container(
       height: GamePanel.tabBarHeight,
@@ -164,7 +163,7 @@ class _TabBar extends ConsumerWidget {
       child: Row(
         children: [
           for (final tab in PanelTab.values)
-            if (tab != PanelTab.store || !web)
+            if (tab != PanelTab.store || store)
               Expanded(
                 child: _TabButton(
                   tab: tab,

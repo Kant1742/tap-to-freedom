@@ -62,7 +62,7 @@ flutter test --platform chrome test/domain
 - The build holds two versions: WebAssembly, and JavaScript for browsers
   without it. JavaScript has no exact 64-bit numbers, so
   `lib/domain/random_bits_js.dart` replaces the random numbers there.
-- There are no ads and no purchases on the web, so the Store tab is hidden.
+- The web version never has ads or purchases.
 - The save stays in the browser's storage on that device. Clearing the site's
   data deletes it, and it is not shared with the app.
 - Visits are counted by GoatCounter (the script at the end of `web/index.html`)
@@ -76,6 +76,11 @@ flutter test --platform chrome test/domain
 - Package id (Android) and bundle id (iOS): `io.github.kant1742.taptofreedom`
 
 ## In-app purchases
+
+**The Store tab is hidden for now**, together with the ad and purchase
+settings, because nothing in it works until the products and ads below exist.
+When they do, add `--dart-define=STORE=true` to the `flutter build` commands in
+`.github/workflows/ci.yml` to show it.
 
 The Store tab sells these products through Google Play and the App Store
 (`lib/domain/store_product.dart`). Prices are set in the stores, not in the
@@ -108,6 +113,20 @@ missing. The sample id alone requests no ads.
 
 Pass the relevant rewarded unit IDs with `--dart-define` using
 `ADMOB_ANDROID_REWARDED_ID`, `ADMOB_IOS_REWARDED_ID` or `YANDEX_REWARDED_ID`.
+
+## Google Play images
+
+`docs/store_listing` holds the 8 phone screenshots, the feature graphic and the
+icon for the store page. They are made from the real game screens. After a change
+to the game's look, draw them again:
+
+```sh
+flutter test tool/screenshots_test.dart
+node tool/store_listing/compose.js    # needs Node.js and Playwright
+```
+
+Captions follow Google's rules: no "best", "free" or "install now", and at most
+about a fifth of the image.
 
 ## Releasing on Google Play
 

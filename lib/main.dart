@@ -50,9 +50,9 @@ Future<void> main() async {
         loadedSoundsProvider.overrideWithValue(sounds),
         settingsStoreProvider.overrideWithValue(settingsStore),
         initialSettingsProvider.overrideWithValue(settings),
-        if (!kIsWeb && isPhone)
+        if (storeInBuild && isPhone)
           storeGatewayProvider.overrideWithValue(PluginStoreGateway()),
-        if (!kIsWeb && isPhone)
+        if (storeInBuild && isPhone)
           adGatewayProvider.overrideWithValue(PhoneAdGateway()),
       ],
       child: const TapToFreedomApp(),

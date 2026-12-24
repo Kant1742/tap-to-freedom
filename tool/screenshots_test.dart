@@ -1,4 +1,5 @@
-// Draws the README screenshots from the real game screens. Run:
+// Draws the README screenshots from the real game screens, and the screens
+// that tool/store_listing/compose.js turns into Google Play images. Run:
 //   flutter test tool/screenshots_test.dart
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -15,6 +16,7 @@ import 'package:tap_to_freedom/domain/game_engine.dart';
 import 'package:tap_to_freedom/domain/game_state.dart';
 import 'package:tap_to_freedom/domain/life.dart';
 import 'package:tap_to_freedom/domain/money.dart';
+import 'package:tap_to_freedom/domain/story_rules.dart';
 import 'package:tap_to_freedom/domain/story_state.dart';
 import 'package:tap_to_freedom/domain/venture.dart';
 
@@ -28,6 +30,13 @@ const _team = [
   'director',
   'successor',
 ];
+
+const _best = {
+  'housing': 'house',
+  'food': 'chef',
+  'healthCare': 'premium_clinic',
+  'holidays': 'world_tour',
+};
 
 /// A life at [role], as a player could have it.
 GameState _life(
@@ -84,7 +93,19 @@ void main() {
     }
   });
 
-  void shot(String name, GameState state, List<String> taps) {
+  /// Opens the game at [state], taps [taps], scrolls the panel to [scrollTo]
+  /// (and opens it when [open]),
+  /// works [work] times, and saves the screen in [folder].
+  void shot(
+    String name,
+    GameState state,
+    List<String> taps, {
+    String folder = 'docs/screenshots',
+    double sharpness = 2,
+    String? scrollTo,
+    bool open = false,
+    int work = 0,
+  }) {
     testWidgets(name, (tester) async {
       debugDisableShadows = false;
       tester.view
@@ -109,16 +130,40 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
       }
+      if (scrollTo != null) {
+        await tester.scrollUntilVisible(
+          find.byKey(Key(scrollTo)),
+          80,
+          scrollable: find
+              .descendant(
+                of: find.byKey(const Key('game-panel')),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        await tester.pump(const Duration(milliseconds: 500));
+        if (open) {
+          await tester.tap(find.byKey(Key(scrollTo)));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 500));
+        }
+      }
+      for (var i = 0; i < work; i++) {
+        await tester.tapAt(Offset(120.0 + 75 * i, 330.0 - 35 * (i % 2)));
+        await tester.pump(const Duration(milliseconds: 70));
+      }
       final screen = tester.renderObject<RenderRepaintBoundary>(
         find.byKey(const Key('shot')),
       );
       await tester.runAsync(() async {
-        final image = await screen.toImage(pixelRatio: 2);
+        final image = await screen.toImage(pixelRatio: sharpness);
         final png = await image.toByteData(format: ui.ImageByteFormat.png);
-        File('docs/screenshots/$name.png')
-            .writeAsBytesSync(png!.buffer.asUint8List());
+        File('$folder/$name.png')
+          ..createSync(recursive: true)
+          ..writeAsBytesSync(png!.buffer.asUint8List());
       });
       await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
       debugDisableShadows = true;
     });
   }
@@ -235,4 +280,140 @@ void main() {
     ),
     ['tab-passive'],
   );
+
+  // The screens for Google Play, sharper and without a frame.
+  void storeShot(
+    String name,
+    GameState state,
+    List<String> taps, {
+    String? scrollTo,
+    bool open = false,
+    int work = 0,
+  }) => shot(
+    name,
+    state,
+    taps,
+    folder: 'build/store_listing/raw',
+    sharpness: 3,
+    scrollTo: scrollTo,
+    open: open,
+    work: work,
+  );
+
+  GameState rich(int dollars, {String? event}) => _life(
+    6,
+    age: 52,
+    dollars: dollars,
+    extraUpgrades: 9,
+    happiness: 96,
+    health: 79,
+    items: _tools,
+    choices: _best,
+    boosters: {'cat'},
+    story: StoryState(
+      ventures: {
+        for (final v in _engine.config.ventures)
+          if (v.cost < const Money.dollars(20000000)) v.id,
+      },
+      flags: const {'partner', 'kids'},
+      pendingEvent: event,
+    ),
+  );
+
+  storeShot('start', _life(0, age: 18, day: 20, dollars: 164), [], work: 3);
+  storeShot('executive', rich(48300000), []);
+  storeShot(
+    'date',
+    _life(
+      3,
+      age: 22,
+      dollars: 38400,
+      extraUpgrades: 4,
+      items: {'chair', 'laptop', 'headphones'},
+      story: StoryState(ventures: {..._team.take(3)}, pendingEvent: 'meet'),
+    ),
+    ['life-event'],
+  );
+  storeShot(
+    'play',
+    _life(
+      5,
+      age: 36,
+      dollars: 1240000,
+      extraUpgrades: 3,
+      items: _tools,
+      choices: _best,
+      story: StoryState(
+        ventures: {..._team.take(5), 'rental', 'company'},
+        flags: const {'partner', 'kids'},
+        pendingEvent: 'school_play',
+      ),
+    ),
+    ['life-event'],
+  );
+  storeShot('empire', rich(148300000), ['tab-passive', 'panel-expand']);
+  storeShot(
+    'island',
+    rich(148300000),
+    ['tab-life'],
+    scrollTo: 'venture-island',
+    open: true,
+  );
+  storeShot(
+    'family',
+    _life(
+      4,
+      age: 29,
+      dollars: 126000,
+      extraUpgrades: 5,
+      items: _tools,
+      choices: _best,
+      boosters: {'cat'},
+      story: StoryState(
+        ventures: {
+          ..._team.take(4),
+          'rental',
+          'company',
+          'guitar',
+          'car',
+          'bike',
+          'garden',
+        },
+        flags: const {'partner', 'kids'},
+      ),
+    ),
+    ['tab-life'],
+  );
+  final worked = rich(48300000);
+  storeShot(
+    'free',
+    _engine.retire(
+      worked.copyWith(
+        stats: worked.stats.copyWith(workEarned: const Money.dollars(21460300)),
+      ),
+    ),
+    [],
+  );
+  for (final (role, age) in [
+    (0, 18),
+    (1, 18),
+    (2, 19),
+    (3, 22),
+    (4, 29),
+    (5, 36),
+    (6, 52),
+  ]) {
+    storeShot(
+      'role $role',
+      _life(
+        role,
+        age: age,
+        dollars: 1000,
+        extraUpgrades: 2,
+        items: {..._tools.take(role)},
+        story: StoryState(ventures: {..._team.take(role)}),
+      ),
+      [],
+    );
+  }
 }

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: Nunito; src: url(../../assets/fonts/Nunito.ttf); font-weight: 200 1000; }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: Nunito; font-weight: 900; }
+  .shot { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+  .banner { position: relative; width: 1024px; height: 500px; overflow: hidden; }
+  .crop { position: absolute; overflow: hidden; }
+  .crop img { position: absolute; max-width: none; }
+  h1 { position: absolute; left: 40px; right: 40px; top: 84px; text-align: center;
+       font-size: 118px; line-height: 1; letter-spacing: -2.5px; font-weight: 1000; }
+  .phone { position: absolute; left: 110px; top: 420px; width: 860px; border-radius: 84px;
+           border: 16px solid #111814; overflow: hidden; background: #111814;
+           box-shadow: 0 40px 90px rgb(0 0 0 / .35); }
+  .phone img { display: block; width: 100%; }
+  .card { border-radius: 40px; box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
+  .big { position: absolute; font-size: 150px; font-weight: 1000; letter-spacing: -4px; line-height: 1; }
+</style>
+</head>
+<body>
+<script>
+  // Everything shown comes from the real game's screens (1170 px wide), drawn
+  // by tool/screenshots_test.dart. Only captions and frames are added here.
+  const RAW = '../../build/store_listing/raw/';
+
+  // The part x, y, w, h of a screen, drawn `width` wide at left, top.
+  const crop = (name, [x, y, w, h], left, top, width, extra = '', cls = '') => {
+    const k = width / w;
+    return `<div class="crop ${cls}" style="left:${left}px;top:${top}px;width:${width}px;height:${h * k}px;${extra}">
+      <img src="${RAW}${name}.png" style="width:${1170 * k}px;left:${-x * k}px;top:${-y * k}px"></div>`;
+  };
+  const phone = (name, extra = '') =>
+    `<div class="phone" style="${extra}"><img src="${RAW}${name}.png"></div>`;
+  const shot = (id, bg, fg, title, inside) =>
+    `<section class="shot" id="${id}" style="background:${bg};color:${fg}"><h1>${title}</h1>${inside}</section>`;
+
+  const cash = [48, 36, 1074, 217];
+  // A dialog, lifted out of the phone and drawn larger.
+  const popUp = (name, y, h, top) =>
+    crop(name, [120, y, 930, h], 40, top, 1000, 'border-radius:90px', 'card');
+
+  document.body.innerHTML = [
+    // The whole game in one look: before and after.
+    `<section class="shot" id="1-broke-to-rich" style="background:#dccbb5">
+      ${crop('role 0', [180, 664, 620, 580], 0, 0, 1080)}
+      ${crop('start', cash, 50, 690, 700, 'transform:rotate(-3deg);border-radius:46px', 'card')}
+      <div style="position:absolute;inset:0;clip-path:polygon(0 1010px,100% 900px,100% 100%,0 100%)">
+        ${crop('role 6', [370, 662, 620, 586], 0, 899, 1080)}
+        ${crop('executive', cash, 330, 1650, 700, 'transform:rotate(-3deg);border-radius:46px', 'card')}
+      </div>
+      <div class="big" style="left:56px;top:64px;color:#14361f">Age 18.<br>Broke.</div>
+      <div class="big" style="right:190px;top:1080px;color:#fff">Age 52.</div>
+    </section>`,
+
+    shot('2-ask-her-out', '#ff5c8a', '#fff', 'Love costs<br>$2.56K', phone('date') + popUp('date', 765, 1001, 770)),
+
+    shot('3-seven-offices', '#ffc62e', '#2b1d00', 'Tap your way<br>upstairs',
+      [6, 5, 4, 3, 2, 1, 0].map((role, i) =>
+        crop(`role ${role}`, [0, 850, 1170, 249], 60, 400 + i * 214, 960, 'border-radius:26px'),
+      ).join('')),
+
+    shot('4-buy-a-bank', '#1b2a6b', '#fff', 'Too rich?<br>Buy a bank', `
+      ${phone('executive')}
+      ${crop('empire', [30, 415, 1110, 175], 40, 1335, 1000, 'transform:rotate(-2deg)', 'card')}
+      ${crop('empire', [30, 600, 1110, 175], 40, 1525, 1000, 'transform:rotate(1.5deg)', 'card')}
+      ${crop('empire', [30, 790, 1110, 175], 40, 1715, 1000, 'transform:rotate(-1deg)', 'card')}`),
+
+    shot('5-school-play', '#7c3aed', '#fff', 'Good boss<br>or good dad?', phone('play') + popUp('play', 812, 908, 800)),
+
+    shot('6-island', '#0e9fb5', '#fff', 'Buy an island.<br>Meet the goat', phone('island') + popUp('island', 671, 1190, 590)),
+
+    shot('7-family', '#1f9d53', '#fff', 'Build a life,<br>not just a fortune', `
+      ${phone('family')}
+      ${crop('family', [42, 1880, 1086, 350], 30, 1578, 1020, 'transform:rotate(-2deg)', 'card')}`),
+
+    shot('8-free', '#f26a12', '#fff', 'Now quit.<br>For good', phone('free')),
+
+    `<section class="banner" id="feature-graphic">
+      ${crop('role 6', [0, 664, 1170, 580], 266, 0, 1008)}
+      <div style="position:absolute;inset:0;clip-path:polygon(0 0,560px 0,470px 100%,0 100%)">
+        ${crop('role 0', [0, 664, 1170, 580], -254, 0, 1008)}
+      </div>
+      <div style="position:absolute;left:0;right:0;bottom:40px;text-align:center;font-size:112px;font-weight:1000;letter-spacing:-3px;line-height:1;color:#fff;-webkit-text-stroke:20px #14361f;paint-order:stroke fill">Tap to Freedom</div>
+    </section>`,
+  ].join('');
+</script>
+</body>
+</html>
