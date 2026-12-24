@@ -133,6 +133,7 @@ void main() {
     GameState? replaced,
     AdGateway? ads,
     bool web = false,
+    bool store = true,
     SettingsStore? settings,
     GameEngine engine = const GameEngine(roundNumbers),
   }) async {
@@ -156,6 +157,7 @@ void main() {
           newGameSeedProvider.overrideWithValue(1),
           adGatewayProvider.overrideWithValue(ads),
           webVersionProvider.overrideWithValue(web),
+          storeProvider.overrideWithValue(store),
         ],
         child: const TapToFreedomApp(),
       ),
@@ -1028,11 +1030,11 @@ void main() {
     expect(find.descendant(of: row, matching: find.text('3')), findsOneWidget);
   });
 
-  testWidgets('the web version has no store, ads or vibration switch', (
+  testWidgets('a web build without a store hides what does not work there', (
     tester,
   ) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
-    await startApp(tester, web: true);
+    await startApp(tester, web: true, store: false);
     expect(find.byKey(const Key('tab-store')), findsNothing);
     await tester.tap(find.byKey(const Key('tab-profile')));
     await tester.pumpAndSettle();

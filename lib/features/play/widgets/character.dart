@@ -422,89 +422,141 @@ class _CharacterPainter extends CustomPainter {
     }
   }
 
+  static const _eye = Color(0xFF3B2A25);
+
+  /// How far each eye is from the middle of the face, and how high.
+  static const double _eyeX = 5.2;
+  static const double _eyeY = 31.8;
+
+  /// A calm face: small eyes, relaxed eyebrows and a slightly crooked smile.
   void _head(Canvas canvas) {
-    // Younger faces are rounder; the face grows a little longer with age.
-    final grown = (look.age - 18).clamp(0, 17) / 17;
-    final face = Rect.fromCenter(
-      center: _p(50, 30 + 1.2 * grown),
-      width: (29 - 1.5 * grown) * _s,
-      height: (30 + 4.5 * grown) * _s,
-    );
-    // Ears.
-    canvas.drawCircle(_p(36, 31), 3.4 * _s, _fill(_skinShade));
-    canvas.drawCircle(_p(64, 31), 3.4 * _s, _fill(_skinShade));
-    canvas.drawOval(face, _fill(_skin));
-
-    _hair(canvas);
-
-    final line = Paint()
-      ..color = _ink
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6 * _s
-      ..strokeCap = StrokeCap.round;
-
-    // Eyebrows.
-    final brow = Paint()
-      ..color = _hairColor
-      ..strokeWidth = 1.8 * _s
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(_p(41.5, 26), _p(46.5, 25.5), brow);
-    canvas.drawLine(_p(53.5, 25.5), _p(58.5, 26), brow);
-
-    if (cheering) {
-      for (final x in [44.0, 56.0]) {
-        canvas.drawArc(
-          Rect.fromCenter(center: _p(x, 31), width: 6 * _s, height: 5 * _s),
-          pi,
-          pi,
-          false,
-          line,
-        );
-      }
-    } else {
-      canvas.drawCircle(_p(44, 30.5), 1.9 * _s, _fill(_ink));
-      canvas.drawCircle(_p(56, 30.5), 1.9 * _s, _fill(_ink));
+    canvas
+      ..save()
+      ..translate(50 * _s, 47 * _s)
+      ..scale(1.06)
+      ..translate(-50 * _s, -45 * _s);
+    for (final x in [36.0, 64.0]) {
+      canvas.drawCircle(_p(x, 32), 3.4 * _s, _fill(_skin));
+      canvas.drawCircle(_p(x, 32), 1.8 * _s, _fill(_skinShade));
     }
-
+    // The jaw grows a little longer and stronger with age.
+    final grown = (look.age - 18).clamp(0, 17) / 17;
+    final jaw = Radius.elliptical((13.5 - 2 * grown) * _s, 14.5 * _s);
+    canvas.drawRRect(
+      RRect.fromLTRBAndCorners(
+        35.8 * _s,
+        15 * _s,
+        64.2 * _s,
+        (45 + 1.3 * grown) * _s,
+        topLeft: Radius.circular(14 * _s),
+        topRight: Radius.circular(14 * _s),
+        bottomLeft: jaw,
+        bottomRight: jaw,
+      ),
+      _fill(_skin),
+    );
+    _hair(canvas);
+    for (final side in [-1.0, 1.0]) {
+      _eyeAndBrow(canvas, side);
+    }
     // Nose.
     canvas.drawArc(
-      Rect.fromCenter(center: _p(50, 34.5), width: 4 * _s, height: 3 * _s),
+      Rect.fromCenter(center: _p(50, 35.6), width: 2.8 * _s, height: 2 * _s),
       0.2,
       pi - 0.4,
       false,
-      Paint()
-        ..color = _skinShade
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.4 * _s,
-    );
-
-    final mouth = Rect.fromCenter(
-      center: _p(50, 38),
-      width: 11 * _s,
-      height: cheering ? 10 * _s : 6 * _s,
+      _stroke(_skinShade, 1.1),
     );
     if (cheering) {
-      canvas.drawArc(mouth, 0, pi, true, _fill(const Color(0xFF7F1D1D)));
+      _laugh(canvas);
     } else {
-      canvas.drawArc(mouth, 0.35, pi - 0.7, false, line);
+      canvas.drawPath(
+        Path()
+          ..moveTo(46.6 * _s, 39.6 * _s)
+          ..quadraticBezierTo(50.8 * _s, 41.9 * _s, 54.2 * _s, 38.6 * _s),
+        _stroke(const Color(0xFF8A4B3A), 1.25),
+      );
     }
+    if (look.glasses) _glasses(canvas);
+    canvas.restore();
+  }
 
-    if (look.glasses) {
-      final frame = Paint()
-        ..color = _ink
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.3 * _s;
-      for (final x in [44.0, 56.0]) {
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromCenter(center: _p(x, 30.5), width: 9 * _s, height: 7 * _s),
-            Radius.circular(2 * _s),
-          ),
-          frame,
-        );
-      }
-      canvas.drawLine(_p(48.5, 30), _p(51.5, 30), frame);
+  Paint _stroke(Color color, double width) => Paint()
+    ..color = color
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = width * _s
+    ..strokeCap = StrokeCap.round;
+
+  /// The left ([side] -1) or right ([side] 1) eye with its eyebrow.
+  void _eyeAndBrow(Canvas canvas, double side) {
+    final x = 50 + side * _eyeX;
+    if (cheering) {
+      // Closed with joy.
+      canvas.drawArc(
+        Rect.fromCenter(center: _p(x, _eyeY), width: 5.4 * _s, height: 5 * _s),
+        pi + 0.2,
+        pi - 0.4,
+        false,
+        _stroke(_eye, 1.5),
+      );
+    } else {
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: _p(x, _eyeY),
+          width: 2.5 * _s,
+          height: 3.3 * _s,
+        ),
+        _fill(_eye),
+      );
     }
+    const browY = _eyeY - 4.85;
+    canvas.drawPath(
+      Path()
+        ..moveTo((x - side * 2.1) * _s, (browY + 0.1) * _s)
+        ..quadraticBezierTo(
+          (x + side * 0.4) * _s,
+          (browY - 1.3) * _s,
+          (x + side * 2.5) * _s,
+          (browY + 0.5) * _s,
+        ),
+      _stroke(_hairColor, 1.3),
+    );
+  }
+
+  /// A wide open smile with the upper teeth showing.
+  void _laugh(Canvas canvas) {
+    final mouth = Path()
+      ..moveTo(45 * _s, 38.4 * _s)
+      ..quadraticBezierTo(50 * _s, 39.3 * _s, 55 * _s, 38.4 * _s)
+      ..cubicTo(54 * _s, 44.8 * _s, 46 * _s, 44.8 * _s, 45 * _s, 38.4 * _s)
+      ..close();
+    canvas
+      ..drawPath(mouth, _fill(const Color(0xFF8A2F2B)))
+      ..save()
+      ..clipPath(mouth)
+      ..drawRect(
+        Rect.fromLTRB(40 * _s, 36 * _s, 60 * _s, 39.9 * _s),
+        _fill(Colors.white),
+      )
+      ..restore();
+  }
+
+  void _glasses(Canvas canvas) {
+    final frame = _stroke(_ink, 1.1);
+    for (final side in [-1.0, 1.0]) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(
+            center: _p(50 + side * (_eyeX + 0.3), _eyeY),
+            width: 9.4 * _s,
+            height: 8.4 * _s,
+          ),
+          Radius.circular(3.4 * _s),
+        ),
+        frame,
+      );
+    }
+    canvas.drawLine(_p(48, _eyeY - 0.6), _p(52, _eyeY - 0.6), frame);
   }
 
   void _hair(Canvas canvas) {
