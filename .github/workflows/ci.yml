@@ -124,7 +124,7 @@ jobs:
           grep -E "taptofreedom|permission|Provider|Service|Receiver" "$RUNNER_TEMP/manifest.txt" | sort -u
           echo "Libraries:"
           grep -E "^.?(com|io|org|androidx)\\." "$RUNNER_TEMP/libraries.txt" | sort -u
-          if grep -iE "yandex|appmetrica|play-services-ads|ads-mobile-sdk|user-messaging-platform|permission\.AD_ID" "$RUNNER_TEMP/manifest.txt" "$RUNNER_TEMP/libraries.txt"; then
+          if grep -iE "yandex|appmetrica|play-services-ads|ads-mobile-sdk|user-messaging-platform|permission\.AD_ID|ACCESS_ADSERVICES" "$RUNNER_TEMP/manifest.txt" "$RUNNER_TEMP/libraries.txt"; then
             echo "::error::The bundle contains an ad SDK or the advertising ID permission. See docs/development.md, Rewarded ads."
             exit 1
           fi
