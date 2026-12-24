@@ -37,6 +37,12 @@ jobs:
       - run: >-
           flutter build web --release --wasm --no-web-resources-cdn
           --base-href /tap-to-freedom/ --build-number=${{ github.run_number }}
+      # The privacy policy, for the store listings:
+      # https://kant1742.github.io/tap-to-freedom/privacy/
+      - name: Add the privacy policy page
+        run: |
+          mkdir -p build/web/privacy
+          python3 tool/policy_html.py docs/privacy-policy.md build/web/privacy/index.html
       - uses: actions/upload-pages-artifact@v5
         with:
           path: build/web
