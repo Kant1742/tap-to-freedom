@@ -1,0 +1,10 @@
+{
+  "hosting": {
+    "public": "public",
+    "cleanUrls": true,
+    "trailingSlash": false,
+    "redirects": [
+      { "source": "/", "destination": "/tap-to-freedom/privacy", "type": 302 }
+    ]
+  }
+}

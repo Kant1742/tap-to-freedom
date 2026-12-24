@@ -52,3 +52,4 @@ test/failures/
 /android/key.properties
 *.jks
 *.keystore
+/hosting/public/
