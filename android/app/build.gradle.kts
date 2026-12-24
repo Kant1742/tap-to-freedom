@@ -21,7 +21,7 @@ fun signingValue(property: String, environment: String): String? =
 val uploadStoreFile = signingValue("storeFile", "ANDROID_KEYSTORE_PATH")
 
 android {
-    namespace = "io.github.kant1742.taptofreedom"
+    namespace = "com.kantstudio.taptofreedom"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -31,7 +31,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "io.github.kant1742.taptofreedom"
+        applicationId = "com.kantstudio.taptofreedom"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
