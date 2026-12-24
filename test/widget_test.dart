@@ -10,6 +10,7 @@ import 'package:tap_to_freedom/application/ads.dart';
 import 'package:tap_to_freedom/application/game_controller.dart';
 import 'package:tap_to_freedom/application/game_sounds.dart';
 import 'package:tap_to_freedom/application/platform.dart';
+import 'package:tap_to_freedom/application/links.dart';
 import 'package:tap_to_freedom/application/settings.dart';
 import 'package:tap_to_freedom/domain/game_config.dart';
 import 'package:tap_to_freedom/domain/game_state.dart';
@@ -135,6 +136,7 @@ void main() {
     bool web = false,
     bool store = true,
     SettingsStore? settings,
+    Future<bool> Function(Uri)? openLink,
     GameEngine engine = const GameEngine(roundNumbers),
   }) async {
     tester.view.physicalSize = size ?? const Size(1080, 2400);
@@ -158,6 +160,7 @@ void main() {
           adGatewayProvider.overrideWithValue(ads),
           webVersionProvider.overrideWithValue(web),
           storeProvider.overrideWithValue(store),
+          if (openLink != null) openLinkProvider.overrideWithValue(openLink),
         ],
         child: const TapToFreedomApp(),
       ),
@@ -440,6 +443,38 @@ void main() {
       find.byKey(const Key('setting-restore')),
     );
     expect(restore.enabled, isFalse);
+  });
+
+  testWidgets('Settings opens the privacy policy, or says it could not', (
+    tester,
+  ) async {
+    final opened = <Uri>[];
+    var works = true;
+    await startApp(
+      tester,
+      store: false,
+      openLink: (url) async {
+        opened.add(url);
+        return works;
+      },
+    );
+    await tester.tap(find.byKey(const Key('tab-profile')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('open-settings')));
+    await tester.pumpAndSettle();
+    final row = find.byKey(const Key('setting-privacy-policy'));
+    await tester.scrollUntilVisible(row, 200);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(opened, [
+      Uri.parse('https://kant-studio.web.app/tap-to-freedom/privacy'),
+    ]);
+    expect(find.byType(SnackBar), findsNothing);
+
+    works = false;
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Could not open https://'), findsOneWidget);
   });
 
   testWidgets('a new life from Settings asks first, then starts over', (

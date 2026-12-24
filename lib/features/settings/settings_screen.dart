@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/app.dart';
 import '../../application/ads.dart';
 import '../../application/app_version.dart';
+import '../../application/links.dart';
 import '../../application/platform.dart';
 import '../../application/settings.dart';
 import '../../application/store.dart';
@@ -123,6 +124,13 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           ListTile(
+            key: const Key('setting-privacy-policy'),
+            leading: const Icon(Icons.policy_rounded),
+            title: const Text('Privacy policy'),
+            subtitle: const Text('Opens in your browser'),
+            onTap: () => _openPrivacyPolicy(context, ref),
+          ),
+          ListTile(
             key: const Key('setting-licenses'),
             leading: const Icon(Icons.description_rounded),
             title: const Text('Open-source licenses'),
@@ -135,6 +143,14 @@ class SettingsScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _openPrivacyPolicy(BuildContext context, WidgetRef ref) async {
+    final opened = await ref.read(openLinkProvider)(privacyPolicyUrl);
+    if (opened || !context.mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('Could not open $privacyPolicyUrl')));
   }
 
   Future<void> _confirmNewLife(BuildContext context, WidgetRef ref) async {
