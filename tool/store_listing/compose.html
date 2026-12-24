@@ -17,6 +17,7 @@
            box-shadow: 0 40px 90px rgb(0 0 0 / .35); }
   .phone img { display: block; width: 100%; }
   .card { border-radius: 40px; box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
+  .step { position: absolute; bottom: 0; border-top: 8px solid rgb(255 255 255 / .45); }
   .big { position: absolute; font-size: 150px; font-weight: 1000; letter-spacing: -4px; line-height: 1; }
 </style>
 </head>
@@ -78,12 +79,19 @@
 
     shot('8-free', '#f26a12', '#fff', 'Now quit.<br>For good', phone('free')),
 
-    `<section class="banner" id="feature-graphic">
-      ${crop('role 6', [0, 664, 1170, 580], 266, 0, 1008)}
-      <div style="position:absolute;inset:0;clip-path:polygon(0 0,560px 0,470px 100%,0 100%)">
-        ${crop('role 0', [0, 664, 1170, 580], -254, 0, 1008)}
-      </div>
-      <div style="position:absolute;left:0;right:0;bottom:40px;text-align:center;font-size:112px;font-weight:1000;letter-spacing:-3px;line-height:1;color:#fff;-webkit-text-stroke:20px #14361f;paint-order:stroke fill">Tap to Freedom</div>
+    // All seven looks, each a step higher.
+    `<section class="banner" id="feature-graphic" style="background:linear-gradient(100deg,#ffe9b0 0%,#ffb35c 38%,#e2567a 66%,#43206f 100%)">
+      ${['#f0a63a', '#ee8a44', '#e46b55', '#cc4c69', '#a13a7c', '#6d2d84', '#3a1c66'].map((color, i) => {
+        const height = 46 + i * 35;
+        const left = 30 + i * 134;
+        const size = i === 6 ? 200 : 166;
+        // The first and the last step run on to the edge.
+        const from = i === 0 ? 0 : left;
+        const to = i === 6 ? 1024 : left + 135;
+        return `<div class="step" style="left:${from}px;width:${to - from}px;height:${height}px;background:${color}"></div>
+          <img src="${RAW}character ${i}.png" style="position:absolute;width:${size}px;left:${left + 67 - size / 2}px;bottom:${height - 4}px">`;
+      }).join('')}
+      <div style="position:absolute;left:50px;top:44px;font-size:78px;font-weight:1000;letter-spacing:-2px;line-height:.98;color:#3b1a08">Start at $3 a tap.<br>End up here.</div>
     </section>`,
   ].join('');
 </script>
