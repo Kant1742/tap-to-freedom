@@ -1,4 +1,4 @@
-package io.github.kant1742.taptofreedom
+package com.kantstudio.taptofreedom
 
 import io.flutter.embedding.android.FlutterActivity
 

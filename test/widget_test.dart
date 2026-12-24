@@ -111,7 +111,7 @@ void main() {
   setUp(() {
     PackageInfo.setMockInitialValues(
       appName: 'Tap to Freedom',
-      packageName: 'io.github.kant1742.taptofreedom',
+      packageName: 'com.kantstudio.taptofreedom',
       version: '1.0.0',
       buildNumber: '42',
       buildSignature: '',

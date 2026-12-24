@@ -73,7 +73,7 @@ flutter test --platform chrome test/domain
 ## App identity
 
 - Name: Tap to Freedom
-- Package id (Android) and bundle id (iOS): `io.github.kant1742.taptofreedom`
+- Package id (Android) and bundle id (iOS): `com.kantstudio.taptofreedom`
 
 ## In-app purchases
 
