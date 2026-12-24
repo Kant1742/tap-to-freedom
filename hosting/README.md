@@ -14,4 +14,6 @@ Actions:
 
 - variable `FIREBASE_PROJECT_ID`: the Firebase project's ID
 - secret `FIREBASE_SERVICE_ACCOUNT`: the JSON key of a service account with
-  the "Firebase Hosting Admin" role
+  the roles Firebase Hosting Admin, API Keys Viewer and Service Usage
+  Consumer (the deploy action's
+  [setup guide](https://github.com/FirebaseExtended/action-hosting-deploy/blob/main/docs/service-account.md))
