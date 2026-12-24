@@ -1,11 +1,8 @@
 # Tap to Freedom: Privacy Policy
 
-_Draft. Before publishing, fill in the two marked fields: the developer name
-and the contact email._
-
-**Effective date:** [DATE OF PUBLICATION]
-**Developer:** [DEVELOPER NAME]
-**Contact:** [CONTACT EMAIL]
+**Effective date:** 23 December 2026
+**Developer:** Kant Studio
+**Contact:** kantstudiodevelopment@gmail.com
 
 Tap to Freedom ("the game") is a single-player game. This policy explains
 what information the game handles and why.
