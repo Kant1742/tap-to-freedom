@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tap_to_freedom/app/app.dart';
 import 'package:tap_to_freedom/application/game_controller.dart';
+import 'package:tap_to_freedom/domain/career.dart';
 import 'package:tap_to_freedom/domain/game_config.dart';
 import 'package:tap_to_freedom/domain/game_engine.dart';
 import 'package:tap_to_freedom/domain/game_state.dart';
@@ -19,6 +20,7 @@ import 'package:tap_to_freedom/domain/money.dart';
 import 'package:tap_to_freedom/domain/story_rules.dart';
 import 'package:tap_to_freedom/domain/story_state.dart';
 import 'package:tap_to_freedom/domain/venture.dart';
+import 'package:tap_to_freedom/features/play/widgets/character.dart';
 
 const _engine = GameEngine();
 const _tools = {'chair', 'laptop', 'headphones', 'internet'};
@@ -75,6 +77,18 @@ GameState _life(
     story: story.copyWith(nextEventMinute: 1 << 40),
   );
   return _engine.withNewAchievements(_engine.withWealthMilestones(state));
+}
+
+Future<void> _save(
+  RenderRepaintBoundary drawing,
+  double sharpness,
+  String path,
+) async {
+  final image = await drawing.toImage(pixelRatio: sharpness);
+  final png = await image.toByteData(format: ui.ImageByteFormat.png);
+  File(path)
+    ..createSync(recursive: true)
+    ..writeAsBytesSync(png!.buffer.asUint8List());
 }
 
 void main() {
@@ -156,11 +170,7 @@ void main() {
         find.byKey(const Key('shot')),
       );
       await tester.runAsync(() async {
-        final image = await screen.toImage(pixelRatio: sharpness);
-        final png = await image.toByteData(format: ui.ImageByteFormat.png);
-        File('$folder/$name.png')
-          ..createSync(recursive: true)
-          ..writeAsBytesSync(png!.buffer.asUint8List());
+        await _save(screen, sharpness, '$folder/$name.png');
       });
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 1));
@@ -410,10 +420,36 @@ void main() {
         age: age,
         dollars: 1000,
         extraUpgrades: 2,
-        items: {..._tools.take(role)},
+        // The Wi-Fi sign looks out of place without the rest of the screen.
+        items: {..._tools.take(role)}..remove('internet'),
         story: StoryState(ventures: {..._team.take(role)}),
       ),
       [],
     );
+  }
+
+  // The character alone, without a background, for the main image.
+  for (final (i, role) in careerLadder.indexed) {
+    testWidgets('character $i', (tester) async {
+      tester.view
+        ..physicalSize = const Size(100, 100)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: const Key('character'),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Character(role: role.name, size: 100, cheering: i == 6),
+          ),
+        ),
+      );
+      final drawing = tester.renderObject<RenderRepaintBoundary>(
+        find.byKey(const Key('character')),
+      );
+      await tester.runAsync(
+        () => _save(drawing, 8, 'build/store_listing/raw/character $i.png'),
+      );
+    });
   }
 }
