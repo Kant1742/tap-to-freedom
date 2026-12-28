@@ -9,11 +9,15 @@ import 'character_look.dart';
 /// keeps its length and never folds the wrong way on its way to a new place.
 @immutable
 class ArmPose {
-  const ArmPose(this.shoulder, this.elbow);
+  const ArmPose(this.shoulder, this.elbow, {this.towards = 0});
 
   /// The upper arm: 0 hangs down, a quarter turn points outwards, half a
   /// turn points up.
   final double shoulder;
+
+  /// How much the elbow points at the player, from 0 to 1: the upper arm
+  /// then looks shorter.
+  final double towards;
 
   /// The forearm, turned from the upper arm's direction the same way round:
   /// above 0 up on the outside, below 0 inwards across the chest.
@@ -24,10 +28,13 @@ class ArmPose {
 
   @override
   bool operator ==(Object other) =>
-      other is ArmPose && other.shoulder == shoulder && other.elbow == elbow;
+      other is ArmPose &&
+      other.shoulder == shoulder &&
+      other.elbow == elbow &&
+      other.towards == towards;
 
   @override
-  int get hashCode => Object.hash(shoulder, elbow);
+  int get hashCode => Object.hash(shoulder, elbow, towards);
 }
 
 /// How the character stands and looks at one moment.
@@ -124,7 +131,7 @@ class CharacterPose {
     Offset way(double angle) => Offset(side * sin(angle), cos(angle));
     final elbow =
         Offset(shoulderAt.dx * side, shoulderAt.dy) +
-        way(arm.shoulder) * ArmPose.upperLength;
+        way(arm.shoulder) * (ArmPose.upperLength * (1 - arm.towards));
     return (elbow, elbow + way(arm.shoulder + arm.elbow) * ArmPose.foreLength);
   }
 
@@ -146,8 +153,9 @@ class CharacterPose {
   static CharacterPose idleFor(CharacterLook look) =>
       look.coffee ? _withCoffee : idle;
 
-  /// The elbow out to the side and the cup tipped at the lips.
-  static const ArmPose sippingArm = ArmPose(1.86, 2.56);
+  /// The elbow a little out, below the shoulder, and the cup tipped at the
+  /// lips.
+  static const ArmPose sippingArm = ArmPose(1.22, 2.62, towards: 0.34);
 
   static const CharacterPose _withCoffee = CharacterPose(rightArm: holdingArm);
 

@@ -147,6 +147,7 @@ class CharacterMotion extends ChangeNotifier {
   final _gazeY = _Spring(0, speed: 24, damping: 1);
   final _drop = _Spring(0, speed: 8, damping: 0.9);
   final _cup = _Spring(0, speed: 12, damping: 0.9);
+  final _towards = _Spring(0, speed: 11, damping: 0.9);
   final _sip = _Spring(0, speed: 16, damping: 1);
 
   /// Shoulder and elbow angles of each arm.
@@ -339,6 +340,7 @@ class CharacterMotion extends ChangeNotifier {
       _drop,
       _cup,
       _sip,
+      _towards,
     ]) {
       s.advance(dt);
     }
@@ -547,6 +549,7 @@ class CharacterMotion extends ChangeNotifier {
 
     _cup.target = 0;
     _sip.target = 0;
+    _towards.target = 0;
     for (final side in const [-1, 1]) {
       final (shoulder, elbow) = _arms[side]!;
       var arm = _restingArm(side);
@@ -599,6 +602,7 @@ class CharacterMotion extends ChangeNotifier {
         _gazeX.target = 0;
         _gazeY.target = 0;
         if (_fidgetTime < _sipSeconds) {
+          _towards.target = CharacterPose.sippingArm.towards;
           _cup.target = 1.1;
           if (_fidgetTime > 0.35) {
             _sip.target = 1;
@@ -666,7 +670,11 @@ class CharacterMotion extends ChangeNotifier {
     final loose =
         ((bent + 1.2) / 0.9).clamp(0.0, 1.0) *
         ((2.2 - bent) / 0.8).clamp(0.0, 1.0);
-    return ArmPose(up + breath * 0.015, bent + 1.25 * halfway * loose);
+    return ArmPose(
+      up + breath * 0.015,
+      bent + 1.25 * halfway * loose,
+      towards: side > 0 ? _towards.value.clamp(0.0, 1.0) : 0,
+    );
   }
 
   /// How the character stands at this moment.
