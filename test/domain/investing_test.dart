@@ -45,8 +45,8 @@ void main() {
       );
     });
 
-    test('later roles and old age open them', () {
-      expect(real.moneyTabsOpen(real.newGame(scenario: 'laid_off')), isTrue);
+    test('frozen investments and old age open them', () {
+      expect(real.moneyTabsOpen(real.newGame(scenario: 'war')), isTrue);
       expect(
         real.moneyTabsOpen(
           rich.copyWith(elapsedMinutes: 47 * GameConfig.minutesPerYear),

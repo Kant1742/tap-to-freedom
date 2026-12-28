@@ -24,6 +24,7 @@ final class SimulatedPlayer {
     this.engine = const GameEngine(),
     this.tapsPerSecond = 1.2,
     this.buys = true,
+    this.menuSeconds,
     this.place = familyPlaceId,
     int seed = 1,
     String scenario = classicScenarioId,
@@ -37,12 +38,20 @@ final class SimulatedPlayer {
   /// False for a player who only taps and never spends anything.
   final bool buys;
 
+  /// Set for a player who does everything a real one does: taps in bursts,
+  /// never at zero energy, drinks coffee and energy drinks when it runs out,
+  /// sleeps in or rests, and spends this long in the menus on every purchase.
+  /// Null for the steady tapper the pace is tuned with.
+  final double? menuSeconds;
+
   /// Where they move when it is time to choose.
   final String place;
 
   GameState state;
   int seconds = 0;
   double _tapsDue = 0;
+  double _busySeconds = 0;
+  bool _resting = false;
   final Set<String> _seen = {};
 
   final List<FirstTime> firsts = [];
@@ -68,11 +77,7 @@ final class SimulatedPlayer {
   }
 
   void _second() {
-    _tapsDue += tapsPerSecond;
-    while (_tapsDue >= 1) {
-      _tapsDue -= 1;
-      state = engine.click(state);
-    }
+    menuSeconds == null ? _tapSteadily() : _tapInBursts();
     if (buys) {
       _shop();
       _chooseLife();
@@ -86,6 +91,47 @@ final class SimulatedPlayer {
     _record();
     state = engine.advance(state, engine.config.gameMinutesPerTick);
     seconds++;
+  }
+
+  void _tapSteadily() {
+    _tapsDue += tapsPerSecond;
+    while (_tapsDue >= 1) {
+      _tapsDue -= 1;
+      state = engine.click(state);
+    }
+  }
+
+  void _tapInBursts() {
+    if (_busySeconds >= 1) {
+      _busySeconds--;
+      return;
+    }
+    if (engine.isNapping(state)) return;
+    if (_resting) {
+      _resting = state.life.energy < 20 * lifePoint && !_refuel();
+      if (_resting) return;
+    }
+    _tapsDue += tapsPerSecond;
+    while (_tapsDue >= 1) {
+      if (engine.isTired(state) && !_refuel()) {
+        _resting = true;
+        _tapsDue = 0;
+        return;
+      }
+      _tapsDue--;
+      state = engine.click(state);
+    }
+  }
+
+  /// Gets some energy back, and says whether there is enough to tap now.
+  bool _refuel() {
+    for (final id in const [coffeeId, 'energy_drink', napId]) {
+      if (!engine.canUseBooster(state, id)) continue;
+      state = engine.useBooster(state, id);
+      _busySeconds += menuSeconds!;
+      return id != napId;
+    }
+    return false;
   }
 
   void _note(String what) {
@@ -182,6 +228,7 @@ final class SimulatedPlayer {
       state = best.$3();
       _note(best.$2);
       purchases.add(minute);
+      _busySeconds += menuSeconds ?? 0;
     }
   }
 
