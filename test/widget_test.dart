@@ -332,7 +332,8 @@ void main() {
       welcome: true,
       replaced: funded,
     );
-    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byKey(const Key('scenario-classic')));
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('new-rules')), findsOneWidget);
     await tester.tap(find.text("Let's go!"));
     await tester.pump();
@@ -344,7 +345,11 @@ void main() {
   ) async {
     final sounds = _CountingSounds();
     await startApp(tester, sounds: sounds, welcome: true);
-    await tester.pump(const Duration(seconds: 1));
+    expect(find.byKey(const Key('scenario-picker')), findsOneWidget);
+    expect(sounds.welcomes, 0);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.tap(find.byKey(const Key('scenario-classic')));
+    await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('welcome')), findsOneWidget);
     expect(find.textContaining('Your parents gave you \$10'), findsOneWidget);
@@ -381,7 +386,8 @@ void main() {
   testWidgets('tips seen once are not shown for the next life', (tester) async {
     final store = MemorySettingsStore(const AppSettings(tipsSeen: true));
     await startApp(tester, welcome: true, settings: store);
-    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byKey(const Key('scenario-classic')));
+    await tester.pumpAndSettle();
     await tester.tap(find.text("Let's go!"));
     await tester.pump();
     expect(find.byKey(const Key('tips')), findsNothing);
@@ -392,7 +398,8 @@ void main() {
   testWidgets('skipping the tips remembers them as seen', (tester) async {
     final store = MemorySettingsStore();
     await startApp(tester, welcome: true, settings: store);
-    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byKey(const Key('scenario-classic')));
+    await tester.pumpAndSettle();
     await tester.tap(find.text("Let's go!"));
     await tester.pump();
     await tester.tap(find.byKey(const Key('tips-skip')));
@@ -498,6 +505,9 @@ void main() {
     await tester.tap(find.byKey(const Key('confirm-new-life')));
     await tester.pumpAndSettle();
     expect(find.text('Sound and feel'), findsNothing);
+    expect(find.byKey(const Key('scenario-picker')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('scenario-classic')));
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('welcome')), findsOneWidget);
     expect(_text(tester, 'balance'), r'$10.00');
     await tester.pump(const Duration(seconds: 2));
@@ -520,6 +530,76 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(_elapsedMinutes(tester), 60);
+  });
+
+  testWidgets('a scenario can be changed before the life starts', (
+    tester,
+  ) async {
+    // A small phone: the longest story must still fit.
+    await startApp(tester, size: const Size(640, 1136), welcome: true);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('scenario-student_debt')),
+      100,
+      scrollable: find.descendant(
+        of: find.byKey(const Key('scenario-picker')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.ensureVisible(find.byKey(const Key('scenario-student_debt')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('scenario-student_debt')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(r'you owe $4,000.'), findsOneWidget);
+    // Starting as a Junior is no promotion or achievement.
+    expect(find.byKey(const Key('achievement-window')), findsNothing);
+    await tester.tap(find.byKey(const Key('other-scenario')));
+    await tester.pump();
+    expect(find.byKey(const Key('scenario-picker')), findsOneWidget);
+    expect(_elapsedMinutes(tester), 0);
+
+    await tester.tap(find.byKey(const Key('scenario-early_retirement')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("Let's go!"));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('tips-skip')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(_elapsedMinutes(tester), 60);
+    await tester.tap(find.byKey(const Key('tab-profile')));
+    await tester.pump();
+    expect(find.text('Early retirement'), findsOneWidget);
+  });
+
+  testWidgets('a save from before the choice opens the choice again', (
+    tester,
+  ) async {
+    const engine = GameEngine(roundNumbers);
+    await startApp(
+      tester,
+      welcome: true,
+      saved: engine.newGame(scenario: null),
+    );
+    expect(find.byKey(const Key('scenario-picker')), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    expect(_elapsedMinutes(tester), 0);
+  });
+
+  testWidgets('reaching a goal is celebrated once', (tester) async {
+    const engine = GameEngine(roundNumbers);
+    final life = engine.newGame(scenario: 'first_million');
+    await startApp(
+      tester,
+      saved: life.copyWith(
+        balance: const Money.dollars(1000000),
+        wealthMilestones: roundNumbers.wealthMilestones.length,
+      ),
+    );
+    expect(find.byKey(const Key('goal-window')), findsNothing);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Goal reached!'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('goal-close')));
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.byKey(const Key('goal-window')), findsNothing);
   });
 
   testWidgets('a saved game skips the welcome', (tester) async {

@@ -40,6 +40,8 @@ computer or a phone. Also for Android and iOS, built with Flutter.
   tools and your team move in with you.
 - **A life, not just a number.** Energy, happiness and health all matter. Choose
   your home, food, health care and holidays, and live with the results.
+- **Seven lives to choose from.** Start fresh at 18, deep in student debt, as a
+  young father or all over again at 45. Six of them have a goal to reach in time.
 - **27 life events with real choices.** Find a wallet, fall in love, survive a
   recession, watch your child play Tree Number Two.
 - **A market with a memory.** Stocks, bonds and inflation replay real US market

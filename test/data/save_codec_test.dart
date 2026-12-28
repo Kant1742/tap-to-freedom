@@ -7,6 +7,7 @@ import 'package:tap_to_freedom/domain/game_stats.dart';
 import 'package:tap_to_freedom/domain/investment.dart';
 import 'package:tap_to_freedom/domain/life.dart';
 import 'package:tap_to_freedom/domain/money.dart';
+import 'package:tap_to_freedom/domain/scenario.dart';
 
 void main() {
   const state = GameState(
@@ -110,6 +111,32 @@ void main() {
       },
     ),
   );
+
+  test('round-trips the scenario, chosen or not', () {
+    for (final scenario in ['happy_years', null]) {
+      final s = state.copyWith(
+        story: state.story.copyWith(
+          scenario: scenario,
+          goalStatus: GoalStatus.missed,
+          goalDays: 12,
+          goalsReached: {'first_million'},
+        ),
+      );
+      final read = SaveCodec.decode(SaveCodec.encode(s));
+      expect(read, s);
+      expect(read.story.scenario, scenario);
+    }
+  });
+
+  test('a life saved before scenarios goes on as a fresh start', () {
+    final json = SaveCodec.encode(state)..['v'] = 11;
+    (json['story']! as Map<String, Object?>)
+      ..remove('scenario')
+      ..remove('goalStatus')
+      ..remove('goalDays')
+      ..remove('goalsReached');
+    expect(SaveCodec.decode(json).story.scenario, classicScenarioId);
+  });
 
   test('round-trips every field', () {
     expect(SaveCodec.decode(SaveCodec.encode(state)), state);

@@ -12,6 +12,8 @@ import 'life.dart';
 import 'market_data.dart' as data;
 import 'one_time_item.dart';
 import 'random.dart';
+import 'scenario.dart';
+import 'scenario_rules.dart';
 import 'skill.dart';
 import 'store_product.dart';
 import 'story_rules.dart';
@@ -43,24 +45,39 @@ final class GameEngine {
   /// Goals celebrated when reached.
   final List<AchievementSpec> achievements;
 
-  /// A fresh game. [seed] drives the markets; give each game its own.
-  GameState newGame({int seed = 1}) {
+  /// A fresh game in [scenario], or one that still waits for the player to
+  /// choose (null). [seed] drives the markets; give each game its own.
+  GameState newGame({int seed = 1, String? scenario = classicScenarioId}) {
+    final start = scenarioById(scenario);
+    final balance = start.startingBalance ?? config.startingBalance;
     final rng = GameRandom(seed);
     final (year, left) = _randomRun(rng);
     final gig = _rollGig(rng);
+    const fresh = LifeState();
     return GameState(
       gigMultiplier: gig,
-      balance: config.startingBalance,
+      balance: balance,
+      upgradeLevels: startingUpgrades(start),
       deposit: Money.zero,
       elapsedMinutes: 0,
       rngSeed: rng.seed,
       economy: Economy(historyYear: year, runYearsLeft: left),
       story: StoryState(
         nextEventMinute: config.firstEventDay * GameConfig.minutesPerDay,
+        flags: start.flags,
+        scenario: scenario,
       ),
       life: LifeState(
         energy: config.maxEnergy * lifePoint,
-        dayStartWorthCents: config.startingBalance.cents,
+        dayStartWorthCents: balance.cents,
+        health: switch (start.startingHealth) {
+          final points? => points * lifePoint,
+          null => fresh.health,
+        },
+        happiness: switch (start.startingHappiness) {
+          final points? => points * lifePoint,
+          null => fresh.happiness,
+        },
       ),
     );
   }
@@ -778,8 +795,7 @@ final class GameEngine {
   }
 
   int ageYears(GameState state) =>
-      config.startingAgeYears +
-      state.elapsedMinutes ~/ GameConfig.minutesPerYear;
+      startingAge(state) + state.elapsedMinutes ~/ GameConfig.minutesPerYear;
 
   /// Day within the current year of life, starting at 1.
   int dayOfYear(GameState state) =>
@@ -835,7 +851,7 @@ final class GameEngine {
       final step = min(left, toNextDay);
       current = _advanceWithinDay(current, step);
       if (current.elapsedMinutes % GameConfig.minutesPerDay == 0) {
-        current = _lifeDay(storyDay(_marketDay(current)));
+        current = countGoalDay(_lifeDay(storyDay(_marketDay(current))));
       }
       left -= step;
     }

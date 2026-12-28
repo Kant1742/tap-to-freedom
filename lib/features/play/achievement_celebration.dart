@@ -30,6 +30,8 @@ class _AchievementCelebrationState extends ConsumerState<AchievementCelebration>
 
   void _reached(Set<String>? before, Set<String> after) {
     if (before == null) return;
+    // What a scenario starts with is not news.
+    if (ref.read(gameControllerProvider.notifier).waitingToStart) return;
     final engine = ref.read(gameEngineProvider);
     for (final id in after.difference(before)) {
       final spec = engine.achievementById(id);

@@ -93,6 +93,8 @@ class _WorkAreaState extends ConsumerState<WorkArea>
       after,
     ) {
       if (before == null || after <= before) return;
+      // The role a scenario starts in is not a promotion.
+      if (ref.read(gameControllerProvider.notifier).waitingToStart) return;
       _celebrate(careerLadder[after].name);
     });
     final colors = Theme.of(context).colorScheme;

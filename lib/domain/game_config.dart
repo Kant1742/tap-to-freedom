@@ -4,6 +4,7 @@ import 'investment.dart';
 import 'life.dart';
 import 'life_event.dart';
 import 'one_time_item.dart';
+import 'scenario.dart';
 import 'skill.dart';
 import 'upgrade.dart';
 import 'venture.dart';
@@ -97,12 +98,14 @@ final class GameConfig {
     this.tapPercentPerStar = 2,
     this.cashPerStar = const Money.dollars(20),
     this.maxLegacyStars = 60,
+    this.scenarios = defaultScenarios,
   });
 
   /// In-game minutes that pass on each real-time tick (one tick per second).
   final int gameMinutesPerTick;
 
-  /// The character's age when a new game starts.
+  /// The character's age and cash when a new game starts, unless its
+  /// scenario says otherwise.
   final int startingAgeYears;
 
   final Money startingBalance;
@@ -301,6 +304,9 @@ final class GameConfig {
   final int tapPercentPerStar;
   final Money cashPerStar;
   final int maxLegacyStars;
+
+  /// The ways to start a life, and their goals. The first is the usual one.
+  final List<ScenarioSpec> scenarios;
 
   static const int minutesPerDay = 24 * 60;
   static const int daysPerYear = 365;

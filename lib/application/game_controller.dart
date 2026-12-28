@@ -11,6 +11,8 @@ import '../domain/investment.dart';
 import '../domain/life.dart';
 import '../domain/life_event.dart';
 import '../domain/money.dart';
+import '../domain/scenario.dart';
+import '../domain/scenario_rules.dart';
 import '../domain/story_rules.dart';
 import '../domain/story_state.dart';
 import '../domain/venture.dart';
@@ -79,8 +81,8 @@ class GameController extends Notifier<GameState> {
   AppLifecycleListener? _lifecycle;
   GameState? _lastSaved;
 
-  /// False for a brand-new game until the player has read the welcome
-  /// message; time does not pass before that.
+  /// False for a new life until the player has chosen a scenario and read
+  /// the welcome message; time does not pass before that.
   bool _started = false;
 
   /// When the player last left the app, while it stayed in memory.
@@ -101,7 +103,9 @@ class GameController extends Notifier<GameState> {
     _interval = interval;
     final autosaveInterval = ref.watch(autosaveIntervalProvider);
     final loaded = ref.read(initialGameProvider);
-    _started = loaded != null || !ref.read(welcomeEnabledProvider);
+    // A save made before the player chose a scenario still waits for that.
+    _started =
+        loaded?.story.scenario != null || !ref.read(welcomeEnabledProvider);
     _startTicker(interval);
     _autosave = Timer.periodic(autosaveInterval, (_) => unawaited(save()));
     _lifecycle = AppLifecycleListener(
@@ -129,7 +133,7 @@ class GameController extends Notifier<GameState> {
     // Goals an older save already met are recorded without a celebration.
     if (loaded == null) {
       final seed = ref.read(newGameSeedProvider) ?? _freshSeed();
-      final fresh = engine.newGame(seed: seed);
+      final fresh = engine.newGame(seed: seed, scenario: _firstScenario);
       final replaced = ref.read(replacedGameProvider);
       _replacedByUpdate = replaced != null;
       return engine.withNewAchievements(
@@ -244,7 +248,7 @@ class GameController extends Notifier<GameState> {
   void _apply(GameState next) {
     final before = state;
     final after = _engine.withNewAchievements(
-      _engine.withWealthMilestones(next),
+      _engine.withGoalChecked(_engine.withWealthMilestones(next)),
     );
     final day = before.elapsedMinutes ~/ GameConfig.minutesPerDay;
     final nextDay = after.elapsedMinutes ~/ GameConfig.minutesPerDay;
@@ -332,7 +336,9 @@ class GameController extends Notifier<GameState> {
     _started = !ref.read(welcomeEnabledProvider);
     _replacedByUpdate = false;
     final seed = ref.read(newGameSeedProvider) ?? _freshSeed();
-    state = _engine.withNewAchievements(_engine.nextLife(state, seed: seed));
+    state = _engine.withNewAchievements(
+      _engine.nextLife(state, seed: seed, scenario: _firstScenario),
+    );
     awayReport.value = null;
     dividendNotice.value = null;
     holidayNotice.value = null;
@@ -340,6 +346,21 @@ class GameController extends Notifier<GameState> {
     _lastSaved = null;
     _startTicker(_interval);
     await save();
+  }
+
+  /// The scenario of a life nobody chose one for yet.
+  String? get _firstScenario =>
+      ref.read(welcomeEnabledProvider) ? null : classicScenarioId;
+
+  /// Sets up the waiting life in scenario [id], or takes the choice back
+  /// (null). Does nothing once the life has started.
+  void chooseScenario(String? id) {
+    if (_started) return;
+    // Nothing happened in this life yet, so it passes on only what earlier
+    // lives left: stars, goals and store purchases.
+    state = _engine.withNewAchievements(
+      _engine.nextLife(state, seed: state.rngSeed, scenario: id),
+    );
   }
 
   void buyUpgrade(String id) {

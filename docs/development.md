@@ -70,6 +70,18 @@ flutter test --platform chrome test/domain
 - `web/start.js` lets the game run in one tab at a time, because two tabs would
   overwrite each other's save.
 
+## Scenarios
+
+A new life starts with a choice of scenario: where the life begins and the goal
+to reach before a certain age. They are listed in `lib/domain/scenario.dart`;
+the rules are in `scenario_rules.dart`. After changing one, or any prices, check
+that its goal is still within reach:
+
+```sh
+dart run tool/balance_sim.dart scenarios        # 1.2 taps a second
+dart run tool/balance_sim.dart scenarios 0.8    # a slow player
+```
+
 ## App identity
 
 - Name: Tap to Freedom

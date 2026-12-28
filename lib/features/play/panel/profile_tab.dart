@@ -8,9 +8,11 @@ import '../../../domain/game_engine.dart';
 import '../../../domain/game_state.dart';
 import '../../../domain/life.dart';
 import '../../../domain/money.dart';
+import '../../../domain/scenario_rules.dart';
 import '../../../domain/story_rules.dart';
 import '../../../domain/venture.dart';
 import '../../settings/settings_screen.dart';
+import '../scenario_picker.dart';
 import '../tips.dart';
 import 'panel_row.dart';
 
@@ -22,6 +24,8 @@ class ProfileTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(gameControllerProvider);
     final engine = ref.watch(gameEngineProvider);
+    final scenario = engine.scenarioOf(state);
+    final (icon, color) = scenarioLook(scenario.id);
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       children: [
@@ -33,6 +37,15 @@ class ProfileTab extends ConsumerWidget {
           subtitle: 'Sound, tips and a new life',
           trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () => _openSettings(context, ref),
+        ),
+        PanelRow(
+          key: const Key('scenario'),
+          icon: icon,
+          color: color,
+          title: scenario.name,
+          subtitle: scenario.hasGoal
+              ? '${engine.goalProgress(state)} · ${scenario.goalText}'
+              : scenario.goal,
         ),
         for (final (title, rows) in profileSections(state, engine)) ...[
           _Section(title),

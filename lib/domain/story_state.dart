@@ -1,4 +1,5 @@
 import 'money.dart';
+import 'scenario.dart';
 import 'venture.dart';
 
 /// Everything around the job: team, businesses, dreams, the project and
@@ -23,6 +24,10 @@ final class StoryState {
     this.eventMoney = Money.zero,
     this.legacyStars = 0,
     this.retired = false,
+    this.scenario = classicScenarioId,
+    this.goalStatus = GoalStatus.open,
+    this.goalDays = 0,
+    this.goalsReached = const {},
   });
 
   /// Ventures owned, by id.
@@ -64,6 +69,17 @@ final class StoryState {
   /// Whether the player chose to stop working, which ends the game.
   final bool retired;
 
+  /// The scenario of this life, by id. Null while a new life waits for the
+  /// player to choose one.
+  final String? scenario;
+
+  /// How the scenario's goal stands, and the days counted toward it.
+  final GoalStatus goalStatus;
+  final int goalDays;
+
+  /// Scenarios whose goal was reached, in this life or an earlier one.
+  final Set<String> goalsReached;
+
   static const Object _keep = Object();
 
   StoryState copyWith({
@@ -85,6 +101,10 @@ final class StoryState {
     Money? eventMoney,
     int? legacyStars,
     bool? retired,
+    Object? scenario = _keep,
+    GoalStatus? goalStatus,
+    int? goalDays,
+    Set<String>? goalsReached,
   }) => StoryState(
     ventures: ventures != null ? Set.unmodifiable(ventures) : this.ventures,
     flags: flags != null ? Set.unmodifiable(flags) : this.flags,
@@ -106,6 +126,12 @@ final class StoryState {
     eventMoney: eventMoney ?? this.eventMoney,
     legacyStars: legacyStars ?? this.legacyStars,
     retired: retired ?? this.retired,
+    scenario: identical(scenario, _keep) ? this.scenario : scenario as String?,
+    goalStatus: goalStatus ?? this.goalStatus,
+    goalDays: goalDays ?? this.goalDays,
+    goalsReached: goalsReached != null
+        ? Set.unmodifiable(goalsReached)
+        : this.goalsReached,
   );
 
   List<Object?> get _scalars => [
@@ -124,6 +150,9 @@ final class StoryState {
     eventMoney,
     legacyStars,
     retired,
+    scenario,
+    goalStatus,
+    goalDays,
   ];
 
   static bool _sameList(List<Object?> a, List<Object?> b) {
@@ -143,6 +172,7 @@ final class StoryState {
       other is StoryState &&
           _sameSet(other.ventures, ventures) &&
           _sameSet(other.flags, flags) &&
+          _sameSet(other.goalsReached, goalsReached) &&
           _sameList(other.eventLog, eventLog) &&
           _sameList(other._scalars, _scalars);
 
@@ -150,6 +180,7 @@ final class StoryState {
   int get hashCode => Object.hash(
     Object.hashAllUnordered(ventures),
     Object.hashAllUnordered(flags),
+    Object.hashAllUnordered(goalsReached),
     Object.hashAll(eventLog),
     Object.hashAll(_scalars),
   );

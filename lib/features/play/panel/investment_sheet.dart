@@ -11,6 +11,7 @@ import '../../../domain/game_state.dart';
 import '../../../domain/investment.dart';
 import '../../../domain/market_stats.dart';
 import '../../../domain/money.dart';
+import '../../../domain/scenario_rules.dart';
 import 'game_sheet.dart';
 import 'panel_row.dart';
 import 'value_chart.dart';
@@ -159,7 +160,7 @@ Future<void> showBankSheet(BuildContext context) => showGameSheet(
       _Charts(
         mine: state.economy.portfolioHistory['bank'],
         market: state.economy.marketHistory['bank'],
-        startAge: engine.config.startingAgeYears,
+        startAge: engine.startingAge(state),
         marketLabel: 'Interest rate',
         marketNote: "The bank's interest rate, year by year.",
         marketFormat: _pct,
@@ -285,7 +286,7 @@ List<Widget> _investmentContent(
       mine: state.economy.portfolioHistory[spec.id],
       // Options follow the stock market.
       market: state.economy.marketHistory[isOptions ? 'etf' : spec.id],
-      startAge: engine.config.startingAgeYears,
+      startAge: engine.startingAge(state),
       marketLabel: 'Market',
       marketNote: isOptions
           ? r'The stock market: what $100 in the ETF when your life began '

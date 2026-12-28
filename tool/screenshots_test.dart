@@ -119,6 +119,7 @@ void main() {
     String? scrollTo,
     bool open = false,
     int work = 0,
+    bool choosing = false,
   }) {
     testWidgets(name, (tester) async {
       debugDisableShadows = false;
@@ -132,7 +133,7 @@ void main() {
           child: ProviderScope(
             overrides: [
               initialGameProvider.overrideWithValue(state),
-              welcomeEnabledProvider.overrideWithValue(false),
+              welcomeEnabledProvider.overrideWithValue(choosing),
             ],
             child: const TapToFreedomApp(),
           ),
@@ -143,6 +144,11 @@ void main() {
         await tester.tap(find.byKey(Key(key)));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
+      }
+      if (choosing && taps.isNotEmpty) {
+        for (var i = 0; i < 12; i++) {
+          await tester.pump(const Duration(milliseconds: 250));
+        }
       }
       if (scrollTo != null) {
         await tester.scrollUntilVisible(
@@ -178,6 +184,46 @@ void main() {
     });
   }
 
+  // The choice of scenario, its story, its goal in the Profile tab and the
+  // window when it is reached. Not in the README, so not kept in docs.
+  const scenarioShots = 'build/scenarios';
+  final choosing = _engine.newGame(scenario: null);
+  shot(
+    'scenario-choice',
+    choosing.copyWith(
+      story: choosing.story.copyWith(goalsReached: {'first_million'}),
+    ),
+    [],
+    folder: scenarioShots,
+    choosing: true,
+  );
+  shot(
+    'scenario-story',
+    choosing,
+    ['scenario-student_debt'],
+    folder: scenarioShots,
+    choosing: true,
+  );
+  final betting = _life(
+    4,
+    age: 24,
+    dollars: 412000,
+    extraUpgrades: 3,
+    items: _tools,
+    choices: _best,
+    story: const StoryState(scenario: 'first_million'),
+  );
+  shot('scenario-goal', betting, ['tab-profile'], folder: scenarioShots);
+  shot(
+    'scenario-reached',
+    betting.copyWith(
+      balance: const Money.dollars(1000001),
+      wealthMilestones: 6,
+    ),
+    ['tab-profile', 'tab-career'],
+    folder: scenarioShots,
+    work: 1,
+  );
   shot('1-trainee', _life(0, age: 18, day: 20, dollars: 164), []);
   shot(
     '2-project',

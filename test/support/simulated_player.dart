@@ -4,6 +4,8 @@ import 'package:tap_to_freedom/domain/game_engine.dart';
 import 'package:tap_to_freedom/domain/game_state.dart';
 import 'package:tap_to_freedom/domain/life.dart';
 import 'package:tap_to_freedom/domain/money.dart';
+import 'package:tap_to_freedom/domain/scenario.dart';
+import 'package:tap_to_freedom/domain/scenario_rules.dart';
 import 'package:tap_to_freedom/domain/story_rules.dart';
 import 'package:tap_to_freedom/domain/venture.dart';
 
@@ -21,7 +23,10 @@ final class SimulatedPlayer {
     this.tapsPerSecond = 1.2,
     this.buys = true,
     int seed = 1,
-  }) : state = engine.withNewAchievements(engine.newGame(seed: seed));
+    String scenario = classicScenarioId,
+  }) : state = engine.withNewAchievements(
+         engine.newGame(seed: seed, scenario: scenario),
+       );
 
   final GameEngine engine;
   final double tapsPerSecond;
@@ -69,7 +74,9 @@ final class SimulatedPlayer {
       _live();
       if (seconds % 300 == 299) _invest();
     }
-    state = engine.withNewAchievements(engine.withWealthMilestones(state));
+    state = engine.withNewAchievements(
+      engine.withGoalChecked(engine.withWealthMilestones(state)),
+    );
     _record();
     state = engine.advance(state, engine.config.gameMinutesPerTick);
     seconds++;

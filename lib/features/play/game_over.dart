@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme.dart';
 import '../../application/game_controller.dart';
 import '../../domain/game_config.dart';
+import '../../domain/scenario.dart';
+import '../../domain/scenario_rules.dart';
 import '../../domain/story_rules.dart';
 import 'panel/profile_tab.dart';
 import 'welcome.dart';
@@ -35,7 +37,17 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
     final retired = state.story.retired;
     final stars = engine.starsEarned(state);
     final years = state.elapsedMinutes ~/ GameConfig.minutesPerYear;
+    final scenario = engine.scenarioOf(state);
     final summary = [
+      ('Scenario', scenario.name),
+      if (scenario.hasGoal)
+        (
+          'Goal',
+          switch (state.story.goalStatus) {
+            GoalStatus.reached => 'Reached!',
+            _ => 'Not reached',
+          },
+        ),
       ('Age', '${engine.ageYears(state)}'),
       ('Years on your own', '$years'),
       ('Job', engine.career(state).title),

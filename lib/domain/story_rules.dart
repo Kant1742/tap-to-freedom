@@ -8,6 +8,8 @@ import 'life.dart';
 import 'life_event.dart';
 import 'money.dart';
 import 'random.dart';
+import 'scenario_rules.dart';
+import 'scenario.dart';
 import 'story_state.dart';
 import 'venture.dart';
 
@@ -464,16 +466,22 @@ extension StoryRules on GameEngine {
       ),
       ('A happy life', s.life.happiness >= 60 * lifePoint ? 1 : 0),
       ('Retired', s.story.retired ? 2 : 0),
+      if (scenarioOf(s).hasGoal) ('Goal reached', goalStars(s)),
     ];
   }
 
   int starsEarned(GameState s) =>
       lifeStars(s).fold(0, (sum, star) => sum + star.$2);
 
-  /// The life after [ended]: a fresh start with what was bought in the
-  /// store and, if the life was lived to its end, its stars.
-  GameState nextLife(GameState ended, {required int seed}) {
-    final fresh = newGame(seed: seed);
+  /// The life after [ended]: a fresh start in [scenario] (null: not chosen
+  /// yet) with what was bought in the store and, if the life was lived to
+  /// its end, its stars.
+  GameState nextLife(
+    GameState ended, {
+    required int seed,
+    String? scenario = classicScenarioId,
+  }) {
+    final fresh = newGame(seed: seed, scenario: scenario);
     final stars = min(
       config.maxLegacyStars,
       ended.story.legacyStars + (ended.isOver ? starsEarned(ended) : 0),
@@ -482,7 +490,10 @@ extension StoryRules on GameEngine {
       balance: fresh.balance + config.cashPerStar.times(stars),
       perks: ended.perks,
       grantedPurchases: ended.grantedPurchases,
-      story: fresh.story.copyWith(legacyStars: stars),
+      story: fresh.story.copyWith(
+        legacyStars: stars,
+        goalsReached: ended.story.goalsReached,
+      ),
       life: fresh.life.copyWith(
         dayStartWorthCents:
             (fresh.balance + config.cashPerStar.times(stars)).cents,

@@ -6,6 +6,7 @@ import '../domain/market_data.dart';
 import '../domain/investment.dart';
 import '../domain/life.dart';
 import '../domain/money.dart';
+import '../domain/scenario.dart';
 import '../domain/story_state.dart';
 import '../domain/venture.dart';
 
@@ -15,7 +16,7 @@ import '../domain/venture.dart';
 /// bump [currentVersion] and add an upgrade step in [decode], so old saves
 /// keep loading.
 abstract final class SaveCodec {
-  static const int currentVersion = 11;
+  static const int currentVersion = 12;
 
   /// The first format of the game's current rules (time, prices and career
   /// ladder). Lives saved before it cannot go on: their money and age mean
@@ -196,7 +197,7 @@ abstract final class SaveCodec {
           ? LifeState(dayStartWorthCents: _int(json, 'balanceCents'))
           : _life(json, version),
       // Format 11 added the team, businesses, projects and events.
-      story: version < 11 ? const StoryState() : _story(json),
+      story: version < 11 ? const StoryState() : _story(json, version),
     );
     if (state.deposit.isNegative ||
         state.elapsedMinutes < 0 ||
@@ -262,18 +263,25 @@ abstract final class SaveCodec {
     'eventMoney': s.eventMoney.cents,
     'legacyStars': s.legacyStars,
     'retired': s.retired,
+    'scenario': s.scenario,
+    'goalStatus': s.goalStatus.name,
+    'goalDays': s.goalDays,
+    'goalsReached': s.goalsReached.toList()..sort(),
   };
 
-  static StoryState _story(Map<String, Object?> json) {
+  static StoryState _story(Map<String, Object?> json, int version) {
     final raw = json['story'];
     if (raw is! Map<String, Object?>) {
       throw const FormatException('Save field "story" is missing.');
     }
     final log = raw['eventLog'];
     final pending = raw['pendingEvent'];
+    // Format 12 added scenarios. Lives from before go on as a fresh start.
+    final scenario = version < 12 ? classicScenarioId : raw['scenario'];
     if (log is! List ||
         log.any((e) => e is! String) ||
         pending is! String? ||
+        scenario is! String? ||
         raw['retired'] is! bool) {
       throw const FormatException('Save field "story" is invalid.');
     }
@@ -319,10 +327,17 @@ abstract final class SaveCodec {
       eventMoney: money('eventMoney'),
       legacyStars: _int(raw, 'legacyStars'),
       retired: raw['retired'] == true,
+      scenario: scenario,
+      goalStatus: version < 12
+          ? GoalStatus.open
+          : byName(GoalStatus.values, raw['goalStatus']),
+      goalDays: version < 12 ? 0 : _int(raw, 'goalDays'),
+      goalsReached: version < 12 ? const {} : _strings(raw, 'goalsReached'),
     );
     if (story.nextEventMinute < 0 ||
         story.projectsDone < 0 ||
         story.legacyStars < 0 ||
+        story.goalDays < 0 ||
         (story.project?.workLeft ?? 1) < 1 ||
         (story.deal?.stake.isNegative ?? false)) {
       throw const FormatException('Save story has impossible values.');
