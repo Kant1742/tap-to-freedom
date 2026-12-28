@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'tap_sound.dart';
+
 /// The player's choices for the app itself, kept on the phone apart from
 /// the game save, so starting a new life keeps them.
 @immutable
@@ -13,6 +15,7 @@ class AppSettings {
     this.sound = true,
     this.vibration = true,
     this.tipsSeen = false,
+    this.tapSound,
   });
 
   final bool sound;
@@ -21,22 +24,31 @@ class AppSettings {
   /// Whether the first-time tips were shown once.
   final bool tipsSeen;
 
-  AppSettings copyWith({bool? sound, bool? vibration, bool? tipsSeen}) =>
-      AppSettings(
-        sound: sound ?? this.sound,
-        vibration: vibration ?? this.vibration,
-        tipsSeen: tipsSeen ?? this.tipsSeen,
-      );
+  /// The chosen tap sound; null until the player has chosen one.
+  final TapSound? tapSound;
+
+  AppSettings copyWith({
+    bool? sound,
+    bool? vibration,
+    bool? tipsSeen,
+    TapSound? tapSound,
+  }) => AppSettings(
+    sound: sound ?? this.sound,
+    vibration: vibration ?? this.vibration,
+    tipsSeen: tipsSeen ?? this.tipsSeen,
+    tapSound: tapSound ?? this.tapSound,
+  );
 
   @override
   bool operator ==(Object other) =>
       other is AppSettings &&
       other.sound == sound &&
       other.vibration == vibration &&
-      other.tipsSeen == tipsSeen;
+      other.tipsSeen == tipsSeen &&
+      other.tapSound == tapSound;
 
   @override
-  int get hashCode => Object.hash(sound, vibration, tipsSeen);
+  int get hashCode => Object.hash(sound, vibration, tipsSeen, tapSound);
 }
 
 /// Where the settings are kept.
@@ -50,6 +62,7 @@ final class PreferencesSettingsStore implements SettingsStore {
   static const _sound = 'sound';
   static const _vibration = 'vibration';
   static const _tipsSeen = 'tips_seen';
+  static const _tapSound = 'tap_sound';
 
   final SharedPreferencesAsync _prefs = SharedPreferencesAsync();
 
@@ -60,6 +73,8 @@ final class PreferencesSettingsStore implements SettingsStore {
         sound: await _prefs.getBool(_sound) ?? true,
         vibration: await _prefs.getBool(_vibration) ?? true,
         tipsSeen: await _prefs.getBool(_tipsSeen) ?? false,
+        tapSound: TapSound.values
+            .asNameMap()[await _prefs.getString(_tapSound)],
       );
     } on Object catch (e) {
       debugPrint('Settings could not be read: $e');
@@ -73,6 +88,8 @@ final class PreferencesSettingsStore implements SettingsStore {
       await _prefs.setBool(_sound, settings.sound);
       await _prefs.setBool(_vibration, settings.vibration);
       await _prefs.setBool(_tipsSeen, settings.tipsSeen);
+      final tapSound = settings.tapSound;
+      if (tapSound != null) await _prefs.setString(_tapSound, tapSound.name);
     } on Object catch (e) {
       debugPrint('Settings could not be saved: $e');
     }
@@ -96,9 +113,10 @@ final settingsStoreProvider = Provider<SettingsStore>(
   (ref) => MemorySettingsStore(),
 );
 
-/// The settings read at app start. Tests start with the defaults.
+/// The settings read at app start. Tests start with the defaults and a tap
+/// sound already chosen.
 final initialSettingsProvider = Provider<AppSettings>(
-  (ref) => const AppSettings(),
+  (ref) => const AppSettings(tapSound: TapSound.original),
 );
 
 class SettingsController extends Notifier<AppSettings> {
@@ -113,6 +131,7 @@ class SettingsController extends Notifier<AppSettings> {
 
   void setSound(bool on) => _set(state.copyWith(sound: on));
   void setVibration(bool on) => _set(state.copyWith(vibration: on));
+  void setTapSound(TapSound sound) => _set(state.copyWith(tapSound: sound));
   void markTipsSeen() => _set(state.copyWith(tipsSeen: true));
 }
 

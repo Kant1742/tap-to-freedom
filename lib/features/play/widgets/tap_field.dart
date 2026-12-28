@@ -9,6 +9,7 @@ import '../../../app/theme.dart';
 import '../../../application/game_controller.dart';
 import '../../../application/game_sounds.dart';
 import '../../../application/settings.dart';
+import '../../../application/tap_sound.dart';
 import '../../../domain/scenario_rules.dart';
 import '../work_feedback.dart';
 
@@ -89,7 +90,9 @@ void work(WidgetRef ref, Offset globalPosition) {
   final tired = engine.isTired(state);
   ref.read(gameControllerProvider.notifier).click();
   ref.read(workFeedbackProvider).worked(globalPosition, earned, tired: tired);
-  ref.read(gameSoundsProvider).tap();
+  ref
+      .read(gameSoundsProvider)
+      .tap(ref.read(settingsProvider).tapSound ?? TapSound.original);
   if (!_sinceHaptic.isRunning || _sinceHaptic.elapsed >= _minHapticGap) {
     _sinceHaptic
       ..reset()

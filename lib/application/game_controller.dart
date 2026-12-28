@@ -218,12 +218,26 @@ class GameController extends Notifier<GameState> {
 
   /// Runs [action] with game time stopped, such as while an ad plays.
   Future<T> whilePaused<T>(Future<T> Function() action) async {
-    _stopTicker();
+    pause();
     try {
       return await action();
     } finally {
-      _startTicker(_interval);
+      resume();
     }
+  }
+
+  /// How many things on screen are holding the clock.
+  int _pauses = 0;
+
+  /// Stops game time until [resume] is called as many times as this.
+  void pause() {
+    _pauses++;
+    _stopTicker();
+  }
+
+  void resume() {
+    _pauses--;
+    _startTicker(_interval);
   }
 
   bool _replacedByUpdate = false;
@@ -519,7 +533,7 @@ class GameController extends Notifier<GameState> {
       _apply(_engine.advance(state, _engine.config.gameMinutesPerTick));
 
   void _startTicker(Duration interval) {
-    if (!_started || stateOrNull?.isOver == true) return;
+    if (!_started || _pauses > 0 || stateOrNull?.isOver == true) return;
     _ticker ??= Timer.periodic(interval, (_) => tick());
   }
 

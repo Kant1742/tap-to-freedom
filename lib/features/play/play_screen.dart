@@ -11,6 +11,7 @@ import 'achievement_celebration.dart';
 import 'panel/game_panel.dart';
 import 'panel/panel_row.dart';
 import 'scenario_goal.dart';
+import 'tap_sound_window.dart';
 import 'tips.dart';
 import 'welcome.dart';
 import 'widgets/money_summary.dart';
@@ -114,6 +115,13 @@ class PlayScreen extends ConsumerWidget {
             child: Material(
               type: MaterialType.transparency,
               child: TipsOverlay(),
+            ),
+          ),
+        if (ref.watch(tapSoundMissingProvider))
+          const Positioned.fill(
+            child: Material(
+              type: MaterialType.transparency,
+              child: TapSoundWindow(),
             ),
           ),
       ],

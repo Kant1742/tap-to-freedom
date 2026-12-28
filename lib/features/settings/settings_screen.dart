@@ -10,6 +10,8 @@ import '../../application/links.dart';
 import '../../application/platform.dart';
 import '../../application/settings.dart';
 import '../../application/store.dart';
+import '../../application/tap_sound.dart';
+import '../play/tap_sound_window.dart';
 import '../play/welcome.dart';
 
 /// What the play screen should do after Settings closes.
@@ -45,9 +47,18 @@ class SettingsScreen extends ConsumerWidget {
             key: const Key('setting-sound'),
             secondary: const Icon(Icons.volume_up_rounded),
             title: const Text('Sound'),
-            subtitle: const Text('Coins, fanfares and other effects'),
+            subtitle: const Text('Taps, fanfares and other effects'),
             value: settings.sound,
             onChanged: controller.setSound,
+          ),
+          ListTile(
+            key: const Key('setting-tap-sound'),
+            leading: const Icon(Icons.music_note_rounded),
+            title: const Text('Tap sound'),
+            subtitle: Text((settings.tapSound ?? TapSound.original).label),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            enabled: settings.sound,
+            onTap: () => showTapSoundDialog(context),
           ),
           // Of all browsers, only those on Android can vibrate.
           if (!web || defaultTargetPlatform == TargetPlatform.android)
