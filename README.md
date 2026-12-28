@@ -43,6 +43,8 @@ computer or a phone. Also for Android and iOS, built with Flutter.
 - **14 lives to choose from.** Start fresh at 18, deep in student debt or as a
   young father, or live through a war, a layoff or a lockdown. Most have a goal
   to reach in time.
+- **A big decision after five minutes.** Move to the big city, go abroad or stay
+  near your family. It changes your pay, your costs and the view from your window.
 - **40 life events with real choices.** Find a wallet, fall in love, survive a
   recession, watch your child play Tree Number Two.
 - **A market with a memory.** Stocks, bonds and inflation replay real US market

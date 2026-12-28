@@ -120,6 +120,7 @@ void main() {
           goalStatus: GoalStatus.missed,
           goalDays: 12,
           goalsReached: {'first_million'},
+          place: 'abroad',
         ),
       );
       final read = SaveCodec.decode(SaveCodec.encode(s));
@@ -134,7 +135,8 @@ void main() {
       ..remove('scenario')
       ..remove('goalStatus')
       ..remove('goalDays')
-      ..remove('goalsReached');
+      ..remove('goalsReached')
+      ..remove('place');
     expect(SaveCodec.decode(json).story.scenario, classicScenarioId);
   });
 

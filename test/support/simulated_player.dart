@@ -4,6 +4,8 @@ import 'package:tap_to_freedom/domain/game_engine.dart';
 import 'package:tap_to_freedom/domain/game_state.dart';
 import 'package:tap_to_freedom/domain/life.dart';
 import 'package:tap_to_freedom/domain/money.dart';
+import 'package:tap_to_freedom/domain/place.dart';
+import 'package:tap_to_freedom/domain/place_rules.dart';
 import 'package:tap_to_freedom/domain/scenario.dart';
 import 'package:tap_to_freedom/domain/scenario_rules.dart';
 import 'package:tap_to_freedom/domain/story_rules.dart';
@@ -22,6 +24,7 @@ final class SimulatedPlayer {
     this.engine = const GameEngine(),
     this.tapsPerSecond = 1.2,
     this.buys = true,
+    this.place = familyPlaceId,
     int seed = 1,
     String scenario = classicScenarioId,
   }) : state = engine.withNewAchievements(
@@ -33,6 +36,9 @@ final class SimulatedPlayer {
 
   /// False for a player who only taps and never spends anything.
   final bool buys;
+
+  /// Where they move when it is time to choose.
+  final String place;
 
   GameState state;
   int seconds = 0;
@@ -208,6 +214,10 @@ final class SimulatedPlayer {
     if (engine.canMakeDeal(state)) {
       state = engine.makeDeal(state, DealRisk.balanced);
       _note('deal');
+    }
+    if (engine.canChoosePlace(state)) {
+      state = engine.choosePlace(state, place);
+      _note('place');
     }
     final event = engine.pendingEvent(state);
     if (event != null &&

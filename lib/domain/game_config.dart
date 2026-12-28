@@ -5,6 +5,7 @@ import 'investment.dart';
 import 'life.dart';
 import 'life_event.dart';
 import 'one_time_item.dart';
+import 'place.dart';
 import 'scenario.dart';
 import 'skill.dart';
 import 'upgrade.dart';
@@ -101,6 +102,8 @@ final class GameConfig {
     this.cashPerStar = const Money.dollars(20),
     this.maxLegacyStars = 60,
     this.scenarios = defaultScenarios,
+    this.places = defaultPlaces,
+    this.placeDay = 75,
   });
 
   /// In-game minutes that pass on each real-time tick (one tick per second).
@@ -312,6 +315,11 @@ final class GameConfig {
 
   /// The ways to start a life, and their goals. The first is the usual one.
   final List<ScenarioSpec> scenarios;
+
+  /// Places to live, and the day the player chooses one: after five minutes
+  /// of play, when the parents stop paying all the bills.
+  final List<PlaceSpec> places;
+  final int placeDay;
 
   static const int minutesPerDay = 24 * 60;
   static const int daysPerYear = 365;

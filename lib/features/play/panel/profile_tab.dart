@@ -8,6 +8,7 @@ import '../../../domain/game_engine.dart';
 import '../../../domain/game_state.dart';
 import '../../../domain/life.dart';
 import '../../../domain/money.dart';
+import '../../../domain/place_rules.dart';
 import '../../../domain/scenario_rules.dart';
 import '../../../domain/story_rules.dart';
 import '../../../domain/venture.dart';
@@ -70,6 +71,14 @@ class ProfileTab extends ConsumerWidget {
             );
           }),
         ),
+        if (engine.placeOf(state) case final place?)
+          PanelRow(
+            key: const Key('place'),
+            icon: Icons.signpost_rounded,
+            color: const Color(0xFF0369A1),
+            title: place.name,
+            subtitle: [for (final (line, _) in place.effects) line].join(' · '),
+          ),
         for (final (title, rows) in profileSections(state, engine)) ...[
           _Section(title),
           ...rows,

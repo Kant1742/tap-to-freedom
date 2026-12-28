@@ -3,6 +3,8 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../domain/place.dart';
+
 /// How the work place looks in one career role.
 @immutable
 class _Office {
@@ -128,6 +130,226 @@ void _box(
   _fill(color),
 );
 
+/// What there is to see from place [id], inside [r]: the sky is already
+/// there. [night] turns the lights on.
+void _view(Canvas canvas, String id, Rect r, {bool night = false}) {
+  Color shade(Color c) => night ? Color.lerp(c, Colors.black, 0.55)! : c;
+  final w = r.width;
+  final h = r.height;
+  switch (id) {
+    case cityPlaceId:
+      // Two rows of towers, one of them very tall.
+      final random = Random(12);
+      for (final (row, color) in const [
+        (0, Color(0xFF93A8C4)),
+        (1, Color(0xFF4C6284)),
+      ]) {
+        var x = r.left - 4;
+        while (x < r.right) {
+          final width = 13 + random.nextDouble() * 12;
+          final tall = row == 0
+              ? 0.55 + random.nextDouble() * 0.35
+              : 0.28 + random.nextDouble() * 0.38;
+          final top = r.bottom - h * tall;
+          _box(canvas, x, top, width - 2, h * tall, shade(color));
+          if (row == 0 && random.nextDouble() < 0.4) {
+            _box(canvas, x + width / 2 - 2, top - 7, 2, 7, shade(color));
+          }
+          for (var y = top + 4; y < r.bottom - 3; y += 6) {
+            for (var wx = x + 3; wx < x + width - 5; wx += 5) {
+              if (random.nextDouble() < 0.4) continue;
+              _box(
+                canvas,
+                wx,
+                y,
+                2.2,
+                3,
+                night ? const Color(0xFFFFE08A) : Colors.white54,
+              );
+            }
+          }
+          x += width;
+        }
+      }
+    case abroadPlaceId:
+      // The sea, a sail and a palm on the beach.
+      final sea = r.top + h * 0.58;
+      if (!night) {
+        canvas.drawCircle(
+          Offset(r.left + w * 0.8, r.top + h * 0.24),
+          h * 0.11,
+          _fill(const Color(0xFFFDE047)),
+        );
+      }
+      _box(canvas, r.left, sea, w, h, shade(const Color(0xFF1FA2C4)));
+      for (final (x, y) in const [(0.4, 0.68), (0.62, 0.78), (0.85, 0.66)]) {
+        _box(
+          canvas,
+          r.left + w * x,
+          r.top + h * y,
+          w * 0.07,
+          1.5,
+          Colors.white54,
+          1,
+        );
+      }
+      final boat = Offset(r.left + w * 0.68, sea + 3);
+      canvas.drawPath(
+        Path()
+          ..moveTo(boat.dx, boat.dy - h * 0.26)
+          ..lineTo(boat.dx + h * 0.15, boat.dy - 3)
+          ..lineTo(boat.dx, boat.dy - 3)
+          ..close(),
+        _fill(shade(Colors.white)),
+      );
+      _box(
+        canvas,
+        boat.dx - h * 0.08,
+        boat.dy - 3,
+        h * 0.24,
+        4,
+        shade(const Color(0xFFDC2626)),
+        2,
+      );
+      final sand = shade(const Color(0xFFF3D9A0));
+      canvas.drawOval(
+        Rect.fromLTRB(
+          r.left - w * 0.3,
+          r.top + h * 0.78,
+          r.left + w * 0.5,
+          r.bottom + h * 0.3,
+        ),
+        _fill(sand),
+      );
+      final foot = Offset(r.left + w * 0.14, r.top + h * 0.86);
+      final top = Offset(r.left + w * 0.19, r.top + h * 0.34);
+      canvas.drawLine(
+        foot,
+        top,
+        Paint()
+          ..color = shade(const Color(0xFF8B5E3C))
+          ..strokeWidth = max(3, h * 0.045)
+          ..strokeCap = StrokeCap.round,
+      );
+      for (final angle in const [-2.9, -2.2, -0.9, -0.25, 0.35, 2.8]) {
+        canvas
+          ..save()
+          ..translate(top.dx, top.dy)
+          ..rotate(angle)
+          ..drawOval(
+            Rect.fromLTWH(0, -h * 0.035, h * 0.27, h * 0.08),
+            _fill(shade(const Color(0xFF2F9E5B))),
+          )
+          ..restore();
+      }
+    case familyPlaceId:
+      // Hills, trees and the house you grew up in.
+      for (final (x, y, size, color) in const [
+        (0.15, 0.62, 0.9, Color(0xFFA7D98B)),
+        (0.85, 0.58, 1.0, Color(0xFF8CCB78)),
+        (0.5, 0.74, 1.3, Color(0xFF6FB862)),
+      ]) {
+        canvas.drawOval(
+          Rect.fromLTWH(
+            r.left + w * (x - size / 2),
+            r.top + h * y,
+            w * size,
+            h * 0.9,
+          ),
+          _fill(shade(color)),
+        );
+      }
+      for (final (x, y) in const [(0.1, 0.72), (0.2, 0.78), (0.92, 0.7)]) {
+        final tree = Offset(r.left + w * x, r.top + h * y);
+        _box(
+          canvas,
+          tree.dx - 1.5,
+          tree.dy,
+          3,
+          h * 0.12,
+          shade(const Color(0xFF7C4A2D)),
+        );
+        canvas.drawCircle(
+          tree - Offset(0, h * 0.04),
+          h * 0.1,
+          _fill(shade(const Color(0xFF2F8F4E))),
+        );
+      }
+      final house = Offset(r.left + w * 0.72, r.top + h * 0.86);
+      final side = h * 0.3;
+      _box(
+        canvas,
+        house.dx - side * 0.6,
+        house.dy - side * 0.75,
+        side * 1.2,
+        side * 0.75,
+        shade(const Color(0xFFFFF7ED)),
+      );
+      canvas.drawPath(
+        Path()
+          ..moveTo(house.dx - side * 0.75, house.dy - side * 0.72)
+          ..lineTo(house.dx, house.dy - side * 1.25)
+          ..lineTo(house.dx + side * 0.75, house.dy - side * 0.72)
+          ..close(),
+        _fill(shade(const Color(0xFFDC6B4A))),
+      );
+      _box(
+        canvas,
+        house.dx - side * 0.12,
+        house.dy - side * 0.45,
+        side * 0.24,
+        side * 0.45,
+        shade(const Color(0xFF7C4A2D)),
+      );
+      _box(
+        canvas,
+        house.dx + side * 0.22,
+        house.dy - side * 0.5,
+        side * 0.22,
+        side * 0.2,
+        night ? const Color(0xFFFFE08A) : const Color(0xFF93D5F5),
+      );
+  }
+}
+
+/// The view from place [id], as a picture.
+class PlaceView extends StatelessWidget {
+  const PlaceView(this.id, {super.key});
+
+  final String id;
+
+  @override
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: CustomPaint(size: Size.infinite, painter: _PlacePainter(id)),
+  );
+}
+
+class _PlacePainter extends CustomPainter {
+  _PlacePainter(this.id);
+
+  final String id;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    canvas
+      ..clipRect(rect)
+      ..drawRect(
+        rect,
+        Paint()
+          ..shader = const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFF7CC8F2), Color(0xFFE3F5FD)],
+          ).createShader(rect),
+      );
+    _view(canvas, id, rect);
+  }
+
+  @override
+  bool shouldRepaint(_PlacePainter old) => old.id != id;
+}
+
 /// A simple person, [height] tall, with feet at [feet].
 void _person(
   Canvas canvas,
@@ -204,6 +426,7 @@ class WorkScene extends StatelessWidget {
     required this.items,
     required this.team,
     required this.floorInset,
+    this.place,
     this.asleep = false,
     super.key,
   });
@@ -219,6 +442,9 @@ class WorkScene extends StatelessWidget {
   /// Where the character stands, measured from the bottom.
   final double floorInset;
 
+  /// Where the player lives, by id; null before they choose.
+  final String? place;
+
   /// Lights off while the player sleeps.
   final bool asleep;
 
@@ -232,6 +458,7 @@ class WorkScene extends StatelessWidget {
         items: items,
         team: team,
         floorInset: floorInset,
+        place: place,
         dim: asleep
             ? 0.6
             : Theme.of(context).brightness == Brightness.dark
@@ -248,6 +475,7 @@ class _WorkPainter extends CustomPainter {
     required this.items,
     required this.team,
     required this.floorInset,
+    required this.place,
     required this.dim,
   });
 
@@ -255,6 +483,7 @@ class _WorkPainter extends CustomPainter {
   final Set<String> items;
   final int team;
   final double floorInset;
+  final String? place;
   final double dim;
 
   static const List<Color> _shirts = [
@@ -303,11 +532,14 @@ class _WorkPainter extends CustomPainter {
   }
 
   void _window(Canvas canvas, _Office o, double w, double horizon) {
-    final height = horizon * o.windowHeight;
+    // A place of your own choice deserves a window to see it through.
+    final width = place == null ? o.windowWidth : max(o.windowWidth, 0.46);
+    final height =
+        horizon * (place == null ? o.windowHeight : max(o.windowHeight, 0.46));
     final rect = Rect.fromLTWH(
-      w * (1 - o.windowWidth) / 2,
+      w * (1 - width) / 2,
       horizon * (roleIndex == 0 ? 0.08 : 0.1),
-      w * o.windowWidth,
+      w * width,
       height,
     );
     canvas
@@ -349,7 +581,11 @@ class _WorkPainter extends CustomPainter {
         }
       }
     }
-    if (o.city > 0) _city(canvas, o, rect);
+    if (place case final id?) {
+      _view(canvas, id, rect, night: o.lit);
+    } else if (o.city > 0) {
+      _city(canvas, o, rect);
+    }
     canvas.restore();
     for (var i = 1; i < o.panes; i++) {
       _box(
@@ -594,6 +830,7 @@ class _WorkPainter extends CustomPainter {
       old.roleIndex != roleIndex ||
       old.team != team ||
       old.floorInset != floorInset ||
+      old.place != place ||
       old.dim != dim ||
       !setEquals(old.items, items);
 }
@@ -607,6 +844,7 @@ class HomeScene extends StatelessWidget {
     required this.kids,
     required this.cat,
     required this.dreams,
+    this.place,
     super.key,
   });
 
@@ -619,6 +857,9 @@ class HomeScene extends StatelessWidget {
 
   /// Dreams owned, by id.
   final Set<String> dreams;
+
+  /// Where the player lives, by id; null before they choose.
+  final String? place;
 
   static const double height = 116;
 
@@ -637,6 +878,7 @@ class HomeScene extends StatelessWidget {
             kids: kids,
             cat: cat,
             dreams: dreams,
+            place: place,
             dim: Theme.of(context).brightness == Brightness.dark ? 0.35 : 0,
           ),
         ),
@@ -652,6 +894,7 @@ class _HomePainter extends CustomPainter {
     required this.kids,
     required this.cat,
     required this.dreams,
+    required this.place,
     required this.dim,
   });
 
@@ -660,6 +903,7 @@ class _HomePainter extends CustomPainter {
   final bool kids;
   final bool cat;
   final Set<String> dreams;
+  final String? place;
   final double dim;
 
   @override
@@ -724,6 +968,14 @@ class _HomePainter extends CustomPainter {
     };
     _box(canvas, left - 3, 11, width + 6, 42, Colors.white, 2);
     _box(canvas, left, 14, width, 36, const Color(0xFFA5DCF7));
+    if (place case final id?) {
+      final pane = Rect.fromLTWH(left, 14, width, 36);
+      canvas
+        ..save()
+        ..clipRect(pane);
+      _view(canvas, id, pane);
+      canvas.restore();
+    }
     _box(canvas, left + width / 2 - 1.5, 14, 3, 36, Colors.white);
 
     if (housingId == 'shared_room') {
@@ -887,6 +1139,7 @@ class _HomePainter extends CustomPainter {
   @override
   bool shouldRepaint(_HomePainter old) =>
       old.housingId != housingId ||
+      old.place != place ||
       old.partner != partner ||
       old.kids != kids ||
       old.cat != cat ||

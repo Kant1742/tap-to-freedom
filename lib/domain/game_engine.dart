@@ -13,6 +13,7 @@ import 'market_data.dart' as data;
 import 'one_time_item.dart';
 import 'random.dart';
 import 'scenario.dart';
+import 'place_rules.dart';
 import 'scenario_rules.dart';
 import 'skill.dart';
 import 'store_product.dart';
@@ -141,6 +142,7 @@ final class GameEngine {
         effectPercent(state, TimedEffectKind.tapLess);
     if (swing != 0) cents = cents * max(50, 100 + swing) ~/ 100;
     cents = cents * conditionsOf(state).tapPercent ~/ 100;
+    cents = cents * (placeOf(state)?.tapPercent ?? 100) ~/ 100;
     if (state.perks.contains(doubleIncomePerk)) cents *= 2;
     if (state.perks.contains(bossCousinPerk)) {
       cents = cents * (100 + config.bossCousinPercent) ~/ 100;
@@ -335,14 +337,17 @@ final class GameEngine {
     return 1;
   }
 
-  /// Lifestyle creep, less what the Frugality skill saves.
+  /// Lifestyle creep, less what the Frugality skill saves, where the player
+  /// lives.
   double _spendingFactor(GameState state) =>
       lifestyleFactor(state) *
       wealthFactor(state) *
       (1 -
           state.skillLevel('frugality') *
               config.frugalityPercentPerLevel /
-              100);
+              100) *
+      (placeOf(state)?.spendingPercent ?? 100) /
+      100;
 
   /// Days of free living left, or 0 once the player pays their own way.
   int freeDaysLeft(GameState state) {
@@ -418,6 +423,12 @@ final class GameEngine {
     if (health >= 40 * lifePoint) return full;
     return min(full, 50 * lifePoint + health ~/ 2);
   }
+
+  /// Where happiness drifts to by itself, in life points.
+  int happinessBase(GameState state) =>
+      (conditionsOf(state).happinessBase +
+          (placeOf(state)?.happinessBase ?? 0)) *
+      lifePoint;
 
   /// The happiest the player can be now, in life points.
   int maxHappiness(GameState state) =>
@@ -752,7 +763,7 @@ final class GameEngine {
     // Happiness slowly returns toward the middle (or lower, in hard
     // times): highs and lows both fade.
     happiness +=
-        (conditionsOf(state).happinessBase * lifePoint - happiness) *
+        (happinessBase(state) - happiness) *
         config.happinessDriftBp ~/
         GameConfig.basisPointsPerUnit;
     final health =

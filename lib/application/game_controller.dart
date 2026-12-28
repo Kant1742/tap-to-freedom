@@ -12,6 +12,7 @@ import '../domain/life.dart';
 import '../domain/life_event.dart';
 import '../domain/money.dart';
 import '../domain/scenario.dart';
+import '../domain/place_rules.dart';
 import '../domain/scenario_rules.dart';
 import '../domain/story_rules.dart';
 import '../domain/story_state.dart';
@@ -392,6 +393,13 @@ class GameController extends Notifier<GameState> {
 
   void makeDeal(DealRisk risk) {
     if (_engine.canMakeDeal(state)) _apply(_engine.makeDeal(state, risk));
+  }
+
+  /// Moves to place [id] for the rest of this life.
+  void choosePlace(String id) {
+    if (_engine.canChoosePlace(state) && !_engine.isPlaceBlocked(state, id)) {
+      _apply(_engine.choosePlace(state, id));
+    }
   }
 
   /// Answers the waiting life event, and says how it turned out: the

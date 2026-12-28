@@ -11,6 +11,7 @@ import '../../../domain/career.dart';
 import '../../../domain/story_rules.dart';
 import '../../../domain/venture.dart';
 import '../life_event_dialog.dart';
+import '../place_dialog.dart';
 import '../lifestyle_creep.dart';
 import '../work_feedback.dart';
 import 'character.dart';
@@ -135,7 +136,10 @@ class _WorkAreaState extends ConsumerState<WorkArea>
               bottom: 2,
               left: 0,
               right: 0,
-              child: Center(child: LifeEventPill()),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [PlacePill(), LifeEventPill()],
+              ),
             ),
           ],
         );
@@ -256,13 +260,14 @@ class _Scene extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final engine = ref.watch(gameEngineProvider);
-    final (role, items, team, asleep) = ref.watch(
+    final (role, items, team, asleep, place) = ref.watch(
       gameControllerProvider.select(
         (s) => (
           engine.roleIndex(s),
           s.items,
           engine.ownedVentures(s, VentureGroup.team).length,
           engine.isNapping(s),
+          s.story.place,
         ),
       ),
     );
@@ -271,11 +276,12 @@ class _Scene extends ConsumerWidget {
       layoutBuilder: (child, previous) =>
           Stack(fit: StackFit.expand, children: [...previous, ?child]),
       child: WorkScene(
-        key: ValueKey(role),
+        key: ValueKey((role, place)),
         roleIndex: role,
         items: items,
         team: team,
         floorInset: floorInset,
+        place: place,
         asleep: asleep,
       ),
     );

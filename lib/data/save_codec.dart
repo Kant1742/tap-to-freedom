@@ -267,6 +267,7 @@ abstract final class SaveCodec {
     'goalStatus': s.goalStatus.name,
     'goalDays': s.goalDays,
     'goalsReached': s.goalsReached.toList()..sort(),
+    'place': s.place,
   };
 
   static StoryState _story(Map<String, Object?> json, int version) {
@@ -276,12 +277,15 @@ abstract final class SaveCodec {
     }
     final log = raw['eventLog'];
     final pending = raw['pendingEvent'];
-    // Format 12 added scenarios. Lives from before go on as a fresh start.
+    // Format 12 added scenarios and the place to live. Lives from before go
+    // on as a fresh start, and choose where to live next.
     final scenario = version < 12 ? classicScenarioId : raw['scenario'];
+    final place = version < 12 ? null : raw['place'];
     if (log is! List ||
         log.any((e) => e is! String) ||
         pending is! String? ||
         scenario is! String? ||
+        place is! String? ||
         raw['retired'] is! bool) {
       throw const FormatException('Save field "story" is invalid.');
     }
@@ -333,6 +337,7 @@ abstract final class SaveCodec {
           : byName(GoalStatus.values, raw['goalStatus']),
       goalDays: version < 12 ? 0 : _int(raw, 'goalDays'),
       goalsReached: version < 12 ? const {} : _strings(raw, 'goalsReached'),
+      place: place,
     );
     if (story.nextEventMinute < 0 ||
         story.projectsDone < 0 ||

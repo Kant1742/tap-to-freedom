@@ -294,6 +294,16 @@ void main() {
   shot('war-blocked', war.copyWith(skills: {'etf': 3}), [
     'tab-passive',
   ], folder: scenarioShots);
+  final ready = _life(1, age: 18, day: 80, dollars: 640);
+  shot('place-choice', ready, ['place-pill'], folder: scenarioShots);
+  for (final place in ['city', 'abroad', 'family']) {
+    shot(
+      'place-$place',
+      ready.copyWith(story: ready.story.copyWith(place: place)),
+      [],
+      folder: scenarioShots,
+    );
+  }
   shot('1-trainee', _life(0, age: 18, day: 20, dollars: 164), []);
   shot(
     '2-project',

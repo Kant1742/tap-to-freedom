@@ -4,6 +4,7 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tap_to_freedom/domain/place.dart';
 
 import '../support/simulated_player.dart';
 
@@ -20,11 +21,13 @@ void main() {
   });
 
   test('the first half hour brings something new every few minutes', () {
-    final p = SimulatedPlayer()..playUntil(0.5);
-    var last = 0.0;
-    for (final f in p.firsts) {
-      expect(f.minute - last, lessThan(5), reason: f.what);
-      last = f.minute;
+    for (final place in defaultPlaces) {
+      final p = SimulatedPlayer(place: place.id)..playUntil(0.5);
+      var last = 0.0;
+      for (final f in p.firsts) {
+        expect(f.minute - last, lessThan(5), reason: '${place.id} ${f.what}');
+        last = f.minute;
+      }
     }
   });
 

@@ -1,5 +1,6 @@
 import 'booster.dart';
 import 'life_event.dart';
+import 'place.dart';
 import 'venture.dart';
 
 /// Hard times a scenario puts the player through, on top of the usual
@@ -28,6 +29,7 @@ final class Conditions {
     this.blockedVentures = const {},
     this.blockedProjects = const {},
     this.blockedEvents = const {},
+    this.blockedPlaces = const {},
   });
 
   /// The fact that makes them hold, stored with the life's other flags.
@@ -76,6 +78,7 @@ final class Conditions {
   final Set<String> blockedVentures;
   final Set<ProjectSize> blockedProjects;
   final Set<String> blockedEvents;
+  final Set<String> blockedPlaces;
 }
 
 /// Lasting facts of the hard scenarios.
@@ -107,6 +110,8 @@ const Set<String> _outdoorEvents = {
   'meet',
 };
 
+const Set<String> _allPlaces = {cityPlaceId, abroadPlaceId, familyPlaceId};
+
 /// Your country attacked another one.
 const Conditions warConditions = Conditions(
   flag: atWarFlag,
@@ -130,6 +135,7 @@ const Conditions warConditions = Conditions(
   blockedVentures: {'franchise', 'fund', 'global'},
   blockedProjects: {ProjectSize.large},
   blockedEvents: {'viral', 'headhunter'},
+  blockedPlaces: {abroadPlaceId},
 );
 
 /// Your country was attacked by its neighbour.
@@ -154,6 +160,7 @@ const Conditions invadedConditions = Conditions(
   blockedBoosters: _outdoorBoosters,
   blockedVentures: _outdoorDreams,
   blockedEvents: _outdoorEvents,
+  blockedPlaces: _allPlaces,
 );
 
 /// Fired, until an offer is accepted.
@@ -190,6 +197,7 @@ const Conditions pandemicConditions = Conditions(
   blockedBoosters: _outdoorBoosters,
   blockedVentures: _outdoorDreams,
   blockedEvents: _outdoorEvents,
+  blockedPlaces: _allPlaces,
 );
 
 /// Money that melts.

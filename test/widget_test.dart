@@ -610,6 +610,34 @@ void main() {
     }
   });
 
+  testWidgets('after five minutes the player chooses where to live', (
+    tester,
+  ) async {
+    const engine = GameEngine(GameConfig(events: []));
+    final life = engine.newGame(scenario: 'war');
+    await startApp(
+      tester,
+      engine: engine,
+      saved: life.copyWith(elapsedMinutes: 75 * GameConfig.minutesPerDay - 360),
+    );
+    expect(find.byKey(const Key('place-pill')), findsNothing);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byKey(const Key('place-pill')));
+    await tester.pumpAndSettle();
+    expect(find.text('Near your family'), findsOneWidget);
+    // The borders are closed, so nothing happens.
+    await tester.tap(find.byKey(const Key('place-abroad')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('place-dialog')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('place-city')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('place-dialog')), findsNothing);
+    expect(find.byKey(const Key('place-pill')), findsNothing);
+    await tester.tap(find.byKey(const Key('tab-profile')));
+    await tester.pump();
+    expect(find.text('The big city'), findsOneWidget);
+  });
+
   testWidgets('war shows what it blocks, and the letter stops work', (
     tester,
   ) async {
