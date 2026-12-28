@@ -1,5 +1,6 @@
 import 'money.dart';
 import 'booster.dart';
+import 'conditions.dart';
 import 'investment.dart';
 import 'life.dart';
 import 'life_event.dart';
@@ -89,7 +90,7 @@ final class GameConfig {
     this.kidsCostPerDay = const Money.dollars(14),
     this.dealTaps = 1000,
     this.dealDays = 200,
-    this.events = defaultEvents,
+    this.events = const [...defaultEvents, ...hardTimesEvents],
     this.firstEventDay = 60,
     this.eventEveryDays = const [110, 130, 160, 240, 300, 380, 450],
     this.eventRepeatGap = 9,

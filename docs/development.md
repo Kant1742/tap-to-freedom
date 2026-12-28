@@ -74,8 +74,9 @@ flutter test --platform chrome test/domain
 
 A new life starts with a choice of scenario: where the life begins and the goal
 to reach before a certain age. They are listed in `lib/domain/scenario.dart`;
-the rules are in `scenario_rules.dart`. After changing one, or any prices, check
-that its goal is still within reach:
+the rules are in `scenario_rules.dart`. What hard times change, and their own
+life events, are in `conditions.dart`. After changing one, or any prices,
+check that its goal is still within reach:
 
 ```sh
 dart run tool/balance_sim.dart scenarios        # 1.2 taps a second

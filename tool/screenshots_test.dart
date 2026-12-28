@@ -120,6 +120,7 @@ void main() {
     bool open = false,
     int work = 0,
     bool choosing = false,
+    bool scrollEnd = false,
   }) {
     testWidgets(name, (tester) async {
       debugDisableShadows = false;
@@ -141,9 +142,28 @@ void main() {
       );
       await tester.pump();
       for (final key in taps) {
+        if (choosing) {
+          await tester.scrollUntilVisible(
+            find.byKey(Key(key)),
+            200,
+            scrollable: find.descendant(
+              of: find.byKey(const Key('scenario-picker')),
+              matching: find.byType(Scrollable),
+            ),
+          );
+          await tester.ensureVisible(find.byKey(Key(key)));
+          await tester.pump();
+        }
         await tester.tap(find.byKey(Key(key)));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
+      }
+      if (scrollEnd) {
+        await tester.drag(
+          find.byKey(const Key('scenario-picker')),
+          const Offset(0, -3000),
+        );
+        await tester.pump(const Duration(seconds: 1));
       }
       if (choosing && taps.isNotEmpty) {
         for (var i = 0; i < 12; i++) {
@@ -224,6 +244,39 @@ void main() {
     folder: scenarioShots,
     work: 1,
   );
+  final hard = _engine.newGame(scenario: null);
+  shot(
+    'hard-times',
+    hard,
+    [],
+    folder: scenarioShots,
+    choosing: true,
+    scrollEnd: true,
+  );
+  shot(
+    'war-story',
+    hard,
+    ['scenario-war'],
+    folder: scenarioShots,
+    choosing: true,
+  );
+  shot(
+    'invaded-story',
+    hard,
+    ['scenario-invaded'],
+    folder: scenarioShots,
+    choosing: true,
+  );
+  final war = _engine.newGame(scenario: 'war');
+  shot(
+    'war-letter',
+    war.copyWith(story: war.story.copyWith(pendingEvent: 'deployed')),
+    ['life-event'],
+    folder: scenarioShots,
+  );
+  shot('war-blocked', war.copyWith(skills: {'etf': 3}), [
+    'tab-passive',
+  ], folder: scenarioShots);
   shot('1-trainee', _life(0, age: 18, day: 20, dollars: 164), []);
   shot(
     '2-project',

@@ -102,6 +102,27 @@ class InvestmentRow extends ConsumerWidget {
     final (icon, color) = _lookOf(spec);
     final skill = engine.skillById(spec.skillId);
 
+    final frozen = ref.watch(
+      gameControllerProvider.select(
+        (s) => engine.isInvestmentBlocked(s, spec.id)
+            ? engine.conditionsOf(s).label
+            : null,
+      ),
+    );
+    if (frozen != null) {
+      return PanelRow(
+        key: Key('blocked-investment-${spec.id}'),
+        icon: Icons.block_rounded,
+        color: color,
+        dimmed: true,
+        title: spec.name,
+        subtitle: value > Money.zero
+            ? '${value.formatCompact()} of yours is frozen'
+            : 'Trading is blocked',
+        trailing: LockBadge(frozen),
+        onTap: () => showInvestmentSheet(context, spec),
+      );
+    }
     if (!open) {
       return PanelRow(
         key: Key('locked-investment-${spec.id}'),
@@ -251,6 +272,7 @@ List<Widget> _investmentContent(
   final controller = ref.read(gameControllerProvider.notifier);
   final isOptions = spec.kind == InvestmentKind.options;
   final open = engine.isInvestmentOpen(state, spec);
+  final blocked = engine.isInvestmentBlocked(state, spec.id);
   final holding = state.holdings[spec.id];
   final hasCash = open && state.balance > Money.zero;
   final text = Theme.of(context).textTheme;
@@ -275,8 +297,10 @@ List<Widget> _investmentContent(
     if (!open) ...[
       const SizedBox(height: 8),
       Text(
-        'Learn ${skill.name} to level ${spec.requiredSkillLevel} on the '
-        'Skills tab to open it.',
+        blocked
+            ? 'Trading is blocked. You can neither buy nor sell it.'
+            : 'Learn ${skill.name} to level ${spec.requiredSkillLevel} on '
+                  'the Skills tab to open it.',
         key: const Key('investment-locked-note'),
         style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w800),
       ),
@@ -362,14 +386,14 @@ List<Widget> _investmentContent(
       _ButtonPair(
         left: OutlinedButton(
           key: const Key('sell-share'),
-          onPressed: holding == null
+          onPressed: holding == null || blocked
               ? null
               : () => controller.sell(spec.id, 10),
           child: const FittedBox(child: Text('Sell 10%')),
         ),
         right: OutlinedButton(
           key: const Key('sell-all'),
-          onPressed: holding == null
+          onPressed: holding == null || blocked
               ? null
               : () => controller.sell(spec.id, 100),
           child: const FittedBox(child: Text('Sell all')),

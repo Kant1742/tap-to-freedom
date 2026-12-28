@@ -8,6 +8,7 @@ import '../../../domain/career.dart';
 import '../../../domain/game_config.dart';
 import '../../../domain/game_engine.dart';
 import '../../../domain/game_state.dart';
+import '../../../domain/scenario_rules.dart';
 import '../../../domain/story_rules.dart';
 import '../../../domain/venture.dart';
 import '../widgets/life_bars.dart';
@@ -95,7 +96,15 @@ class VentureSection extends ConsumerWidget {
         role >= v.unlockRoleIndex &&
         (v.requires == null || mine.contains(v.requires));
     final all = engine.config.ventures.where((v) => v.group == group);
-    final wanted = all.where((v) => !mine.contains(v.id));
+    final blocked = ref.watch(
+      gameControllerProvider.select(
+        (s) => engine.conditionsOf(s).blockedVentures,
+      ),
+    );
+    // What hard times took away is not on the list.
+    final wanted = all.where(
+      (v) => !mine.contains(v.id) && !blocked.contains(v.id),
+    );
     final locked = wanted.where((v) => !open(v)).firstOrNull;
     final rows = [
       if (owned)
@@ -309,7 +318,7 @@ class ProjectSection extends ConsumerWidget {
     final role = engine.roleIndex(s);
     return Column(
       children: [
-        for (final size in ProjectSize.values)
+        for (final size in engine.projectSizes(s))
           PanelRow(
             icon: Icons.assignment_rounded,
             color: _color,

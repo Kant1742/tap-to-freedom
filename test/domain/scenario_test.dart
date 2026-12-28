@@ -3,10 +3,12 @@ import 'package:tap_to_freedom/domain/game_config.dart';
 import 'package:tap_to_freedom/domain/game_engine.dart';
 import 'package:tap_to_freedom/domain/game_state.dart';
 import 'package:tap_to_freedom/domain/life.dart';
+import 'package:tap_to_freedom/domain/life_event.dart';
 import 'package:tap_to_freedom/domain/money.dart';
 import 'package:tap_to_freedom/domain/scenario.dart';
 import 'package:tap_to_freedom/domain/scenario_rules.dart';
 import 'package:tap_to_freedom/domain/story_rules.dart';
+import 'package:tap_to_freedom/domain/venture.dart';
 
 import '../support/simulated_player.dart';
 
@@ -73,6 +75,130 @@ void main() {
     s = s.copyWith(life: s.life.copyWith(happiness: 40 * lifePoint));
     s = engine.advance(s, GameConfig.minutesPerDay);
     expect(s.story.goalDays, 1);
+  });
+
+  group('hard times', () {
+    test('every blocked thing exists, and the flag is there', () {
+      final c = engine.config;
+      for (final spec in defaultScenarios.where((s) => s.isHard)) {
+        final hard = spec.conditions!;
+        expect(spec.flags, contains(hard.flag));
+        expect(hard.notes, isNotEmpty);
+        expect({
+          for (final i in c.investments) i.id,
+        }, containsAll(hard.blockedInvestments));
+        expect({
+          for (final o in c.lifeOptions) o.id,
+        }, containsAll(hard.blockedLife));
+        expect({
+          for (final b in c.boosters) b.id,
+        }, containsAll(hard.blockedBoosters));
+        expect({
+          for (final v in c.ventures) v.id,
+        }, containsAll(hard.blockedVentures));
+        expect({
+          for (final e in c.events) e.id,
+        }, containsAll(hard.blockedEvents));
+        // What is chosen at the start must stay possible.
+        for (final category in LifeCategory.values) {
+          expect(
+            hard.blockedLife,
+            isNot(contains(engine.lifeOptions(category).first.id)),
+          );
+        }
+      }
+    });
+
+    test('war freezes the ETF, which does not count toward the goal', () {
+      final s = engine.newGame(scenario: 'war');
+      expect(engine.frozenMoney(s), const Money.dollars(5000));
+      expect(engine.usableWorth(s), s.balance);
+      expect(
+        () => engine.sell(s, 'etf', 100),
+        throwsA(isA<GameRuleException>()),
+      );
+      final skilled = s.copyWith(skills: {'etf': 10, 'bonds': 10});
+      const cash = Money.dollars(100);
+      expect(engine.canInvest(skilled, 'etf', cash), isFalse);
+      expect(engine.canInvest(skilled, 'bonds', cash), isTrue);
+      expect(engine.projectSizes(s), isNot(contains(ProjectSize.large)));
+    });
+
+    test('about 5% a year are called up, and half do not come back', () {
+      const years = 4000;
+      var called = 0;
+      var fell = 0;
+      for (var seed = 1; seed <= years; seed++) {
+        final s = engine
+            .newGame(seed: seed * 7919, scenario: 'war')
+            .copyWith(elapsedMinutes: GameConfig.minutesPerYear);
+        final day = engine.hardTimesDay(s);
+        if (!engine.isCalledUp(day)) continue;
+        called++;
+        // No working until the letter is answered.
+        expect(engine.click(day), same(day));
+        final after = engine.answerEvent(day, 0);
+        expect(engine.isCalledUp(after), isFalse);
+        if (after.isOver) fell++;
+      }
+      expect(called / years, inInclusiveRange(0.035, 0.065));
+      expect(fell / called, inInclusiveRange(0.38, 0.62));
+    }, testOn: '!js');
+
+    test('power cuts cost the team a third until there is a generator', () {
+      var s = engine.newGame(scenario: 'invaded');
+      s = s.copyWith(story: s.story.copyWith(ventures: {'company'}));
+      final dark = engine.businessIncomePerDay(s);
+      final lit = engine.businessIncomePerDay(
+        s.copyWith(
+          story: s.story.copyWith(flags: {...s.story.flags, generatorFlag}),
+        ),
+      );
+      expect(dark.cents / lit.cents, closeTo(0.63, 0.001));
+      expect(engine.isLifeOptionUnlocked(s, 'camping'), isFalse);
+      expect(engine.boosterBlocker(s, 'run'), 'Stay in');
+    });
+
+    test('at home the gym needs a home gym', () {
+      final s = engine.newGame(scenario: 'invaded');
+      expect(engine.isBoosterBlocked(s, 'gym'), isTrue);
+      final gym = s.copyWith(life: s.life.copyWith(upgrades: {'home_gym'}));
+      expect(engine.isBoosterBlocked(gym, 'gym'), isFalse);
+    });
+
+    test('a layoff ends with the job offer, which comes first', () {
+      var s = engine.newGame(scenario: 'laid_off');
+      expect(engine.spendingPerDay(s), greaterThan(Money.zero));
+      final poor = engine.ratePerClick(s);
+      s = engine.advance(s, 26 * GameConfig.minutesPerDay);
+      expect(s.story.pendingEvent, 'job_offer');
+      s = engine.answerEvent(s, 0);
+      expect(s.story.flags, isEmpty);
+      expect(engine.ratePerClick(s).cents, greaterThan(poor.cents * 2));
+    });
+
+    test('a lockdown ends after two years', () {
+      var s = engine.newGame(scenario: 'pandemic');
+      s = s.copyWith(elapsedMinutes: 729 * GameConfig.minutesPerDay);
+      expect(engine.isLifeOptionUnlocked(s, 'camping'), isFalse);
+      s = engine.advance(s, GameConfig.minutesPerDay);
+      expect(engine.isLifeOptionUnlocked(s, 'camping'), isTrue);
+    });
+
+    test('hyperinflation melts prices and leaves pay behind', () {
+      var s = engine.newGame(scenario: 'hyperinflation');
+      s = engine.advance(s, 364 * GameConfig.minutesPerDay);
+      expect(s.economy.priceFactor, greaterThan(1.3));
+      expect(s.economy.wageFactor, 1);
+    });
+
+    test('with a weak heart, living badly ends the life before 40', () {
+      var s = engine.newGame(scenario: 'weak_heart');
+      while (!s.isOver && engine.ageYears(s) < 40) {
+        s = engine.advance(s, GameConfig.minutesPerDay);
+      }
+      expect(s.isOver, isTrue);
+    });
   });
 
   // The ranges are tuned for the app's random numbers, not JavaScript's.

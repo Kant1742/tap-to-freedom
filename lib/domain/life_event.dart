@@ -4,6 +4,13 @@ import 'booster.dart';
 const String partnerFlag = 'partner';
 const String kidsFlag = 'kids';
 const String kidsGrownFlag = 'kids_grown';
+const String generatorFlag = 'generator';
+
+/// Set when the player died at the front. It ends the life.
+const String fallenFlag = 'fallen';
+
+/// The event that sends the player to the front.
+const String deployedEventId = 'deployed';
 
 /// One way an answer can turn out.
 final class EventOutcome {
@@ -69,6 +76,8 @@ final class LifeEventSpec {
     this.needs = const [],
     this.without = const [],
     this.once = false,
+    this.urgent = false,
+    this.onlyCalled = false,
   });
 
   /// Stable id stored in save files. Never change it once released.
@@ -87,6 +96,12 @@ final class LifeEventSpec {
 
   /// Happens at most once a life.
   final bool once;
+
+  /// Comes before all others whenever it can happen, and again each time.
+  final bool urgent;
+
+  /// Never comes by chance; the rules bring it.
+  final bool onlyCalled;
 }
 
 const _more = TimedEffectKind.tapMore;

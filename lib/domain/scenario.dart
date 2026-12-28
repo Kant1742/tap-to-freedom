@@ -1,3 +1,4 @@
+import 'conditions.dart';
 import 'life_event.dart';
 import 'money.dart';
 
@@ -14,6 +15,9 @@ enum GoalKind {
 
   /// [ScenarioSpec.goalAmount] days in total with high happiness.
   happyDays,
+
+  /// Being alive at age [ScenarioSpec.goalAmount].
+  survive,
 
   /// Owning the venture [ScenarioSpec.goalVenture].
   venture,
@@ -36,6 +40,10 @@ final class ScenarioSpec {
     this.startingHappiness,
     this.startingRoleIndex = 0,
     this.flags = const {},
+    this.startingHoldings = const {},
+    this.conditions,
+    this.parentsHelp = true,
+    this.firstEventDay,
     this.goalKind = GoalKind.none,
     this.goal = 'No goal: live your own way',
     this.goalAmount = 0,
@@ -69,6 +77,19 @@ final class ScenarioSpec {
   /// Facts true from the start, such as having a partner.
   final Set<String> flags;
 
+  /// Money already in investments, by investment id.
+  final Map<String, Money> startingHoldings;
+
+  /// The hard times this life goes through, if any. Their flag has to be
+  /// in [flags].
+  final Conditions? conditions;
+
+  /// Whether the parents pay the first bills.
+  final bool parentsHelp;
+
+  /// The day the first life event can come; null means as usual.
+  final int? firstEventDay;
+
   final GoalKind goalKind;
 
   /// The goal in words, without the age limit.
@@ -81,6 +102,9 @@ final class ScenarioSpec {
 
   /// Stars for the next life when the goal is reached.
   final int stars;
+
+  /// Whether this life starts in hard times.
+  bool get isHard => conditions != null;
 
   bool get hasGoal => goalKind != GoalKind.none;
 
@@ -192,5 +216,138 @@ const List<ScenarioSpec> defaultScenarios = [
     goalAmount: 1000,
     beforeAge: 60,
     stars: 4,
+  ),
+  // Hard times.
+  ScenarioSpec(
+    id: 'war',
+    name: 'War',
+    tagline: 'Your government started a war.',
+    intro:
+        'You did not choose it, but it changed your life overnight. You have '
+        '{cash}, and \$5,000 in an ETF that you cannot touch.',
+    startingAgeYears: 24,
+    startingBalance: Money.dollars(1000),
+    startingHappiness: 30,
+    startingRoleIndex: 1,
+    startingHoldings: {'etf': Money.dollars(5000)},
+    flags: {atWarFlag},
+    conditions: warConditions,
+    goalKind: GoalKind.netWorth,
+    goal: 'Save \$300,000 to start again abroad',
+    goalAmount: 300000,
+    beforeAge: 31,
+    stars: 4,
+  ),
+  ScenarioSpec(
+    id: 'invaded',
+    name: 'Under attack',
+    tagline: 'Your neighbour invaded your country.',
+    intro:
+        'You have {cash}, a laptop and a cellar. Life goes on between the '
+        'sirens.',
+    startingAgeYears: 24,
+    startingBalance: Money.dollars(500),
+    startingHappiness: 30,
+    startingRoleIndex: 1,
+    flags: {invadedFlag},
+    conditions: invadedConditions,
+    firstEventDay: 25,
+    goalKind: GoalKind.venture,
+    goal: 'Open your own company',
+    goalVenture: 'company',
+    beforeAge: 36,
+    stars: 4,
+  ),
+  ScenarioSpec(
+    id: 'laid_off',
+    name: 'Laid off',
+    tagline: '"We are a family here." Not any more.',
+    intro:
+        'Ten years in one company fit into one box. You have {cash} and '
+        'plenty of experience.',
+    startingAgeYears: 34,
+    startingBalance: Money.dollars(3000),
+    startingHappiness: 35,
+    startingRoleIndex: 2,
+    flags: {joblessFlag},
+    conditions: joblessConditions,
+    parentsHelp: false,
+    firstEventDay: 25,
+    goalKind: GoalKind.netWorth,
+    goal: 'Be worth \$500,000',
+    goalAmount: 500000,
+    beforeAge: 42,
+    stars: 3,
+  ),
+  ScenarioSpec(
+    id: 'pandemic',
+    name: 'Lockdown',
+    tagline: 'Two weeks at home, they said.',
+    intro:
+        'The streets are empty and the bread is homemade. You have {cash} '
+        'and a very good view of the wall.',
+    startingAgeYears: 22,
+    startingBalance: Money.dollars(300),
+    startingHappiness: 45,
+    flags: {pandemicFlag},
+    conditions: pandemicConditions,
+    goalKind: GoalKind.netWorth,
+    goal: 'Be worth \$250,000',
+    goalAmount: 250000,
+    beforeAge: 30,
+    stars: 3,
+  ),
+  ScenarioSpec(
+    id: 'hyperinflation',
+    name: 'Melting money',
+    tagline: 'Bread costs more after lunch.',
+    intro:
+        'You have {cash}. By next year it will buy a sandwich. Spend it on '
+        'something that earns.',
+    startingAgeYears: 20,
+    startingBalance: Money.dollars(300),
+    flags: {hyperinflationFlag},
+    conditions: hyperinflationConditions,
+    goalKind: GoalKind.venture,
+    goal: 'Open your own company',
+    goalVenture: 'company',
+    beforeAge: 31,
+    stars: 3,
+  ),
+  ScenarioSpec(
+    id: 'replaced',
+    name: 'Replaced by AI',
+    tagline: 'It does your job, and it never sleeps.',
+    intro:
+        'It even wrote your goodbye card. You have {cash}. If you cannot '
+        'beat the machines, own a few.',
+    startingAgeYears: 27,
+    startingBalance: Money.dollars(1500),
+    startingHappiness: 45,
+    startingRoleIndex: 1,
+    flags: {replacedFlag},
+    conditions: replacedConditions,
+    goalKind: GoalKind.passiveIncome,
+    goal: 'Earn \$1,000 a day without working',
+    goalAmount: 1000,
+    beforeAge: 46,
+    stars: 3,
+  ),
+  ScenarioSpec(
+    id: 'weak_heart',
+    name: 'Weak heart',
+    tagline: 'The doctor used the word "careful" six times.',
+    intro:
+        'You have {cash} and a heart that needs rest. Money buys good food '
+        'and good doctors, but earning it takes energy.',
+    startingAgeYears: 28,
+    startingBalance: Money.dollars(500),
+    startingHealth: 60,
+    flags: {weakHeartFlag},
+    conditions: weakHeartConditions,
+    goalKind: GoalKind.survive,
+    goal: 'Live to see 40',
+    goalAmount: 40,
+    stars: 3,
   ),
 ];

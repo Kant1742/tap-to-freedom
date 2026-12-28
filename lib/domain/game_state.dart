@@ -2,6 +2,7 @@ import 'economy.dart';
 import 'game_stats.dart';
 import 'investment.dart';
 import 'life.dart';
+import 'life_event.dart';
 import 'money.dart';
 import 'story_state.dart';
 
@@ -135,8 +136,10 @@ final class GameState {
   /// Team, businesses, projects, family and events.
   final StoryState story;
 
-  /// Whether the life is over: health ran out, or the player retired.
-  bool get isOver => life.health <= 0 || story.retired;
+  /// Whether the life is over: health ran out, the player
+  /// retired, or did not come back from the front.
+  bool get isOver =>
+      life.health <= 0 || story.retired || story.flags.contains(fallenFlag);
 
   static const Object _keep = Object();
 

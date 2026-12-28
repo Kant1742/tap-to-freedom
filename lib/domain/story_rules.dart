@@ -48,6 +48,7 @@ extension StoryRules on GameEngine {
 
   bool isVentureUnlocked(GameState s, VentureSpec v) =>
       roleIndex(s) >= v.unlockRoleIndex &&
+      !conditionsOf(s).blockedVentures.contains(v.id) &&
       (v.requires == null || s.story.ventures.contains(v.requires));
 
   bool canBuyVenture(GameState s, String id) =>
@@ -111,7 +112,9 @@ extension StoryRules on GameEngine {
   /// skill.
   Money businessIncome(GameState s, VentureSpec v) => v.incomePerDay.scaledBy(
     s.economy.priceFactor *
-        (1 + s.skillLevel('tax') * config.taxPercentPerLevel / 100),
+        (1 + s.skillLevel('tax') * config.taxPercentPerLevel / 100) *
+        workPercent(s) /
+        100,
   );
 
   Money businessIncomePerDay(GameState s) => ownedVentures(
@@ -120,10 +123,13 @@ extension StoryRules on GameEngine {
   ).fold(Money.zero, (sum, v) => sum + businessIncome(s, v));
 
   /// The team's work a day, in hundredths of a tap.
-  int teamWorkPerDay(GameState s) => ownedVentures(
-    s,
-    VentureGroup.team,
-  ).fold(0, (sum, v) => sum + v.tapsPer100Days);
+  int teamWorkPerDay(GameState s) =>
+      ownedVentures(
+        s,
+        VentureGroup.team,
+      ).fold(0, (sum, v) => sum + v.tapsPer100Days) *
+      workPercent(s) ~/
+      100;
 
   Money teamIncome(GameState s, int tapsPer100Days) =>
       Money.cents(usualRatePerClick(s).cents * tapsPer100Days ~/ 100);
@@ -176,8 +182,14 @@ extension StoryRules on GameEngine {
   bool canStartProject(GameState s) =>
       projectsOpen(s) && s.story.project == null && !s.isOver;
 
+  /// The project sizes on offer; hard times may take some away.
+  List<ProjectSize> projectSizes(GameState s) => [
+    for (final size in ProjectSize.values)
+      if (!conditionsOf(s).blockedProjects.contains(size)) size,
+  ];
+
   GameState startProject(GameState s, ProjectSize size) {
-    if (!canStartProject(s)) {
+    if (!canStartProject(s) || !projectSizes(s).contains(size)) {
       throw const GameRuleException('No project can be started now.');
     }
     return s.copyWith(
@@ -281,13 +293,18 @@ extension StoryRules on GameEngine {
   bool _canHappen(GameState s, LifeEventSpec e) {
     final log = s.story.eventLog;
     final age = ageYears(s);
-    return roleIndex(s) >= e.minRole &&
+    return !e.onlyCalled &&
+        !conditionsOf(s).blockedEvents.contains(e.id) &&
+        roleIndex(s) >= e.minRole &&
         age >= e.minAge &&
         age <= e.maxAge &&
         s.story.flags.containsAll(e.needs) &&
         !e.without.any(s.story.flags.contains) &&
         (!e.once || !log.contains(e.id)) &&
-        !log.skip(max(0, log.length - config.eventRepeatGap)).contains(e.id);
+        (e.urgent ||
+            !log
+                .skip(max(0, log.length - config.eventRepeatGap))
+                .contains(e.id));
   }
 
   int _eventPause(GameState s) =>
@@ -300,6 +317,12 @@ extension StoryRules on GameEngine {
   GameState _maybeEvent(GameState s) {
     if (s.story.pendingEvent != null) return s;
     if (s.elapsedMinutes < s.story.nextEventMinute) return s;
+    final urgent = config.events
+        .where((e) => e.urgent && _canHappen(s, e))
+        .firstOrNull;
+    if (urgent != null) {
+      return s.copyWith(story: s.story.copyWith(pendingEvent: urgent.id));
+    }
     final possible = [
       for (final e in config.events)
         if (_canHappen(s, e)) ...[

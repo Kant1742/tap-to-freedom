@@ -136,8 +136,8 @@ class _WelcomeStoryState extends ConsumerState<WelcomeStory>
                           child: Column(
                             children: [
                               Container(
-                                width: 84,
-                                height: 84,
+                                width: scenario.isHard ? 60 : 84,
+                                height: scenario.isHard ? 60 : 84,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   color: color,
@@ -186,9 +186,11 @@ class _WelcomeStoryState extends ConsumerState<WelcomeStory>
                                 const SizedBox(height: 12),
                               ],
                               Text(
-                                '$intro\n\nYour parents pay your bills for the '
-                                'first ${config.freeLivingDays} days, then half of '
-                                'them until day ${config.halfLivingDays}.',
+                                !scenario.parentsHelp
+                                    ? intro
+                                    : '$intro\n\nYour parents pay your bills for '
+                                          '${config.freeLivingDays} days, then half until day '
+                                          '${config.halfLivingDays}.',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontSize: 16,
@@ -196,14 +198,19 @@ class _WelcomeStoryState extends ConsumerState<WelcomeStory>
                                   color: colors.onSurfaceVariant,
                                 ),
                               ),
-                              if (scenario.hasGoal) ...[
-                                const SizedBox(height: 14),
-                                GoalLine(scenario: scenario, large: true),
+                              if (scenario.conditions case final hard?) ...[
+                                const SizedBox(height: 8),
+                                ConditionNotes(hard.notes),
                               ],
                             ],
                           ),
                         ),
                       ),
+                      // Outside the scrolling part, so a long story never hides it.
+                      if (scenario.hasGoal) ...[
+                        const SizedBox(height: 14),
+                        GoalLine(scenario: scenario, large: true),
+                      ],
                       const SizedBox(height: 20),
                       SizedBox(
                         width: double.infinity,

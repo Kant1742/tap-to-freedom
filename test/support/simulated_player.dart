@@ -197,7 +197,12 @@ final class SimulatedPlayer {
   /// minute with the first choice there is money for.
   void _live() {
     if (engine.canStartProject(state)) {
-      state = engine.startProject(state, ProjectSize.medium);
+      state = engine.startProject(
+        state,
+        engine.projectSizes(state).contains(ProjectSize.medium)
+            ? ProjectSize.medium
+            : ProjectSize.small,
+      );
       _note('project');
     }
     if (engine.canMakeDeal(state)) {

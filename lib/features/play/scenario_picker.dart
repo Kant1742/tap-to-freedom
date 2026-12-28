@@ -13,6 +13,16 @@ import '../../domain/scenario.dart';
   'young_father' => (Icons.child_friendly_rounded, const Color(0xFFDB2777)),
   'happy_years' => (Icons.wb_sunny_rounded, const Color(0xFFEA8A00)),
   'late_start' => (Icons.replay_rounded, const Color(0xFF475569)),
+  'war' => (Icons.public_off_rounded, const Color(0xFF7F1D1D)),
+  'invaded' => (Icons.crisis_alert_rounded, const Color(0xFF9A3412)),
+  'laid_off' => (Icons.work_off_rounded, const Color(0xFF6B7280)),
+  'pandemic' => (Icons.masks_rounded, const Color(0xFF0F766E)),
+  'hyperinflation' => (
+    Icons.local_fire_department_rounded,
+    const Color(0xFFC2410C),
+  ),
+  'replaced' => (Icons.smart_toy_rounded, const Color(0xFF4338CA)),
+  'weak_heart' => (Icons.monitor_heart_rounded, const Color(0xFFBE123C)),
   _ => (Icons.eco_rounded, const Color(0xFF16A34A)),
 };
 
@@ -49,11 +59,21 @@ class ScenarioPicker extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 16),
-            for (final s in scenarios)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: _ScenarioCard(s, reached: reached.contains(s.id)),
-              ),
+            for (final hard in [false, true]) ...[
+              if (hard)
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(4, 12, 4, 10),
+                  child: Text(
+                    'Hard times',
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
+                  ),
+                ),
+              for (final s in scenarios.where((s) => s.isHard == hard))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: _ScenarioCard(s, reached: reached.contains(s.id)),
+                ),
+            ],
           ],
         ),
       ),
@@ -134,6 +154,43 @@ class _ScenarioCard extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// What is different in hard times, one line each.
+class ConditionNotes extends StatelessWidget {
+  const ConditionNotes(this.notes, {super.key});
+
+  final List<String> notes;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      for (final note in notes)
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(top: 1),
+                child: Icon(
+                  Icons.warning_amber_rounded,
+                  size: 18,
+                  color: Color(0xFFEA580C),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  note,
+                  style: const TextStyle(fontSize: 15, height: 1.25),
+                ),
+              ),
+            ],
+          ),
+        ),
+    ],
+  );
 }
 
 /// A scenario's goal and the stars it brings.

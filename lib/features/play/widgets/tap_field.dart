@@ -9,6 +9,7 @@ import '../../../app/theme.dart';
 import '../../../application/game_controller.dart';
 import '../../../application/game_sounds.dart';
 import '../../../application/settings.dart';
+import '../../../domain/scenario_rules.dart';
 import '../work_feedback.dart';
 
 /// Makes the whole top area a place to work: a tap anywhere on it earns
@@ -76,6 +77,10 @@ void work(WidgetRef ref, Offset globalPosition) {
   final engine = ref.read(gameEngineProvider);
   final state = ref.read(gameControllerProvider);
   if (state.isOver) return;
+  if (engine.isCalledUp(state)) {
+    ref.read(workFeedbackProvider).noWork(globalPosition, 'Read the letter');
+    return;
+  }
   if (engine.isNapping(state)) {
     ref.read(workFeedbackProvider).noWork(globalPosition, 'Asleep');
     return;
@@ -124,6 +129,7 @@ class _FloatersState extends ConsumerState<_Floaters>
     fontSize: 24,
     fontWeight: FontWeight.w900,
   );
+
   static const TextStyle _tiredStyle = TextStyle(
     fontFamily: AppTheme.fontFamily,
     color: Color(0xFFF97316),

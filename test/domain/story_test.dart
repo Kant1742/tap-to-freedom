@@ -182,7 +182,8 @@ void main() {
     });
 
     test('every answer of every event works, and never ends a life', () {
-      for (final e in engine.config.events) {
+      // Only the front can end one; see scenario_test.dart.
+      for (final e in engine.config.events.where((e) => !e.onlyCalled)) {
         for (var i = 0; i < e.choices.length; i++) {
           var s = withEvent(at(6, age: 60), e.id);
           s = s.copyWith(life: s.life.copyWith(health: lifePoint));

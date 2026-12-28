@@ -6,6 +6,7 @@ import '../../../application/game_sounds.dart';
 import '../../../domain/booster.dart';
 import '../../../domain/career.dart';
 import '../../../domain/life.dart';
+import '../../../domain/scenario_rules.dart';
 import '../../../domain/story_rules.dart';
 import '../../../domain/venture.dart';
 import '../widgets/life_bars.dart';
@@ -191,6 +192,10 @@ class _OptionRow extends ConsumerWidget {
         ),
       ),
     );
+    final hard = ref.watch(
+      gameControllerProvider.select((s) => engine.conditionsOf(s)),
+    );
+    final blocked = hard.blockedLife.contains(option.id);
     final (icon, color) = look;
     final effects = lifeEffects(option);
 
@@ -203,7 +208,9 @@ class _OptionRow extends ConsumerWidget {
     if (chosen) {
       trailing = const DoneBadge('Yours');
     } else if (!unlocked) {
-      trailing = LockBadge(careerLadder[option.unlockRoleIndex].name);
+      trailing = LockBadge(
+        blocked ? hard.label : careerLadder[option.unlockRoleIndex].name,
+      );
     } else {
       trailing = FilledButton.tonal(
         key: Key('choose-${option.id}'),
@@ -237,6 +244,8 @@ class _OptionRow extends ConsumerWidget {
           note: canChoose
               ? 'Costs rise with inflation and your lifestyle. You can '
                     'switch at any time.'
+              : engine.conditionsOf(s).blockedLife.contains(option.id)
+              ? 'Not possible now: ${hard.label}.'
               : 'Opens at ${careerLadder[option.unlockRoleIndex].name}.',
           action: isChosen
               ? const DoneBadge('Yours')

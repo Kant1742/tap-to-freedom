@@ -15,7 +15,9 @@ import 'package:tap_to_freedom/application/settings.dart';
 import 'package:tap_to_freedom/domain/game_config.dart';
 import 'package:tap_to_freedom/domain/game_state.dart';
 import 'package:tap_to_freedom/domain/story_state.dart';
+import 'package:tap_to_freedom/domain/conditions.dart';
 import 'package:tap_to_freedom/domain/life.dart';
+import 'package:tap_to_freedom/domain/life_event.dart';
 import 'package:tap_to_freedom/domain/money.dart';
 import 'package:tap_to_freedom/features/play/panel/life_tab.dart';
 import 'package:tap_to_freedom/features/play/panel/panel_row.dart';
@@ -582,6 +584,41 @@ void main() {
     expect(find.byKey(const Key('scenario-picker')), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
     expect(_elapsedMinutes(tester), 0);
+  });
+
+  testWidgets('war shows what it blocks, and the letter stops work', (
+    tester,
+  ) async {
+    const engine = GameEngine(GameConfig(events: hardTimesEvents));
+    final life = engine.newGame(scenario: 'war');
+    await startApp(
+      tester,
+      engine: engine,
+      saved: life.copyWith(
+        story: life.story.copyWith(pendingEvent: deployedEventId),
+      ),
+    );
+    final before = _text(tester, 'balance');
+    await work(tester, 3);
+    expect(_text(tester, 'balance'), before);
+    await tester.tap(find.byKey(const Key('tab-passive')));
+    await tester.pump();
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('blocked-investment-etf')),
+      60,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('game-panel')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(find.textContaining('of yours is frozen'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('life-event')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('event-choice-0')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('event-result')), findsOneWidget);
   });
 
   testWidgets('reaching a goal is celebrated once', (tester) async {

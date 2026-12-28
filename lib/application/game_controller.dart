@@ -384,7 +384,8 @@ class GameController extends Notifier<GameState> {
   }
 
   void startProject(ProjectSize size) {
-    if (_engine.canStartProject(state)) {
+    if (_engine.canStartProject(state) &&
+        _engine.projectSizes(state).contains(size)) {
       _apply(_engine.startProject(state, size));
     }
   }

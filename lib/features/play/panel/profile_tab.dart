@@ -14,6 +14,7 @@ import '../../../domain/venture.dart';
 import '../../settings/settings_screen.dart';
 import '../scenario_picker.dart';
 import '../tips.dart';
+import 'details_dialog.dart';
 import 'panel_row.dart';
 
 /// Settings, and everything about this life so far in numbers.
@@ -46,6 +47,28 @@ class ProfileTab extends ConsumerWidget {
           subtitle: scenario.hasGoal
               ? '${engine.goalProgress(state)} · ${scenario.goalText}'
               : scenario.goal,
+          onTap: () => showDetails(context, (context, ref) {
+            final s = ref.watch(gameControllerProvider);
+            final hard = engine.conditionsOf(s);
+            return DetailsCard(
+              icon: icon,
+              color: color,
+              title: scenario.name,
+              flavor: scenario.tagline,
+              description: scenario.hasGoal
+                  ? '${scenario.goalText}.'
+                  : '${scenario.goal}.',
+              facts: [
+                if (scenario.hasGoal) ('Goal', engine.goalProgress(s)),
+                if (scenario.hasGoal) ('Reward', '${scenario.stars} stars'),
+              ],
+              note: hard.notes.isNotEmpty
+                  ? hard.notes.join('\n')
+                  : scenario.isHard
+                  ? 'The hard times are behind you.'
+                  : null,
+            );
+          }),
         ),
         for (final (title, rows) in profileSections(state, engine)) ...[
           _Section(title),
