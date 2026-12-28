@@ -731,9 +731,15 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1500));
     expect(find.text('Achievement reached!'), findsNothing);
 
+    // Then the window about the new role, and only then the achievement.
     await tester.pump(const Duration(milliseconds: 600));
-    expect(find.text('Achievement reached!'), findsOneWidget);
     await tester.pumpAndSettle();
+    expect(find.text('Got it'), findsOneWidget);
+    expect(find.text('Achievement reached!'), findsNothing);
+
+    await tester.tap(find.text('Got it'));
+    await tester.pumpAndSettle();
+    expect(find.text('Achievement reached!'), findsOneWidget);
   });
 
   testWidgets('a new role is celebrated with a banner and a fanfare', (

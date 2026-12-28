@@ -22,16 +22,17 @@ void main() {
 
   test('a tap throws a banknote with one hand, the next with the other', () {
     final m = motion()..tap();
-    final resting = m.pose.rightHand.dy;
-    run(m, 0.1);
+    final resting = m.pose.handAt(1).dy;
+    expect(bills(m), 0, reason: 'the hand is not up yet');
+    run(m, 0.12);
     expect(bills(m), 1);
-    expect(m.pose.rightHand.dy, lessThan(resting - 40));
-    expect(m.pose.leftHand.dy, closeTo(resting, 8));
+    expect(m.pose.handAt(1).dy, lessThan(resting - 40));
+    expect(m.pose.handAt(-1).dy, closeTo(resting, 12));
 
     run(m, 1);
     m.tap();
-    run(m, 0.1);
-    expect(m.pose.leftHand.dy, lessThan(resting - 40));
+    run(m, 0.12);
+    expect(m.pose.handAt(-1).dy, lessThan(resting - 40));
   });
 
   test('comes to rest after a tap when it may not move by itself', () {
@@ -56,15 +57,14 @@ void main() {
   test('a promotion turns into the new clothes, jumps and ends', () {
     final m = motion()..cheer(junior);
     expect(m.look, trainee);
-    run(m, 0.35);
-    expect(m.look, junior);
     var highest = 0.0;
     for (var i = 0; i < 60; i++) {
       m.advance(1 / 60);
       highest = max(highest, m.pose.lift);
     }
-    expect(highest, greaterThan(30));
-    run(m, 1);
+    expect(m.look, junior);
+    expect(highest, greaterThan(25));
+    run(m, 1.1);
     expect(m.isCheering, isFalse);
     expect(m.pose.lift, 0);
   });
@@ -75,6 +75,61 @@ void main() {
     m.cheer(CharacterLook.of('Middle'));
     run(m, 3);
     expect(m.look, CharacterLook.of('Middle'));
+  });
+
+  test('a banknote starts at the hand that throws it', () {
+    final m = motion()..tap();
+    while (bills(m) == 0) {
+      m.advance(1 / 60);
+    }
+    final bill = m.sparks.singleWhere((s) => s.kind == SparkKind.bill);
+    expect((bill.position - m.pose.handAt(1)).distance, lessThan(20));
+  });
+
+  test('the hand with the coffee never throws money', () {
+    final m = CharacterMotion(
+      look: CharacterLook.of('Middle'),
+      random: Random(1),
+    );
+    for (var i = 0; i < 20; i++) {
+      m.tap();
+      run(m, 0.2);
+      for (final s in m.sparks) {
+        expect(s.position.dx, lessThan(0));
+      }
+    }
+  });
+
+  test('arms and head never jump, whatever happens in whatever order', () {
+    final random = Random(7);
+    final roles = ['Trainee', 'Junior', 'Middle', 'Senior', 'Executive'];
+    for (final role in roles) {
+      final m = CharacterMotion(
+        look: CharacterLook.of(role),
+        random: Random(2),
+      );
+      var before = m.pose;
+      for (var i = 0; i < 60 * 60; i++) {
+        if (random.nextInt(12) == 0 && i % 600 < 300) m.tap();
+        if (random.nextInt(400) == 0) m.proud();
+        if (random.nextInt(900) == 0) m.cheer(CharacterLook.of(role));
+        if (random.nextInt(500) == 0) {
+          m.feel(CharacterMood.values[random.nextInt(4)]);
+        }
+        m.advance(1 / 60);
+        final now = m.pose;
+        for (final side in const [-1, 1]) {
+          expect(
+            (now.handAt(side) - before.handAt(side)).distance,
+            lessThan(60),
+            reason: '$role, hand $side, frame $i',
+          );
+        }
+        expect((now.headTilt - before.headTilt).abs(), lessThan(0.08));
+        expect((now.lift - before.lift).abs(), lessThan(8));
+        before = now;
+      }
+    }
   });
 
   test('sleeps with closed eyes', () {

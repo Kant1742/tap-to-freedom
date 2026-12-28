@@ -30,14 +30,31 @@ class MovingCharacterPainter extends CustomPainter {
     }
 
     sparks((kind) => kind == SparkKind.dust);
+    CharacterPainter(look: motion.look, pose: motion.pose).paint(canvas, size);
     canvas
       ..save()
-      ..translate(feet.dx, 0)
-      ..scale(motion.spin, 1)
-      ..translate(-feet.dx, 0);
-    CharacterPainter(look: motion.look, pose: motion.pose).paint(canvas, size);
+      ..translate(feet.dx, feet.dy)
+      ..scale(unit);
+    _cloud(canvas);
     canvas.restore();
     sparks((kind) => kind != SparkKind.dust);
+  }
+
+  /// All puffs as one cloud: first the outlines, then the white on top.
+  void _cloud(Canvas canvas) {
+    final puffs = motion.sparks.where((s) => s.kind == SparkKind.cloud);
+    for (final (grow, color) in const [
+      (3.4, _outline),
+      (0.0, Color(0xFFDCE4F0)),
+      (-5.0, Color(0xFFFFFFFF)),
+    ]) {
+      for (final s in puffs) {
+        // Quickly big, then slowly shrinking to nothing.
+        final size = min(s.age / 0.09, 1.0) * s.alpha;
+        final r = 34 * s.size * size + grow * size;
+        if (r > 0) canvas.drawCircle(s.position, r, Paint()..color = color);
+      }
+    }
   }
 
   void _spark(Canvas canvas, Spark spark) {
@@ -90,6 +107,8 @@ class MovingCharacterPainter extends CustomPainter {
           Paint()
             ..color = const Color(0xFFFFFFFF).withValues(alpha: 0.6 * alpha),
         );
+      case SparkKind.cloud:
+        break; // Drawn together, see _cloud.
       case SparkKind.sleep:
         final s = 5 + 4 * spark.age;
         final z = Path()

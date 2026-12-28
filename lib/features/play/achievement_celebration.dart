@@ -26,7 +26,11 @@ class _AchievementCelebrationState extends ConsumerState<AchievementCelebration>
     with SingleTickerProviderStateMixin {
   final List<AchievementSpec> _queue = [];
   AchievementSpec? _current;
-  Timer? _afterPromotion;
+  Timer? _promotionTimer;
+
+  /// Whether the promotion still has the screen: first its celebration, then
+  /// the window about what changed.
+  bool _afterPromotion = false;
   late final AnimationController _intro = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 600),
@@ -44,13 +48,33 @@ class _AchievementCelebrationState extends ConsumerState<AchievementCelebration>
       final spec = engine.achievementById(id);
       if (spec != null) _queue.add(spec);
     }
-    if (_current != null || (_afterPromotion?.isActive ?? false)) return;
+    if (_current != null || _afterPromotion) return;
     if (promoted && _queue.isNotEmpty) {
-      // The promotion's own celebration comes first, in full view.
-      _afterPromotion = Timer(WorkArea.lifestyleNoticeDelay, _showNext);
+      // The promotion's own celebration comes first, in full view, and then
+      // its window. Two windows at once would cover each other.
+      _afterPromotion = true;
+      _promotionTimer = Timer(
+        WorkArea.lifestyleNoticeDelay + const Duration(milliseconds: 100),
+        _promotionSeen,
+      );
     } else {
       _showNext();
     }
+  }
+
+  void _promotionSeen() {
+    if (!_afterPromotion || (_promotionTimer?.isActive ?? false)) return;
+    if (!(ModalRoute.isCurrentOf(context) ?? true)) return;
+    _afterPromotion = false;
+    _showNext();
+  }
+
+  /// Also called when a window on top of the game closes.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    ModalRoute.isCurrentOf(context);
+    _promotionSeen();
   }
 
   void _showNext() {
@@ -66,7 +90,7 @@ class _AchievementCelebrationState extends ConsumerState<AchievementCelebration>
 
   @override
   void dispose() {
-    _afterPromotion?.cancel();
+    _promotionTimer?.cancel();
     _intro.dispose();
     super.dispose();
   }

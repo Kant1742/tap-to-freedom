@@ -30,11 +30,8 @@ class CharacterPainter extends CustomPainter {
   /// Half of the outline's width, around every part.
   static const double _line = 1.7;
 
-  static const double _upperArm = 35;
-  static const double _foreArm = 34;
   static const double _thigh = 33.5;
   static const double _shin = 32.5;
-  static const Offset _shoulder = Offset(29, -56);
 
   static Paint _fill(Color c) => Paint()..color = c;
   static Paint _stroke(Color c, double width) => Paint()
@@ -60,7 +57,7 @@ class CharacterPainter extends CustomPainter {
     _shadow(canvas);
     canvas.translate(0, -pose.lift);
 
-    final hips = Offset(pose.sway, -76 + pose.crouch);
+    final hips = pose.hips;
     if (look.backpack) {
       _inBody(canvas, hips, () => _backpack(canvas));
     }
@@ -70,8 +67,8 @@ class CharacterPainter extends CustomPainter {
       _neck(canvas);
       _torso(canvas);
       _head(canvas);
-      _arm(canvas, -1, pose.leftHand);
-      _arm(canvas, 1, pose.rightHand);
+      _arm(canvas, -1);
+      _arm(canvas, 1);
     });
     canvas.restore();
   }
@@ -100,8 +97,8 @@ class CharacterPainter extends CustomPainter {
 
   // --- limbs ---------------------------------------------------------------
 
-  /// Where the elbow or knee is, between [from] and [to]. [side] says which
-  /// way it bends, from -1 to 1. A target out of reach gives a straight limb.
+  /// Where the knee is, between [from] and [to]. [side] says which way it
+  /// bends, from -1 to 1. A target out of reach gives a straight limb.
   static (Offset, Offset) _bend(
     Offset from,
     Offset to,
@@ -165,7 +162,14 @@ class CharacterPainter extends CustomPainter {
 
   void _leg(Canvas canvas, Offset hip, Offset foot, double side) {
     final ankle = foot + const Offset(0, -11);
-    final (knee, end) = _bend(hip, ankle, _thigh, _shin, -side);
+    final (knee, end) = _bend(
+      hip,
+      ankle,
+      _thigh,
+      _shin,
+      // Knees bend mostly towards the player, only a little outwards.
+      -side * 0.4,
+    );
     _shoe(canvas, end + const Offset(0, 11), side);
     _limb(canvas, hip, knee, end, (14.5, 11.5, 10), look.trousers);
     if (look.sneakers) {
@@ -212,13 +216,12 @@ class CharacterPainter extends CustomPainter {
     canvas.restore();
   }
 
-  void _arm(Canvas canvas, double side, Offset hand) {
-    final from = Offset(_shoulder.dx * side, _shoulder.dy);
-    // Elbows point outwards with the hands low, and down with them high.
-    final high = ((from.dy + 30 - hand.dy) / 24).clamp(0.0, 1.0);
-    final down = (side * (hand.dx - from.dx) / 12).clamp(-1.0, 1.0);
-    final bend = side * (high * down - (1 - high));
-    final (elbow, wrist) = _bend(from, hand, _upperArm, _foreArm, bend);
+  void _arm(Canvas canvas, int side) {
+    final from = Offset(
+      CharacterPose.shoulderAt.dx * side,
+      CharacterPose.shoulderAt.dy,
+    );
+    final (elbow, wrist) = pose.armAt(side);
     final sleeve = look.jacket ?? look.top;
     final along = (wrist - elbow) / max((wrist - elbow).distance, 1);
     final end = elbow + (wrist - elbow) * 0.86;
@@ -262,7 +265,7 @@ class CharacterPainter extends CustomPainter {
     }
     final holding = look.coffee && side > 0;
     if (holding) _coffee(canvas, wrist);
-    _hand(canvas, wrist + along * 5, along, side, gripping: holding);
+    _hand(canvas, wrist + along * 5, along, side * 1.0, gripping: holding);
   }
 
   /// A loose fist with a thumb; [along] is the way the forearm points.
@@ -305,7 +308,9 @@ class CharacterPainter extends CustomPainter {
   void _coffee(Canvas canvas, Offset hand) {
     canvas
       ..save()
-      ..translate(hand.dx, hand.dy - 6);
+      ..translate(hand.dx, hand.dy)
+      ..rotate(-pose.cupTilt)
+      ..translate(0, -6);
     final cup = Path()
       ..addPolygon(const [
         Offset(-9, -16),
@@ -627,8 +632,9 @@ class CharacterPainter extends CustomPainter {
       ..cubicTo(-29, 24, -33, 12, -33, -6)
       ..close();
 
-    // The far ear lies behind the face, the near one in front of it.
-    _ear(canvas, turn >= 0 ? 1 : -1, turn);
+    // Behind the face, so none jumps to the front when the head turns.
+    _ear(canvas, -1, turn);
+    _ear(canvas, 1, turn);
     canvas
       ..drawPath(face, _ink)
       ..save()
@@ -647,7 +653,6 @@ class CharacterPainter extends CustomPainter {
         shade,
       )
       ..restore();
-    _ear(canvas, turn >= 0 ? -1 : 1, turn);
     _features(canvas, turn);
     _hair(canvas, turn);
     if (look.glasses) _glasses(canvas, turn);
@@ -655,7 +660,7 @@ class CharacterPainter extends CustomPainter {
   }
 
   void _ear(Canvas canvas, double side, double turn) {
-    final at = Offset(33 * side - turn * 3, 5);
+    final at = Offset(36 * side - turn * 3, 5);
     canvas
       ..drawOval(Rect.fromCenter(center: at, width: 15, height: 19), _ink)
       ..drawOval(
@@ -665,7 +670,7 @@ class CharacterPainter extends CustomPainter {
       ..drawArc(
         Rect.fromCenter(center: at, width: 7, height: 10),
         side < 0 ? pi * 0.6 : -pi * 0.6,
-        pi * 1.1 * (side < 0 ? 1 : 1),
+        pi * 1.1,
         false,
         _stroke(_skinShade, 2),
       );
@@ -790,7 +795,7 @@ class CharacterPainter extends CustomPainter {
   void _mouth(Canvas canvas, double x) {
     final open = pose.mouthOpen.clamp(0.0, 1.0);
     final smile = pose.smile;
-    if (open < 0.08) {
+    if (open < 0.2) {
       // One corner a little higher: a confident smile.
       canvas.drawPath(
         Path()
@@ -837,7 +842,7 @@ class CharacterPainter extends CustomPainter {
       final rim = RRect.fromRectAndRadius(
         Rect.fromCenter(
           center: Offset(x, _eyeY + 0.6),
-          width: side * turn > 0 ? 21 : 23,
+          width: 23 - 2.5 * max(0, side * turn),
           height: 21,
         ),
         const Radius.circular(7),
@@ -846,18 +851,21 @@ class CharacterPainter extends CustomPainter {
         ..drawRRect(rim, lens)
         ..drawRRect(rim, frame);
     }
-    final near = turn >= 0 ? -1.0 : 1.0;
-    canvas
-      ..drawLine(
-        Offset(_eyeX(-1, turn) + 11, _eyeY - 1),
-        Offset(_eyeX(1, turn) - 11, _eyeY - 1),
-        frame,
-      )
-      ..drawLine(
-        Offset(_eyeX(near, turn) + near * 11.5, _eyeY - 2),
-        Offset(near * 32, _eyeY - 1),
-        frame,
-      );
+    canvas.drawLine(
+      Offset(_eyeX(-1, turn) + 11, _eyeY - 1),
+      Offset(_eyeX(1, turn) - 11, _eyeY - 1),
+      frame,
+    );
+    for (final side in [-1.0, 1.0]) {
+      final from = _eyeX(side, turn) + side * 10.5;
+      if (from.abs() < 32) {
+        canvas.drawLine(
+          Offset(from, _eyeY - 2),
+          Offset(side * 32, _eyeY - 1),
+          frame,
+        );
+      }
+    }
   }
 
   void _hair(Canvas canvas, double turn) {

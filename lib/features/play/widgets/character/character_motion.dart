@@ -10,7 +10,7 @@ import 'character_pose.dart';
 enum CharacterMood { fine, unhappy, tired, asleep }
 
 /// What flies off the character.
-enum SparkKind { bill, star, dust, sleep, sweat }
+enum SparkKind { bill, star, dust, cloud, sleep, sweat }
 
 /// One small thing in the air, in the drawing's units from the feet.
 class Spark {
@@ -92,10 +92,16 @@ class CharacterMotion extends ChangeNotifier {
   /// How long [cheer] lasts, in seconds.
   static const double cheerSeconds = 2;
 
-  /// The character has turned to its new clothes at this moment.
-  static const double _changeAt = 0.3;
-  static const double _spinSeconds = 0.6;
-  static const double _jumpSeconds = 0.46;
+  /// Bending the knees before the first jump of [cheer].
+  static const double _crouchSeconds = 0.24;
+
+  /// How long and how high the jumps of [cheer] are. The clothes change at
+  /// the top of the first one, inside a cloud.
+  static const List<(double, double)> _jumps = [
+    (0.52, 30),
+    (0.42, 20),
+    (0.36, 12),
+  ];
   static const int _maxBills = 14;
 
   /// Longer steps than this would make the springs unstable.
@@ -113,7 +119,14 @@ class CharacterMotion extends ChangeNotifier {
   double _eyes = 0.9;
   double _smile = 0.6;
   int _side = -1;
+
+  /// Seconds each hand still stays up for a throw.
   final Map<int, double> _throwing = {-1: 0, 1: 0};
+
+  /// Whether each hand still has to let go of its banknote.
+  final Map<int, bool> _holding = {-1: false, 1: false};
+  bool _hidden = false;
+  bool _changed = false;
 
   double _nextBlink = 1.5;
   double _blink = 1;
@@ -133,11 +146,14 @@ class CharacterMotion extends ChangeNotifier {
   final _gazeX = _Spring(0, speed: 24, damping: 1);
   final _gazeY = _Spring(0, speed: 24, damping: 1);
   final _drop = _Spring(0, speed: 8, damping: 0.9);
-  late final Map<int, (_Spring, _Spring)> _hands = {
+  final _cup = _Spring(0, speed: 12, damping: 0.9);
+
+  /// Shoulder and elbow angles of each arm.
+  late final Map<int, (_Spring, _Spring)> _arms = {
     for (final side in const [-1, 1])
       side: (
-        _Spring(_restingHand(side).dx, speed: 22, damping: 0.55),
-        _Spring(_restingHand(side).dy, speed: 22, damping: 0.55),
+        _Spring(_restingArm(side).shoulder, speed: 15, damping: 0.75),
+        _Spring(_restingArm(side).elbow, speed: 15, damping: 0.75),
       ),
   };
 
@@ -145,43 +161,53 @@ class CharacterMotion extends ChangeNotifier {
 
   bool get isCheering => _cheer != null;
 
-  /// How wide the character is drawn, for turning around on the spot.
-  double get spin {
-    final t = _cheer;
-    if (t == null || t >= _spinSeconds) return 1;
-    final turned = Curves.easeInOut.transform(t / _spinSeconds);
-    return max(cos(turned * 2 * pi).abs(), 0.06);
-  }
-
-  /// A tap of work: one hand throws a banknote in the air.
+  /// A tap of work: a hand goes up and throws a banknote in the air.
   void tap() {
     _rest = 0;
     _fidget = null;
     _heat = min(1, _heat + 0.13);
     if (isCheering) return;
-    _side = -_side;
-    _throwing[_side] = 0.1;
-    _crouch.velocity += 95 + 45 * _heat;
-    _lean.velocity += _side * (0.9 + 0.7 * _heat);
-    _tilt.velocity -= _side * 1.5;
-    if (_heat > 0.45 && _lift == 0) _liftSpeed = 60 + 55 * _heat;
-    if (sparks.where((s) => s.kind == SparkKind.bill).length < _maxBills) {
-      sparks.add(
-        Spark(
-          SparkKind.bill,
-          Offset(_side * 48.0, mood == CharacterMood.tired ? -140 : -176),
-          Offset(
-            _side * (25 + 70 * _random.nextDouble()),
-            -150 - 90 * _random.nextDouble(),
-          ),
-          gravity: 430,
-          life: 0.95,
-          spin: _side * (2 + 5 * _random.nextDouble()),
-          angle: _random.nextDouble() * pi,
-        ),
-      );
+    // A cup stays in its hand; the other one does the work.
+    _side = look.coffee ? -1 : -_side;
+    if (_holding[_side]!) _throwBill(_side);
+    _throwing[_side] = 0.18;
+    _holding[_side] = true;
+    // Already up from the tap before: swing back for the next throw.
+    final (shoulder, elbow) = _arms[_side]!;
+    if (shoulder.value > _releaseAngle) {
+      shoulder.velocity = -20;
+      elbow.velocity = 12;
     }
+    _crouch.velocity += 80 + 40 * _heat;
+    _lean.velocity += _side * (0.7 + 0.5 * _heat);
+    _tilt.velocity -= _side * 1.2;
+    if (_heat > 0.45 && _lift == 0) _liftSpeed = 60 + 55 * _heat;
     notifyListeners();
+  }
+
+  /// The upper arm's angle at which the hand lets go.
+  static const double _releaseAngle = 1.6;
+
+  /// Lets a banknote fly from where the hand on [side] is now.
+  void _throwBill(int side) {
+    _holding[side] = false;
+    if (sparks.where((s) => s.kind == SparkKind.bill).length >= _maxBills) {
+      return;
+    }
+    sparks.add(
+      Spark(
+        SparkKind.bill,
+        pose.handAt(side) + const Offset(0, -8),
+        Offset(
+          side * (25 + 95 * _random.nextDouble()),
+          -150 - 70 * _random.nextDouble(),
+        ),
+        gravity: 420,
+        life: 0.95,
+        spin: side * (2 + 4 * _random.nextDouble()),
+        angle: side * 0.4,
+      ),
+    );
   }
 
   /// Something was bought: a short proud moment.
@@ -197,8 +223,9 @@ class CharacterMotion extends ChangeNotifier {
       sparks.add(
         Spark(
           SparkKind.star,
-          const Offset(0, -150) + way * 55,
-          way * (70 + 50 * _random.nextDouble()),
+          // Around the head, never over the face.
+          const Offset(0, -186) + way * 72,
+          way * (45 + 35 * _random.nextDouble()),
           gravity: 90,
           life: 0.7,
           spin: 3,
@@ -209,12 +236,16 @@ class CharacterMotion extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// A promotion: turns around into [next]'s clothes and jumps for joy.
+  /// A promotion: jumps for joy into [next]'s clothes.
   void cheer(CharacterLook next) {
     // A second promotion in a row starts over from the new clothes.
     look = _nextLook ?? look;
     _nextLook = next;
     _cheer = 0;
+    _hidden = false;
+    _changed = false;
+    _throwing.updateAll((_, _) => 0);
+    _holding.updateAll((_, _) => false);
     _rest = 0;
     _fidget = null;
     _lift = 0;
@@ -252,7 +283,7 @@ class CharacterMotion extends ChangeNotifier {
         _lean,
         _tilt,
         _drop,
-        for (final (x, y) in _hands.values) ...[x, y],
+        for (final (shoulder, elbow) in _arms.values) ...[shoulder, elbow],
       ].every((s) => s.atRest);
 
   /// Whether only breathing and looking around is going on.
@@ -271,9 +302,12 @@ class CharacterMotion extends ChangeNotifier {
     notifyListeners();
   }
 
-  Offset _restingHand(int side) {
+  ArmPose _restingArm(int side) {
+    if (mood == CharacterMood.asleep || mood == CharacterMood.tired) {
+      if (!(look.coffee && side > 0)) return const ArmPose(0.2, -0.24);
+    }
     final idle = CharacterPose.idleFor(look);
-    return side < 0 ? idle.leftHand : idle.rightHand;
+    return side < 0 ? idle.leftArm : idle.rightArm;
   }
 
   void _advance(double dt) {
@@ -294,12 +328,29 @@ class CharacterMotion extends ChangeNotifier {
     final (eyes, smile) = _face;
     _eyes += (eyes - _eyes) * min(1, dt * 9);
     _smile += (smile - _smile) * min(1, dt * 9);
-    for (final s in [_crouch, _lean, _tilt, _turn, _gazeX, _gazeY, _drop]) {
+    for (final s in [
+      _crouch,
+      _lean,
+      _tilt,
+      _turn,
+      _gazeX,
+      _gazeY,
+      _drop,
+      _cup,
+    ]) {
       s.advance(dt);
     }
-    for (final (x, y) in _hands.values) {
-      x.advance(dt);
-      y.advance(dt);
+    for (final MapEntry(key: side, value: (shoulder, elbow)) in _arms.entries) {
+      shoulder.advance(dt);
+      elbow
+        ..advance(dt)
+        // No arm unfolds faster, for example from the tie into a throw.
+        ..velocity = elbow.velocity.clamp(-26.0, 26.0);
+      if (_holding[side]! &&
+          (shoulder.value > _releaseAngle && shoulder.velocity > 0 ||
+              _throwing[side]! <= 0)) {
+        _throwBill(side);
+      }
     }
   }
 
@@ -307,40 +358,82 @@ class CharacterMotion extends ChangeNotifier {
     final before = _cheer;
     if (before == null) return;
     final now = before + dt;
-    if (before < _changeAt && now >= _changeAt) {
-      look = _nextLook ?? look;
-      _nextLook = null;
-    }
     if (now >= cheerSeconds) {
+      _changeClothes();
       _cheer = null;
       _lift = 0;
       return;
     }
     _cheer = now;
-    // Three jumps after the turn, each a little lower.
-    final jumping = now - _spinSeconds;
-    if (jumping < 0) {
-      _crouch.target = now > _spinSeconds - 0.16 ? 15 : 0;
-      return;
-    }
-    _crouch.target = 0;
-    final jump = jumping ~/ _jumpSeconds;
-    final part = (jumping % _jumpSeconds) / _jumpSeconds;
-    final wasUp = _lift > 0;
-    _lift = jump < 3 ? (44 - 10 * jump) * 4 * part * (1 - part) : 0;
-    final landed = (jumping - dt) ~/ _jumpSeconds != jump && wasUp;
-    if (landed) {
-      _crouch.velocity += 260;
-      for (final side in const [-1, 1]) {
-        sparks.add(
-          Spark(
-            SparkKind.dust,
-            Offset(side * 30.0, -3),
-            Offset(side * 60.0, -14),
-            life: 0.4,
-          ),
-        );
+    _crouch.target = now < _crouchSeconds ? 16 : 0;
+    var start = _crouchSeconds;
+    for (final (seconds, height) in _jumps) {
+      final end = start + seconds;
+      if (now >= start && now < end) {
+        final part = (now - start) / seconds;
+        _lift = height * 4 * part * (1 - part);
+        if (part > 0.25) _hide();
+        if (part > 0.45) _changeClothes();
+        return;
       }
+      if (before < end && now >= end) _land();
+      start = end;
+    }
+    _lift = 0;
+  }
+
+  void _changeClothes() {
+    if (_changed) return;
+    _changed = true;
+    look = _nextLook ?? look;
+    _nextLook = null;
+  }
+
+  /// Hides the character in a cloud, just before the clothes change.
+  void _hide() {
+    if (_hidden) return;
+    _hidden = true;
+    // Puffs from the hair to the shoes and over both arms, so nobody sees how
+    // it is done.
+    final now = pose;
+    final hips = now.hips - Offset(0, _lift);
+    for (final place in [
+      for (var row = 0; row < 6; row++)
+        for (final x in const [-1, 0, 1])
+          Offset(
+            x * (row < 4 ? 46.0 : 34.0) + (row.isEven ? 4 : -4),
+            -14.0 - 41 * row - _lift,
+          ),
+      for (final side in const [-1, 1]) ...[
+        now.handAt(side),
+        hips + now.armAt(side).$1,
+      ],
+    ]) {
+      final way = place - Offset(0, -118 - _lift);
+      sparks.add(
+        Spark(
+          SparkKind.cloud,
+          place,
+          way * 0.35,
+          life: 0.44 + 0.06 * _random.nextDouble(),
+          size: 0.8 + 0.35 * _random.nextDouble(),
+        ),
+      );
+    }
+  }
+
+  void _land() {
+    _lift = 0;
+    _crouch.velocity += 200;
+    for (final side in const [-1, 1]) {
+      sparks.add(
+        Spark(
+          SparkKind.dust,
+          Offset(side * 30.0, -3),
+          Offset(side * 60.0, -14),
+          life: 0.35,
+        ),
+      );
     }
   }
 
@@ -394,8 +487,8 @@ class CharacterMotion extends ChangeNotifier {
         sparks.add(
           Spark(
             SparkKind.sleep,
-            const Offset(34, -205),
-            const Offset(13, -24),
+            const Offset(60, -212),
+            const Offset(11, -20),
             life: 2.6,
             angle: -0.15,
           ),
@@ -405,7 +498,7 @@ class CharacterMotion extends ChangeNotifier {
         sparks.add(
           Spark(
             SparkKind.sweat,
-            const Offset(-41, -196),
+            const Offset(-37, -190),
             const Offset(-10, 6),
             gravity: 70,
             life: 0.8,
@@ -447,50 +540,64 @@ class CharacterMotion extends ChangeNotifier {
     _drop.target = asleep ? 7 : (tired ? 6 : 0);
     if (!isCheering) _crouch.target = asleep ? 3 : (tired ? 2.5 : 0);
 
+    _cup.target = 0;
     for (final side in const [-1, 1]) {
-      final (x, y) = _hands[side]!;
-      var at = _restingHand(side);
-      var speed = 19.0;
-      var damping = 0.58;
+      final (shoulder, elbow) = _arms[side]!;
+      var arm = _restingArm(side);
+      var speed = 15.0;
+      var damping = 0.75;
       final throwing = _throwing[side]!;
-      if (isCheering && _cheer! < _spinSeconds) {
-        // Arms close to the body for the turn.
-        at = Offset(side * 30.0, -34);
-        speed = 24;
-      } else if (isCheering || _proud > 0 && side > 0) {
-        at = side < 0
-            ? CharacterPose.cheer.leftHand
-            : CharacterPose.cheer.rightHand;
-        at += Offset(0, 5 * sin(_time * 22 + side));
-        speed = 30;
+      final cheering = _cheer;
+      if (cheering != null && cheering < _crouchSeconds) {
+        // Swinging back before the jump.
+        if (!(look.coffee && side > 0)) arm = const ArmPose(0.45, -0.3);
+        speed = 20;
+        damping = 0.95;
+      } else if (cheering != null ||
+          _proud > 0 && side == (look.coffee ? -1 : 1)) {
+        final wave = 0.1 * sin(_time * 20 + side);
+        arm = ArmPose(
+          CharacterPose.cheeringArm.shoulder + wave,
+          CharacterPose.cheeringArm.elbow,
+        );
+        speed = 22;
       } else if (throwing > 0) {
-        at = Offset(side * 54.0, tired ? -74 : -104 - 12 * _heat);
-        speed = 46;
-        damping = 0.75;
+        arm = tired ? const ArmPose(1.7, 0.95) : ArmPose(2 + 0.15 * _heat, 0.9);
+        speed = 26;
+        damping = 0.8;
         _throwing[side] = throwing - dt;
       } else {
-        final habit = _habitHand(side);
+        final habit = _habitArm(side);
         if (habit != null) {
-          at = habit;
-          speed = 13;
-          damping = 0.85;
-        } else if (_heat > 0.3) {
-          // Ready for the next throw.
-          at = Offset(side * 50.0, -30);
+          arm = habit;
+          speed = 11;
+          damping = 0.9;
+        } else if (_heat > 0.25 && !tired && !(look.coffee && side > 0)) {
+          // Fists up, ready for the next throw.
+          arm = const ArmPose(0.95, 1.6);
+          speed = 22;
         }
       }
-      x
-        ..target = at.dx
+      shoulder
+        ..target = arm.shoulder
         ..speed = speed
         ..damping = damping;
-      y
-        ..target = at.dy
+      elbow
+        ..target = arm.elbow
         ..speed = speed
         ..damping = damping;
     }
     switch (_fidget) {
       case _Fidget.sip:
-        if (_fidgetTime < _fidgetSeconds - 0.4) _tilt.target = -0.09;
+        if (_fidgetTime < _fidgetSeconds - 0.4) {
+          _turn.target = 0.35;
+          _gazeX.target = 0;
+          _gazeY.target = 0;
+          if (_fidgetTime > 0.45) {
+            _cup.target = 0.42;
+            _tilt.target = -0.07;
+          }
+        }
       case _Fidget.watch:
         _turn.target = -0.3;
         _gazeX.target = -0.3;
@@ -507,14 +614,17 @@ class CharacterMotion extends ChangeNotifier {
     }
   }
 
-  /// Where a habit wants the hand, or null when it is over or not needed.
-  Offset? _habitHand(int side) {
+  /// How a habit holds the arm, or null when it is over or not needed.
+  ArmPose? _habitArm(int side) {
     if (_fidgetTime > _fidgetSeconds - 0.4) return null;
     return switch (_fidget) {
-      _Fidget.sip when side > 0 => const Offset(24, -60),
-      _Fidget.watch when side < 0 => const Offset(-10, -38),
-      _Fidget.tie when side > 0 => Offset(9, -50 + 2.5 * sin(_time * 14)),
-      _Fidget.scratch when side > 0 => Offset(46, -112 + 3.5 * sin(_time * 24)),
+      _Fidget.sip when side > 0 => const ArmPose(-0.5, 3.72),
+      _Fidget.watch when side < 0 => const ArmPose(0.55, -2.4),
+      _Fidget.tie when side > 0 => ArmPose(0.3, -2.7 + 0.07 * sin(_time * 14)),
+      _Fidget.scratch when side > 0 => ArmPose(
+        2.2,
+        1.25 + 0.1 * sin(_time * 24),
+      ),
       _ => null,
     };
   }
@@ -527,6 +637,23 @@ class CharacterMotion extends ChangeNotifier {
     CharacterMood.asleep => (0, 0.1),
   };
 
+  /// The arm on [side] as it is drawn. Halfway up or down the elbow bends
+  /// more, so the hand passes close to the body instead of the straight arm
+  /// swinging out like a signpost.
+  ArmPose _armNow(int side, double breath) {
+    final (shoulder, elbow) = _arms[side]!;
+    final up = shoulder.value;
+    final bent = elbow.value;
+    final halfway = up <= 0.32 || up >= 2.0
+        ? 0.0
+        : sin((up - 0.32) / 1.68 * pi);
+    // Not for arms that are bent on purpose, like the one with the cup.
+    final loose =
+        ((bent + 1.2) / 0.9).clamp(0.0, 1.0) *
+        ((2.2 - bent) / 0.8).clamp(0.0, 1.0);
+    return ArmPose(up + breath * 0.015, bent + 1.25 * halfway * loose);
+  }
+
   /// How the character stands at this moment.
   CharacterPose get pose {
     final asleep = mood == CharacterMood.asleep;
@@ -536,9 +663,6 @@ class CharacterMotion extends ChangeNotifier {
     final lids = _blink < 0.15 ? (_blink / 0.075 - 1).abs() : 1.0;
     final joy = asleep ? 0.0 : _joy;
     final celebrating = isCheering || _proud > 0;
-    final (lx, ly) = _hands[-1]!;
-    final (rx, ry) = _hands[1]!;
-    final breathing = Offset(0, breath * (low ? 1.8 : 1.1));
     return CharacterPose(
       lift: _lift,
       crouch: max(-3, _crouch.value + breath * (low ? 1.2 : 0.7)),
@@ -547,8 +671,9 @@ class CharacterMotion extends ChangeNotifier {
       headTilt: _tilt.value + sin(_time * 1.15) * (idleMotion ? 0.018 : 0),
       headTurn: _turn.value.clamp(-1, 1),
       headDrop: _drop.value + breath * (low ? 1.6 : 0.9),
-      leftHand: Offset(lx.value, ly.value) + breathing,
-      rightHand: Offset(rx.value, ry.value) + breathing,
+      leftArm: _armNow(-1, breath),
+      rightArm: _armNow(1, breath),
+      cupTilt: _cup.value,
       leftFoot: Offset(-19, _lift > 8 ? min(6, (_lift - 8) * 0.3) : 0),
       rightFoot: Offset(19, _lift > 8 ? min(3, (_lift - 8) * 0.15) : 0),
       eyesOpen: (_eyes + 0.1 * joy) * lids,
