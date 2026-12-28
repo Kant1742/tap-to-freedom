@@ -4,9 +4,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../application/game_controller.dart';
 import '../../domain/money.dart';
 import 'lifestyle_creep.dart';
+import 'panel/game_panel.dart';
 
-/// Pops up news: dividends paid, a holiday taken, a project or deal done, and living costs rising
-/// when net worth passes a milestone. Invisible itself.
+/// Pops up news: dividends paid, a holiday taken, a project or deal done,
+/// the Skills and Passive tabs opening, and living costs rising when net
+/// worth passes a milestone. Invisible itself.
 class MoneyNotices extends ConsumerStatefulWidget {
   const MoneyNotices({super.key});
 
@@ -105,6 +107,31 @@ class _MoneyNoticesState extends ConsumerState<MoneyNotices> {
         engine.config.wealthMilestones[after - 1].$1,
         ((percent - 1) * 100).round(),
       );
+    });
+    ref.listen(gameControllerProvider.select(engine.moneyTabsOpen), (
+      before,
+      after,
+    ) {
+      if (before != false || !after) return;
+      // A new life that starts with the tabs open is no news.
+      if (ref.read(gameControllerProvider.notifier).waitingToStart) return;
+      ScaffoldMessenger.maybeOf(context)
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            key: Key('money-tabs-notice'),
+            behavior: SnackBarBehavior.floating,
+            // Above the tab bar, so the tabs it talks about can be tapped.
+            margin: EdgeInsets.fromLTRB(
+              16,
+              0,
+              16,
+              GamePanel.tabBarHeight + 8,
+            ),
+            duration: Duration(seconds: 4),
+            content: Text('New: the Skills and Passive tabs are open!'),
+          ),
+        );
     });
     return const SizedBox.shrink();
   }

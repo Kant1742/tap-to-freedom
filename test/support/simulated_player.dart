@@ -99,6 +99,7 @@ final class SimulatedPlayer {
       freeAt ??= minute;
     }
     _note(engine.career(state).role.name);
+    if (engine.moneyTabsOpen(state)) _note('money tabs');
     state.life.choices.values.forEach(_note);
     state.holdings.keys.forEach(_note);
   }
@@ -168,6 +169,7 @@ final class SimulatedPlayer {
         );
       }
       for (final id in const ['focus', 'frugality', 'negotiation', 'stocks']) {
+        if (!engine.moneyTabsOpen(state)) break;
         if (state.skillLevel(id) >= engine.skillById(id).maxLevel) continue;
         offer(
           engine.nextSkillCost(state, id),
@@ -248,7 +250,7 @@ final class SimulatedPlayer {
   /// they open.
   void _invest() {
     final amount = Money.cents(state.balance.cents ~/ 5);
-    if (amount <= Money.zero) return;
+    if (amount <= Money.zero || !engine.moneyTabsOpen(state)) return;
     if (engine.canInvest(state, 'dividend_stocks', amount)) {
       state = engine.invest(state, 'dividend_stocks', amount);
     } else {

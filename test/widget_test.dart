@@ -804,6 +804,46 @@ void main() {
     );
   });
 
+  testWidgets('Skills and Passive stay locked until Junior-09', (tester) async {
+    await startApp(
+      tester,
+      engine: const GameEngine(GameConfig(events: [], places: [])),
+      saved: const GameState(
+        balance: Money.dollars(5000),
+        deposit: Money.zero,
+        elapsedMinutes: 0,
+        // All of Trainee, and 7 of the 8 Junior upgrades needed.
+        upgradeLevels: {
+          'microjob': 10,
+          'course': 10,
+          'certificate': 6,
+          'networking': 5,
+          'mentor': 2,
+        },
+      ),
+    );
+    expect(_text(tester, 'career-title'), 'Junior-08');
+    for (final tab in ['tab-skills', 'tab-passive']) {
+      await tester.tap(find.byKey(Key(tab)));
+      await tester.pump();
+      expect(find.text('Opens at Junior-09'), findsOneWidget);
+      expect(find.text('1 more career upgrade'), findsOneWidget);
+    }
+    expect(find.byKey(const Key('investment-bank')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('tab-career')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('buy-mentor')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byKey(const Key('money-tabs-notice')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('tab-skills')));
+    await tester.pump();
+    expect(find.byKey(const Key('tab-locked')), findsNothing);
+    expect(find.byKey(const Key('skill-stocks')), findsOneWidget);
+  });
+
   testWidgets('a life event waits until it is opened and answered', (
     tester,
   ) async {

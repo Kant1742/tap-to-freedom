@@ -246,6 +246,25 @@ final class GameEngine {
   double lifestyleFactor(GameState state) =>
       pow(1 + config.lifestyleCreepPercent / 100, roleIndex(state)).toDouble();
 
+  /// Career upgrades still needed to open the Skills and Passive tabs.
+  int upgradesToMoneyTabs(GameState state) {
+    var needed = config.moneyTabsLevel - 1;
+    for (var i = 0; i < config.moneyTabsRole; i++) {
+      needed += careerLadder[i].levels ?? 0;
+    }
+    return max(0, needed - careerProgress(state));
+  }
+
+  /// Whether the Skills and Passive tabs are open: from a career level on,
+  /// and always for a player who already has something in them (an older
+  /// save, or a scenario that starts with investments) or who can retire.
+  bool moneyTabsOpen(GameState state) =>
+      upgradesToMoneyTabs(state) == 0 ||
+      state.skills.isNotEmpty ||
+      state.holdings.isNotEmpty ||
+      state.deposit > Money.zero ||
+      canRetire(state);
+
   /// Whether the player's role is high enough to buy [upgrade].
   bool isUnlocked(GameState state, UpgradeSpec upgrade) =>
       roleIndex(state) >= upgrade.unlockRoleIndex;
@@ -1155,6 +1174,9 @@ final class GameEngine {
 
   /// Moves [amount] of cash into the bank deposit.
   GameState depositToBank(GameState state, Money amount) {
+    if (!moneyTabsOpen(state)) {
+      throw const GameRuleException('The bank is still locked.');
+    }
     if (amount <= Money.zero) {
       throw const GameRuleException('Deposit amount must be positive.');
     }
@@ -1222,11 +1244,15 @@ final class GameEngine {
 
   bool canLearnSkill(GameState state, String id) {
     final skill = skillById(id);
-    return state.skillLevel(id) < skill.maxLevel &&
+    return moneyTabsOpen(state) &&
+        state.skillLevel(id) < skill.maxLevel &&
         state.balance >= nextSkillCost(state, id);
   }
 
   GameState learnSkill(GameState state, String id) {
+    if (!moneyTabsOpen(state)) {
+      throw const GameRuleException('Skills are still locked.');
+    }
     final skill = skillById(id);
     if (state.skillLevel(id) >= skill.maxLevel) {
       throw const GameRuleException('Skill already at the top level.');

@@ -13,10 +13,10 @@ import '../support/simulated_player.dart';
 void main() {
   test('a normal player is promoted quickly at first, then less often', () {
     final p = SimulatedPlayer()..playUntil(2.5);
-    expect(p.firstTime('Junior'), inInclusiveRange(4, 12));
-    expect(p.firstTime('Middle'), inInclusiveRange(17, 30));
-    expect(p.firstTime('Senior'), inInclusiveRange(50, 80));
-    expect(p.firstTime('Partner'), inInclusiveRange(110, 150));
+    expect(p.firstTime('Junior'), inInclusiveRange(3, 10));
+    expect(p.firstTime('Middle'), inInclusiveRange(13, 25));
+    expect(p.firstTime('Senior'), inInclusiveRange(45, 75));
+    expect(p.firstTime('Partner'), inInclusiveRange(95, 135));
     expect(p.debtAt, isNull);
   });
 
@@ -27,6 +27,19 @@ void main() {
       for (final f in p.firsts) {
         expect(f.minute - last, lessThan(5), reason: '${place.id} ${f.what}');
         last = f.minute;
+      }
+    }
+  });
+
+  test('Skills and Passive open after about nine minutes', () {
+    for (final place in defaultPlaces) {
+      for (final seed in [1, 2, 3, 4]) {
+        final p = SimulatedPlayer(place: place.id, seed: seed)..playUntil(0.3);
+        expect(
+          p.firstTime('money tabs'),
+          inInclusiveRange(7.5, 10.5),
+          reason: '${place.id}, seed $seed',
+        );
       }
     }
   });

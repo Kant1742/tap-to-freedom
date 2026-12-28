@@ -470,7 +470,9 @@ class GameController extends Notifier<GameState> {
   /// Deposits up to [amount], limited to the cash on hand.
   void deposit(Money amount) {
     final capped = amount > state.balance ? state.balance : amount;
-    if (capped > Money.zero) _apply(_engine.depositToBank(state, capped));
+    if (capped > Money.zero && _engine.moneyTabsOpen(state)) {
+      _apply(_engine.depositToBank(state, capped));
+    }
   }
 
   /// The share of cash the Deposit button puts in the bank, at least a cent.
