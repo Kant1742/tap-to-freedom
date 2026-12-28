@@ -100,6 +100,26 @@ void main() {
     }
   });
 
+  test('drinks its coffee with the cup at the mouth and closed eyes', () {
+    final m = CharacterMotion(
+      look: CharacterLook.of('Middle'),
+      random: Random(1),
+    );
+    var sips = 0;
+    for (var i = 0; i < 60 * 60; i++) {
+      m.advance(1 / 60);
+      final pose = m.pose;
+      if (pose.sip < 0.95) continue;
+      sips++;
+      expect(pose.cupTilt, greaterThan(0.8));
+      expect(pose.eyesOpen, lessThan(0.1));
+      // The hand is next to the mouth, which is about 163 above the floor.
+      expect(pose.handAt(1).dx, inInclusiveRange(12, 40));
+      expect(pose.handAt(1).dy, closeTo(-152, 14));
+    }
+    expect(sips, greaterThan(30));
+  });
+
   test('arms and head never jump, whatever happens in whatever order', () {
     final random = Random(7);
     final roles = ['Trainee', 'Junior', 'Middle', 'Senior', 'Executive'];

@@ -279,7 +279,7 @@ class CharacterPainter extends CustomPainter {
     canvas
       ..save()
       ..translate(at.dx, at.dy)
-      ..rotate(gripping ? 0 : atan2(along.dy, along.dx) - pi / 2)
+      ..rotate(gripping ? -pose.cupTilt : atan2(along.dy, along.dx) - pi / 2)
       ..scale(-side, 1);
     final palm = RRect.fromLTRBAndCorners(
       -8.6,
@@ -795,6 +795,18 @@ class CharacterPainter extends CustomPainter {
   void _mouth(Canvas canvas, double x) {
     final open = pose.mouthOpen.clamp(0.0, 1.0);
     final smile = pose.smile;
+    if (pose.sip > 0.5) {
+      // Lips pushed out to the cup.
+      final lips = Rect.fromCenter(
+        center: Offset(x + 5, 25),
+        width: 9,
+        height: 8,
+      );
+      canvas
+        ..drawOval(lips, _stroke(const Color(0xFF8C3B34), 2.8))
+        ..drawOval(lips, _fill(const Color(0xFF7A1F2B)));
+      return;
+    }
     if (open < 0.2) {
       // One corner a little higher: a confident smile.
       canvas.drawPath(

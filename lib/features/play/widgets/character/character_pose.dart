@@ -47,6 +47,7 @@ class CharacterPose {
     this.leftArm = restingArm,
     this.rightArm = restingArm,
     this.cupTilt = 0,
+    this.sip = 0,
     this.leftFoot = const Offset(-19, 0),
     this.rightFoot = const Offset(19, 0),
     this.eyesOpen = 0.9,
@@ -83,6 +84,9 @@ class CharacterPose {
 
   /// How far a cup in the hand is tipped towards the mouth, in radians.
   final double cupTilt;
+
+  /// 1 while the lips are at the cup.
+  final double sip;
   final Offset leftFoot;
   final Offset rightFoot;
 
@@ -141,6 +145,10 @@ class CharacterPose {
   /// Standing at ease with whatever [look] has in hand.
   static CharacterPose idleFor(CharacterLook look) =>
       look.coffee ? _withCoffee : idle;
+
+  /// The elbow out to the side and the cup tipped at the lips.
+  static const ArmPose sippingArm = ArmPose(1.86, 2.56);
+
   static const CharacterPose _withCoffee = CharacterPose(rightArm: holdingArm);
 
   /// Both fists up, laughing.
@@ -170,6 +178,7 @@ class CharacterPose {
       other.leftArm == leftArm &&
       other.rightArm == rightArm &&
       other.cupTilt == cupTilt &&
+      other.sip == sip &&
       other.leftFoot == leftFoot &&
       other.rightFoot == rightFoot &&
       other.eyesOpen == eyesOpen &&
@@ -190,7 +199,7 @@ class CharacterPose {
     headDrop,
     leftArm,
     rightArm,
-    cupTilt,
+    Object.hash(cupTilt, sip),
     leftFoot,
     rightFoot,
     eyesOpen,

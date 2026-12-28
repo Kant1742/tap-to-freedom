@@ -147,6 +147,7 @@ class CharacterMotion extends ChangeNotifier {
   final _gazeY = _Spring(0, speed: 24, damping: 1);
   final _drop = _Spring(0, speed: 8, damping: 0.9);
   final _cup = _Spring(0, speed: 12, damping: 0.9);
+  final _sip = _Spring(0, speed: 16, damping: 1);
 
   /// Shoulder and elbow angles of each arm.
   late final Map<int, (_Spring, _Spring)> _arms = {
@@ -337,6 +338,7 @@ class CharacterMotion extends ChangeNotifier {
       _gazeY,
       _drop,
       _cup,
+      _sip,
     ]) {
       s.advance(dt);
     }
@@ -529,7 +531,10 @@ class CharacterMotion extends ChangeNotifier {
     }
   }
 
-  static const double _fidgetSeconds = 1.9;
+  static const double _fidgetSeconds = 2.4;
+
+  /// How long the cup is up in a sip.
+  static const double _sipSeconds = 1.7;
 
   /// Sets where everything should be right now.
   void _aim(double dt) {
@@ -541,6 +546,7 @@ class CharacterMotion extends ChangeNotifier {
     if (!isCheering) _crouch.target = asleep ? 3 : (tired ? 2.5 : 0);
 
     _cup.target = 0;
+    _sip.target = 0;
     for (final side in const [-1, 1]) {
       final (shoulder, elbow) = _arms[side]!;
       var arm = _restingArm(side);
@@ -589,14 +595,22 @@ class CharacterMotion extends ChangeNotifier {
     }
     switch (_fidget) {
       case _Fidget.sip:
-        if (_fidgetTime < _fidgetSeconds - 0.4) {
-          _turn.target = 0.35;
-          _gazeX.target = 0;
-          _gazeY.target = 0;
-          if (_fidgetTime > 0.45) {
-            _cup.target = 0.42;
-            _tilt.target = -0.07;
+        _turn.target = 0.35;
+        _gazeX.target = 0;
+        _gazeY.target = 0;
+        if (_fidgetTime < _sipSeconds) {
+          _cup.target = 1.1;
+          if (_fidgetTime > 0.35) {
+            _sip.target = 1;
+            // The head goes back a little further with each of two gulps.
+            final gulp = sin((_fidgetTime - 0.35) * 9);
+            _cup.target = 1.15 + 0.07 * gulp;
+            _tilt.target = -0.05 - 0.03 * gulp;
+            _drop.target = -1.5 - 1.5 * gulp;
           }
+        } else {
+          // Good coffee.
+          _joy = max(_joy, 0.3);
         }
       case _Fidget.watch:
         _turn.target = -0.3;
@@ -618,7 +632,8 @@ class CharacterMotion extends ChangeNotifier {
   ArmPose? _habitArm(int side) {
     if (_fidgetTime > _fidgetSeconds - 0.4) return null;
     return switch (_fidget) {
-      _Fidget.sip when side > 0 => const ArmPose(-0.5, 3.72),
+      _Fidget.sip when side > 0 =>
+        _fidgetTime < _sipSeconds ? CharacterPose.sippingArm : null,
       _Fidget.watch when side < 0 => const ArmPose(0.55, -2.4),
       _Fidget.tie when side > 0 => ArmPose(0.3, -2.7 + 0.07 * sin(_time * 14)),
       _Fidget.scratch when side > 0 => ArmPose(
@@ -674,9 +689,10 @@ class CharacterMotion extends ChangeNotifier {
       leftArm: _armNow(-1, breath),
       rightArm: _armNow(1, breath),
       cupTilt: _cup.value,
+      sip: _sip.value,
       leftFoot: Offset(-19, _lift > 8 ? min(6, (_lift - 8) * 0.3) : 0),
       rightFoot: Offset(19, _lift > 8 ? min(3, (_lift - 8) * 0.15) : 0),
-      eyesOpen: (_eyes + 0.1 * joy) * lids,
+      eyesOpen: (_eyes + 0.1 * joy) * lids * (1 - _sip.value).clamp(0.0, 1.0),
       joy: celebrating ? joy : 0,
       smile: _smile + (1 - _smile) * joy,
       mouthOpen: low ? 0.35 * joy : joy,
