@@ -122,12 +122,7 @@ class _MoneyNoticesState extends ConsumerState<MoneyNotices> {
             key: Key('money-tabs-notice'),
             behavior: SnackBarBehavior.floating,
             // Above the tab bar, so the tabs it talks about can be tapped.
-            margin: EdgeInsets.fromLTRB(
-              16,
-              0,
-              16,
-              GamePanel.tabBarHeight + 8,
-            ),
+            margin: EdgeInsets.fromLTRB(16, 0, 16, GamePanel.tabBarHeight + 8),
             duration: Duration(seconds: 4),
             content: Text('New: the Skills and Passive tabs are open!'),
           ),
