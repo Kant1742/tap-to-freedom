@@ -45,7 +45,7 @@ class SettingsScreen extends ConsumerWidget {
             key: const Key('setting-sound'),
             secondary: const Icon(Icons.volume_up_rounded),
             title: const Text('Sound'),
-            subtitle: const Text('Taps, fanfares and other effects'),
+            subtitle: const Text('Coins, fanfares and other effects'),
             value: settings.sound,
             onChanged: controller.setSound,
           ),
@@ -118,7 +118,6 @@ class SettingsScreen extends ConsumerWidget {
             title: Text('Credits'),
             subtitle: Text(
               'Game, art and sounds made for Tap to Freedom. '
-              'Tap sounds cut from recordings by Kenney (kenney.nl, CC0). '
               'Font: Nunito by Vernon Adams and others (SIL Open Font '
               'License). Market history: Robert Shiller\'s U.S. stock, '
               'bond and price data.',
