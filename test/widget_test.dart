@@ -2,6 +2,8 @@ import 'package:tap_to_freedom/domain/game_engine.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tap_to_freedom/features/play/widgets/confetti.dart';
+import 'package:tap_to_freedom/domain/scenario.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:tap_to_freedom/app/app.dart';
@@ -584,6 +586,28 @@ void main() {
     expect(find.byKey(const Key('scenario-picker')), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
     expect(_elapsedMinutes(tester), 0);
+  });
+
+  testWidgets('hard times start quietly, with a button that fits', (
+    tester,
+  ) async {
+    const engine = GameEngine(roundNumbers);
+    await startApp(
+      tester,
+      welcome: true,
+      saved: engine.newGame(scenario: null),
+    );
+    for (final spec in defaultScenarios.where((s) => s.isHard)) {
+      ProviderScope.containerOf(
+        tester.element(find.byKey(const Key('scenario-picker'))),
+      ).read(gameControllerProvider.notifier).chooseScenario(spec.id);
+      await tester.pumpAndSettle();
+      expect(find.byType(ConfettiBurst), findsNothing);
+      expect(find.text("Let's go!"), findsNothing);
+      expect(find.text(spec.startLabel), findsOneWidget);
+      await tester.tap(find.byKey(const Key('other-scenario')));
+      await tester.pumpAndSettle();
+    }
   });
 
   testWidgets('war shows what it blocks, and the letter stops work', (

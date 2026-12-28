@@ -156,43 +156,6 @@ class _ScenarioCard extends ConsumerWidget {
   }
 }
 
-/// What is different in hard times, one line each.
-class ConditionNotes extends StatelessWidget {
-  const ConditionNotes(this.notes, {super.key});
-
-  final List<String> notes;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      for (final note in notes)
-        Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Padding(
-                padding: EdgeInsets.only(top: 1),
-                child: Icon(
-                  Icons.warning_amber_rounded,
-                  size: 18,
-                  color: Color(0xFFEA580C),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  note,
-                  style: const TextStyle(fontSize: 15, height: 1.25),
-                ),
-              ),
-            ],
-          ),
-        ),
-    ],
-  );
-}
-
 /// A scenario's goal and the stars it brings.
 class GoalLine extends StatelessWidget {
   const GoalLine({required this.scenario, this.large = false, super.key});

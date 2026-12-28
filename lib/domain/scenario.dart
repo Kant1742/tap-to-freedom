@@ -44,6 +44,7 @@ final class ScenarioSpec {
     this.conditions,
     this.parentsHelp = true,
     this.firstEventDay,
+    this.startLabel = "Let's go!",
     this.goalKind = GoalKind.none,
     this.goal = 'No goal: live your own way',
     this.goalAmount = 0,
@@ -89,6 +90,9 @@ final class ScenarioSpec {
 
   /// The day the first life event can come; null means as usual.
   final int? firstEventDay;
+
+  /// What the button that starts this life says.
+  final String startLabel;
 
   final GoalKind goalKind;
 
@@ -222,6 +226,7 @@ const List<ScenarioSpec> defaultScenarios = [
     id: 'war',
     name: 'War',
     tagline: 'Your government started a war.',
+    startLabel: 'Live through it',
     intro:
         'You did not choose it, but it changed your life overnight. You have '
         '{cash}, and \$5,000 in an ETF that you cannot touch.',
@@ -242,6 +247,7 @@ const List<ScenarioSpec> defaultScenarios = [
     id: 'invaded',
     name: 'Under attack',
     tagline: 'Your neighbour invaded your country.',
+    startLabel: 'Stay alive',
     intro:
         'You have {cash}, a laptop and a cellar. Life goes on between the '
         'sirens.',
@@ -262,6 +268,7 @@ const List<ScenarioSpec> defaultScenarios = [
     id: 'laid_off',
     name: 'Laid off',
     tagline: '"We are a family here." Not any more.',
+    startLabel: 'Carry the box home',
     intro:
         'Ten years in one company fit into one box. You have {cash} and '
         'plenty of experience.',
@@ -283,6 +290,7 @@ const List<ScenarioSpec> defaultScenarios = [
     id: 'pandemic',
     name: 'Lockdown',
     tagline: 'Two weeks at home, they said.',
+    startLabel: 'Lock the door',
     intro:
         'The streets are empty and the bread is homemade. You have {cash} '
         'and a very good view of the wall.',
@@ -301,6 +309,7 @@ const List<ScenarioSpec> defaultScenarios = [
     id: 'hyperinflation',
     name: 'Melting money',
     tagline: 'Bread costs more after lunch.',
+    startLabel: 'Make it last',
     intro:
         'You have {cash}. By next year it will buy a sandwich. Spend it on '
         'something that earns.',
@@ -318,6 +327,7 @@ const List<ScenarioSpec> defaultScenarios = [
     id: 'replaced',
     name: 'Replaced by AI',
     tagline: 'It does your job, and it never sleeps.',
+    startLabel: 'Start over',
     intro:
         'It even wrote your goodbye card. You have {cash}. If you cannot '
         'beat the machines, own a few.',
@@ -337,6 +347,7 @@ const List<ScenarioSpec> defaultScenarios = [
     id: 'weak_heart',
     name: 'Weak heart',
     tagline: 'The doctor used the word "careful" six times.',
+    startLabel: 'Take it slowly',
     intro:
         'You have {cash} and a heart that needs rest. Money buys good food '
         'and good doctors, but earning it takes energy.',

@@ -5,8 +5,9 @@ import '../../app/theme.dart';
 import '../../application/game_controller.dart';
 import '../../application/game_sounds.dart';
 import '../../application/settings.dart';
-import '../../domain/money.dart';
+import '../../domain/game_config.dart';
 import '../../domain/scenario_rules.dart';
+import 'hard_times_story.dart';
 import 'scenario_picker.dart';
 import 'tips.dart';
 import 'widgets/confetti.dart';
@@ -39,6 +40,16 @@ final welcomeProvider = NotifierProvider<WelcomeNotifier, bool>(
   WelcomeNotifier.new,
 );
 
+/// Told when an update made the saved life unplayable.
+const String newRulesNote =
+    'This update changes how time, prices and promotions work, so you start '
+    'a new life. Everything you bought in the Store is still yours.';
+
+/// What the [stars] from earlier lives bring to a new one.
+String legacyNote(int stars, GameConfig config) =>
+    'Your $stars ${stars == 1 ? 'star' : 'stars'} from earlier lives: '
+    '+${stars * config.tapPercentPerStar}% per tap and a bigger start.';
+
 /// What a new life opens with: first the choice of scenario, then its
 /// story.
 class WelcomeOverlay extends ConsumerWidget {
@@ -46,26 +57,28 @@ class WelcomeOverlay extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final scenario = ref.watch(
+    final id = ref.watch(
       gameControllerProvider.select((s) => s.story.scenario),
     );
-    return scenario == null
-        ? const ScenarioPicker()
-        : WelcomeStory(key: ValueKey(scenario));
+    if (id == null) return const ScenarioPicker();
+    final hard = ref
+        .watch(gameEngineProvider)
+        .scenarioOf(ref.read(gameControllerProvider))
+        .isHard;
+    return hard
+        ? HardTimesStory(key: ValueKey(id))
+        : WelcomeStory(key: ValueKey(id));
   }
 }
 
 /// The story that starts a life in the chosen scenario, and its goal. Pops
-/// in with a chime and confetti.
+/// in with a chime and confetti; hard times have [HardTimesStory] instead.
 class WelcomeStory extends ConsumerStatefulWidget {
   const WelcomeStory({super.key});
 
   @override
   ConsumerState<WelcomeStory> createState() => _WelcomeStoryState();
 }
-
-/// Starting money in the story: whole amounts without cents.
-String _dollars(Money money) => money.format().replaceFirst('.00', '');
 
 class _WelcomeStoryState extends ConsumerState<WelcomeStory>
     with SingleTickerProviderStateMixin {
@@ -97,9 +110,6 @@ class _WelcomeStoryState extends ConsumerState<WelcomeStory>
     final game = ref.watch(gameControllerProvider);
     final scenario = engine.scenarioOf(game);
     final (icon, color) = scenarioLook(scenario.id);
-    final intro = scenario.intro
-        .replaceAll('{cash}', _dollars(game.balance))
-        .replaceAll('{debt}', _dollars(-game.balance));
     final stars = game.story.legacyStars;
     final replaced = ref.read(gameControllerProvider.notifier).replacedByUpdate;
     final colors = Theme.of(context).colorScheme;
@@ -136,8 +146,8 @@ class _WelcomeStoryState extends ConsumerState<WelcomeStory>
                           child: Column(
                             children: [
                               Container(
-                                width: scenario.isHard ? 60 : 84,
-                                height: scenario.isHard ? 60 : 84,
+                                width: 84,
+                                height: 84,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   color: color,
@@ -160,9 +170,7 @@ class _WelcomeStoryState extends ConsumerState<WelcomeStory>
                               const SizedBox(height: 12),
                               if (replaced) ...[
                                 const Text(
-                                  'This update changes how time, prices and '
-                                  'promotions work, so you start a new life. '
-                                  'Everything you bought in the Store is still yours.',
+                                  newRulesNote,
                                   key: Key('new-rules'),
                                   textAlign: TextAlign.center,
                                   style: TextStyle(fontSize: 15, height: 1.35),
@@ -171,10 +179,7 @@ class _WelcomeStoryState extends ConsumerState<WelcomeStory>
                               ],
                               if (stars > 0) ...[
                                 Text(
-                                  'Your $stars ${stars == 1 ? 'star' : 'stars'} '
-                                  'from earlier lives: '
-                                  '+${stars * config.tapPercentPerStar}% per '
-                                  'tap and a bigger start.',
+                                  legacyNote(stars, config),
                                   key: const Key('legacy-stars'),
                                   textAlign: TextAlign.center,
                                   style: const TextStyle(
@@ -186,11 +191,7 @@ class _WelcomeStoryState extends ConsumerState<WelcomeStory>
                                 const SizedBox(height: 12),
                               ],
                               Text(
-                                !scenario.parentsHelp
-                                    ? intro
-                                    : '$intro\n\nYour parents pay your bills for '
-                                          '${config.freeLivingDays} days, then half until day '
-                                          '${config.halfLivingDays}.',
+                                engine.openingStory(game),
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontSize: 16,
@@ -198,10 +199,6 @@ class _WelcomeStoryState extends ConsumerState<WelcomeStory>
                                   color: colors.onSurfaceVariant,
                                 ),
                               ),
-                              if (scenario.conditions case final hard?) ...[
-                                const SizedBox(height: 8),
-                                ConditionNotes(hard.notes),
-                              ],
                             ],
                           ),
                         ),
@@ -220,9 +217,9 @@ class _WelcomeStoryState extends ConsumerState<WelcomeStory>
                           ),
                           onPressed: () =>
                               ref.read(welcomeProvider.notifier).dismiss(),
-                          child: const Text(
-                            "Let's go!",
-                            style: TextStyle(fontSize: 18),
+                          child: Text(
+                            scenario.startLabel,
+                            style: const TextStyle(fontSize: 18),
                           ),
                         ),
                       ),

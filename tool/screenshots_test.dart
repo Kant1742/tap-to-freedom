@@ -267,6 +267,13 @@ void main() {
     folder: scenarioShots,
     choosing: true,
   );
+  shot(
+    'laid-off-story',
+    hard,
+    ['scenario-laid_off'],
+    folder: scenarioShots,
+    choosing: true,
+  );
   final war = _engine.newGame(scenario: 'war');
   shot(
     'war-letter',

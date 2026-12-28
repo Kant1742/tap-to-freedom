@@ -21,6 +21,21 @@ extension ScenarioRules on GameEngine {
     orElse: () => config.scenarios.first,
   );
 
+  /// The story that opens the chosen life, with its starting money and who
+  /// pays the first bills.
+  String openingStory(GameState s) {
+    // Whole amounts, without cents.
+    String dollars(Money money) => money.format().replaceFirst('.00', '');
+    final scenario = scenarioOf(s);
+    final intro = scenario.intro
+        .replaceAll('{cash}', dollars(s.balance))
+        .replaceAll('{debt}', dollars(-s.balance));
+    if (!scenario.parentsHelp) return intro;
+    return '$intro\n\nYour parents pay your bills for '
+        '${config.freeLivingDays} days, then half until day '
+        '${config.halfLivingDays}.';
+  }
+
   ScenarioSpec scenarioOf(GameState s) => scenarioById(s.story.scenario);
 
   int startingAge(GameState s) =>
