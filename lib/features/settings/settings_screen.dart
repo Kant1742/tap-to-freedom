@@ -45,7 +45,7 @@ class SettingsScreen extends ConsumerWidget {
             key: const Key('setting-sound'),
             secondary: const Icon(Icons.volume_up_rounded),
             title: const Text('Sound'),
-            subtitle: const Text('Coins, fanfares and other effects'),
+            subtitle: const Text('Taps, fanfares and other effects'),
             value: settings.sound,
             onChanged: controller.setSound,
           ),

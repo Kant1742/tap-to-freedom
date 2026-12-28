@@ -3,10 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_soloud/flutter_soloud.dart';
 
 import 'settings.dart';
+import 'tap_sound_mix.dart';
 
 /// The game's sound effects.
 abstract interface class GameSounds {
-  /// The coin sound for working.
+  /// The soft pop for working.
   void tap();
 
   /// The chime when a new game's welcome message appears.
@@ -46,7 +47,7 @@ final class SilentGameSounds implements GameSounds {
 final class AudioGameSounds implements GameSounds {
   AudioGameSounds._(
     this._soloud,
-    this._coin,
+    this._taps,
     this._welcome,
     this._promotion,
     this._achievement,
@@ -54,19 +55,15 @@ final class AudioGameSounds implements GameSounds {
   );
 
   final SoLoud _soloud;
-  final AudioSource _coin;
+  final List<AudioSource> _taps;
   final AudioSource _welcome;
   final AudioSource _promotion;
   final AudioSource _achievement;
   final AudioSource _purchase;
-  final Stopwatch _sinceTap = Stopwatch();
+  late final TapSoundMix _tapMix = TapSoundMix(variants: _taps.length);
+  final Stopwatch _clock = Stopwatch()..start();
 
-  /// Coin sounds closer together than this are skipped: the ear cannot tell
-  /// them apart, and the phone does less work.
-  static const Duration minTapGap = Duration(milliseconds: 45);
-
-  /// At most this many coins ring at once.
-  static const int maxCoinVoices = 6;
+  static const int _tapSounds = 6;
 
   static Future<GameSounds> create() async {
     try {
@@ -74,7 +71,10 @@ final class AudioGameSounds implements GameSounds {
       await soloud.init();
       return AudioGameSounds._(
         soloud,
-        await soloud.loadAsset('assets/sounds/coin.wav'),
+        [
+          for (var i = 1; i <= _tapSounds; i++)
+            await soloud.loadAsset('assets/sounds/tap_$i.wav'),
+        ],
         await soloud.loadAsset('assets/sounds/welcome.wav'),
         await soloud.loadAsset('assets/sounds/promotion.wav'),
         await soloud.loadAsset('assets/sounds/achievement.wav'),
@@ -88,11 +88,8 @@ final class AudioGameSounds implements GameSounds {
 
   @override
   void tap() {
-    if (_sinceTap.isRunning && _sinceTap.elapsed < minTapGap) return;
-    _sinceTap
-      ..reset()
-      ..start();
-    _play(_coin, 0.6, limit: maxCoinVoices);
+    final sound = _tapMix.next(_clock.elapsed);
+    if (sound != null) _play(_taps[sound.variant], sound.volume);
   }
 
   @override
@@ -107,9 +104,8 @@ final class AudioGameSounds implements GameSounds {
   @override
   void purchase() => _play(_purchase, 0.8);
 
-  void _play(AudioSource sound, double volume, {int? limit}) {
+  void _play(AudioSource sound, double volume) {
     try {
-      if (limit != null && _soloud.countAudioSource(sound) >= limit) return;
       _soloud.play(sound, volume: volume);
     } on Object catch (e) {
       debugPrint('Sound failed: $e');
