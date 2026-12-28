@@ -16,6 +16,7 @@ import 'package:tap_to_freedom/domain/game_config.dart';
 import 'package:tap_to_freedom/domain/game_engine.dart';
 import 'package:tap_to_freedom/domain/game_state.dart';
 import 'package:tap_to_freedom/domain/life.dart';
+import 'package:tap_to_freedom/domain/life_event.dart';
 import 'package:tap_to_freedom/domain/money.dart';
 import 'package:tap_to_freedom/domain/story_rules.dart';
 import 'package:tap_to_freedom/domain/story_state.dart';
@@ -119,6 +120,8 @@ void main() {
     String? scrollTo,
     bool open = false,
     int work = 0,
+    bool choosing = false,
+    bool scrollEnd = false,
   }) {
     testWidgets(name, (tester) async {
       debugDisableShadows = false;
@@ -132,7 +135,7 @@ void main() {
           child: ProviderScope(
             overrides: [
               initialGameProvider.overrideWithValue(state),
-              welcomeEnabledProvider.overrideWithValue(false),
+              welcomeEnabledProvider.overrideWithValue(choosing),
             ],
             child: const TapToFreedomApp(),
           ),
@@ -140,9 +143,33 @@ void main() {
       );
       await tester.pump();
       for (final key in taps) {
+        if (choosing) {
+          await tester.scrollUntilVisible(
+            find.byKey(Key(key)),
+            200,
+            scrollable: find.descendant(
+              of: find.byKey(const Key('scenario-picker')),
+              matching: find.byType(Scrollable),
+            ),
+          );
+          await tester.ensureVisible(find.byKey(Key(key)));
+          await tester.pump();
+        }
         await tester.tap(find.byKey(Key(key)));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
+      }
+      if (scrollEnd) {
+        await tester.drag(
+          find.byKey(const Key('scenario-picker')),
+          const Offset(0, -3000),
+        );
+        await tester.pump(const Duration(seconds: 1));
+      }
+      if (choosing && taps.isNotEmpty) {
+        for (var i = 0; i < 12; i++) {
+          await tester.pump(const Duration(milliseconds: 250));
+        }
       }
       if (scrollTo != null) {
         await tester.scrollUntilVisible(
@@ -178,6 +205,105 @@ void main() {
     });
   }
 
+  // The choice of scenario, its story, its goal in the Profile tab and the
+  // window when it is reached. Not in the README, so not kept in docs.
+  const scenarioShots = 'build/scenarios';
+  final choosing = _engine.newGame(scenario: null);
+  shot(
+    'scenario-choice',
+    choosing.copyWith(
+      story: choosing.story.copyWith(goalsReached: {'first_million'}),
+    ),
+    [],
+    folder: scenarioShots,
+    choosing: true,
+  );
+  shot(
+    'scenario-story',
+    choosing,
+    ['scenario-student_debt'],
+    folder: scenarioShots,
+    choosing: true,
+  );
+  final betting = _life(
+    4,
+    age: 24,
+    dollars: 412000,
+    extraUpgrades: 3,
+    items: _tools,
+    choices: _best,
+    story: const StoryState(scenario: 'first_million'),
+  );
+  shot('scenario-goal', betting, ['tab-profile'], folder: scenarioShots);
+  shot(
+    'scenario-reached',
+    betting.copyWith(
+      balance: const Money.dollars(1000001),
+      wealthMilestones: 6,
+    ),
+    ['tab-profile', 'tab-career'],
+    folder: scenarioShots,
+    work: 1,
+  );
+  final hard = _engine.newGame(scenario: null);
+  shot(
+    'hard-times',
+    hard,
+    [],
+    folder: scenarioShots,
+    choosing: true,
+    scrollEnd: true,
+  );
+  shot(
+    'war-story',
+    hard,
+    ['scenario-war'],
+    folder: scenarioShots,
+    choosing: true,
+  );
+  shot(
+    'invaded-story',
+    hard,
+    ['scenario-invaded'],
+    folder: scenarioShots,
+    choosing: true,
+  );
+  shot(
+    'laid-off-story',
+    hard,
+    ['scenario-laid_off'],
+    folder: scenarioShots,
+    choosing: true,
+  );
+  final war = _engine.newGame(scenario: 'war');
+  shot(
+    'war-letter',
+    war.copyWith(story: war.story.copyWith(pendingEvent: 'deployed')),
+    ['life-event'],
+    folder: scenarioShots,
+  );
+  shot(
+    'war-end',
+    war.copyWith(
+      elapsedMinutes: 900 * GameConfig.minutesPerDay,
+      story: war.story.copyWith(flags: {...war.story.flags, fallenFlag}),
+    ),
+    [],
+    folder: scenarioShots,
+  );
+  shot('war-blocked', war.copyWith(skills: {'etf': 3}), [
+    'tab-passive',
+  ], folder: scenarioShots);
+  final ready = _life(1, age: 18, day: 80, dollars: 640);
+  shot('place-choice', ready, ['place-pill'], folder: scenarioShots);
+  for (final place in ['city', 'abroad', 'family']) {
+    shot(
+      'place-$place',
+      ready.copyWith(story: ready.story.copyWith(place: place)),
+      [],
+      folder: scenarioShots,
+    );
+  }
   shot('1-trainee', _life(0, age: 18, day: 20, dollars: 164), []);
   shot(
     '2-project',

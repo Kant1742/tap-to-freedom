@@ -24,10 +24,17 @@ void main() {
       expect(s.life.energy, 99 * p);
     });
 
-    test('with no energy a tap earns nothing and changes nothing', () {
+    test('with no energy a tap pays half and costs no energy', () {
       final tired = game(life: const LifeState(energy: p ~/ 2));
       expect(engine.isTired(tired), isTrue);
-      expect(engine.click(tired), tired);
+      final after = engine.click(tired);
+      expect(
+        after.balance - tired.balance,
+        Money.cents(engine.ratePerClick(tired).cents ~/ 2),
+      );
+      expect(after.life, tired.life);
+      expect(after.stats.taps, 1);
+      expect(after.stats.exhaustions, 0);
     });
 
     test('running out counts as an exhaustion', () {

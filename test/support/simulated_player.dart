@@ -4,6 +4,10 @@ import 'package:tap_to_freedom/domain/game_engine.dart';
 import 'package:tap_to_freedom/domain/game_state.dart';
 import 'package:tap_to_freedom/domain/life.dart';
 import 'package:tap_to_freedom/domain/money.dart';
+import 'package:tap_to_freedom/domain/place.dart';
+import 'package:tap_to_freedom/domain/place_rules.dart';
+import 'package:tap_to_freedom/domain/scenario.dart';
+import 'package:tap_to_freedom/domain/scenario_rules.dart';
 import 'package:tap_to_freedom/domain/story_rules.dart';
 import 'package:tap_to_freedom/domain/venture.dart';
 
@@ -20,14 +24,21 @@ final class SimulatedPlayer {
     this.engine = const GameEngine(),
     this.tapsPerSecond = 1.2,
     this.buys = true,
+    this.place = familyPlaceId,
     int seed = 1,
-  }) : state = engine.withNewAchievements(engine.newGame(seed: seed));
+    String scenario = classicScenarioId,
+  }) : state = engine.withNewAchievements(
+         engine.newGame(seed: seed, scenario: scenario),
+       );
 
   final GameEngine engine;
   final double tapsPerSecond;
 
   /// False for a player who only taps and never spends anything.
   final bool buys;
+
+  /// Where they move when it is time to choose.
+  final String place;
 
   GameState state;
   int seconds = 0;
@@ -69,7 +80,9 @@ final class SimulatedPlayer {
       _live();
       if (seconds % 300 == 299) _invest();
     }
-    state = engine.withNewAchievements(engine.withWealthMilestones(state));
+    state = engine.withNewAchievements(
+      engine.withGoalChecked(engine.withWealthMilestones(state)),
+    );
     _record();
     state = engine.advance(state, engine.config.gameMinutesPerTick);
     seconds++;
@@ -190,12 +203,21 @@ final class SimulatedPlayer {
   /// minute with the first choice there is money for.
   void _live() {
     if (engine.canStartProject(state)) {
-      state = engine.startProject(state, ProjectSize.medium);
+      state = engine.startProject(
+        state,
+        engine.projectSizes(state).contains(ProjectSize.medium)
+            ? ProjectSize.medium
+            : ProjectSize.small,
+      );
       _note('project');
     }
     if (engine.canMakeDeal(state)) {
       state = engine.makeDeal(state, DealRisk.balanced);
       _note('deal');
+    }
+    if (engine.canChoosePlace(state)) {
+      state = engine.choosePlace(state, place);
+      _note('place');
     }
     final event = engine.pendingEvent(state);
     if (event != null &&

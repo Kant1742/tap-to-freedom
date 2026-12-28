@@ -8,6 +8,8 @@ import 'life.dart';
 import 'life_event.dart';
 import 'money.dart';
 import 'random.dart';
+import 'scenario_rules.dart';
+import 'scenario.dart';
 import 'story_state.dart';
 import 'venture.dart';
 
@@ -46,6 +48,7 @@ extension StoryRules on GameEngine {
 
   bool isVentureUnlocked(GameState s, VentureSpec v) =>
       roleIndex(s) >= v.unlockRoleIndex &&
+      !conditionsOf(s).blockedVentures.contains(v.id) &&
       (v.requires == null || s.story.ventures.contains(v.requires));
 
   bool canBuyVenture(GameState s, String id) =>
@@ -109,7 +112,9 @@ extension StoryRules on GameEngine {
   /// skill.
   Money businessIncome(GameState s, VentureSpec v) => v.incomePerDay.scaledBy(
     s.economy.priceFactor *
-        (1 + s.skillLevel('tax') * config.taxPercentPerLevel / 100),
+        (1 + s.skillLevel('tax') * config.taxPercentPerLevel / 100) *
+        workPercent(s) /
+        100,
   );
 
   Money businessIncomePerDay(GameState s) => ownedVentures(
@@ -118,10 +123,13 @@ extension StoryRules on GameEngine {
   ).fold(Money.zero, (sum, v) => sum + businessIncome(s, v));
 
   /// The team's work a day, in hundredths of a tap.
-  int teamWorkPerDay(GameState s) => ownedVentures(
-    s,
-    VentureGroup.team,
-  ).fold(0, (sum, v) => sum + v.tapsPer100Days);
+  int teamWorkPerDay(GameState s) =>
+      ownedVentures(
+        s,
+        VentureGroup.team,
+      ).fold(0, (sum, v) => sum + v.tapsPer100Days) *
+      workPercent(s) ~/
+      100;
 
   Money teamIncome(GameState s, int tapsPer100Days) =>
       Money.cents(usualRatePerClick(s).cents * tapsPer100Days ~/ 100);
@@ -174,8 +182,14 @@ extension StoryRules on GameEngine {
   bool canStartProject(GameState s) =>
       projectsOpen(s) && s.story.project == null && !s.isOver;
 
+  /// The project sizes on offer; hard times may take some away.
+  List<ProjectSize> projectSizes(GameState s) => [
+    for (final size in ProjectSize.values)
+      if (!conditionsOf(s).blockedProjects.contains(size)) size,
+  ];
+
   GameState startProject(GameState s, ProjectSize size) {
-    if (!canStartProject(s)) {
+    if (!canStartProject(s) || !projectSizes(s).contains(size)) {
       throw const GameRuleException('No project can be started now.');
     }
     return s.copyWith(
@@ -218,7 +232,7 @@ extension StoryRules on GameEngine {
 
   GameState _cheer(GameState s, int happiness) => s.copyWith(
     life: s.life.copyWith(
-      happiness: (s.life.happiness + happiness).clamp(0, 100 * lifePoint),
+      happiness: (s.life.happiness + happiness).clamp(0, maxHappiness(s)),
     ),
   );
 
@@ -279,13 +293,19 @@ extension StoryRules on GameEngine {
   bool _canHappen(GameState s, LifeEventSpec e) {
     final log = s.story.eventLog;
     final age = ageYears(s);
-    return roleIndex(s) >= e.minRole &&
+    return !e.onlyCalled &&
+        !conditionsOf(s).blockedEvents.contains(e.id) &&
+        roleIndex(s) >= e.minRole &&
         age >= e.minAge &&
         age <= e.maxAge &&
         s.story.flags.containsAll(e.needs) &&
         !e.without.any(s.story.flags.contains) &&
         (!e.once || !log.contains(e.id)) &&
-        !log.skip(max(0, log.length - config.eventRepeatGap)).contains(e.id);
+        // What is urgent may come back, but never twice in a row.
+        (e.urgent && log.lastOrNull != e.id ||
+            !log
+                .skip(max(0, log.length - config.eventRepeatGap))
+                .contains(e.id));
   }
 
   int _eventPause(GameState s) =>
@@ -293,14 +313,25 @@ extension StoryRules on GameEngine {
         roleIndex(s),
         config.eventEveryDays.length - 1,
       )] *
-      GameConfig.minutesPerDay;
+      GameConfig.minutesPerDay *
+      conditionsOf(s).eventPausePercent ~/
+      100;
 
   GameState _maybeEvent(GameState s) {
     if (s.story.pendingEvent != null) return s;
     if (s.elapsedMinutes < s.story.nextEventMinute) return s;
+    final urgent = config.events
+        .where((e) => e.urgent && _canHappen(s, e))
+        .firstOrNull;
+    if (urgent != null) {
+      return s.copyWith(story: s.story.copyWith(pendingEvent: urgent.id));
+    }
+    // Hard times open with an event of their own.
+    final flag = conditionsOf(s).flag;
+    final own = s.story.eventLog.isEmpty && flag.isNotEmpty;
     final possible = [
       for (final e in config.events)
-        if (_canHappen(s, e)) ...[
+        if (_canHappen(s, e) && (!own || e.needs.contains(flag))) ...[
           e,
           // What happens once, or needs a family, comes up more often.
           if (e.once || e.needs.isNotEmpty || e.without.isNotEmpty) ...[e, e],
@@ -372,7 +403,7 @@ extension StoryRules on GameEngine {
       life: life.copyWith(
         happiness: (life.happiness + outcome.happiness * lifePoint).clamp(
           0,
-          100 * lifePoint,
+          maxHappiness(s),
         ),
         // An answer never ends a life by itself.
         health: (life.health + outcome.health * lifePoint).clamp(
@@ -464,16 +495,22 @@ extension StoryRules on GameEngine {
       ),
       ('A happy life', s.life.happiness >= 60 * lifePoint ? 1 : 0),
       ('Retired', s.story.retired ? 2 : 0),
+      if (scenarioOf(s).hasGoal) ('Goal reached', goalStars(s)),
     ];
   }
 
   int starsEarned(GameState s) =>
       lifeStars(s).fold(0, (sum, star) => sum + star.$2);
 
-  /// The life after [ended]: a fresh start with what was bought in the
-  /// store and, if the life was lived to its end, its stars.
-  GameState nextLife(GameState ended, {required int seed}) {
-    final fresh = newGame(seed: seed);
+  /// The life after [ended]: a fresh start in [scenario] (null: not chosen
+  /// yet) with what was bought in the store and, if the life was lived to
+  /// its end, its stars.
+  GameState nextLife(
+    GameState ended, {
+    required int seed,
+    String? scenario = classicScenarioId,
+  }) {
+    final fresh = newGame(seed: seed, scenario: scenario);
     final stars = min(
       config.maxLegacyStars,
       ended.story.legacyStars + (ended.isOver ? starsEarned(ended) : 0),
@@ -482,7 +519,10 @@ extension StoryRules on GameEngine {
       balance: fresh.balance + config.cashPerStar.times(stars),
       perks: ended.perks,
       grantedPurchases: ended.grantedPurchases,
-      story: fresh.story.copyWith(legacyStars: stars),
+      story: fresh.story.copyWith(
+        legacyStars: stars,
+        goalsReached: ended.story.goalsReached,
+      ),
       life: fresh.life.copyWith(
         dayStartWorthCents:
             (fresh.balance + config.cashPerStar.times(stars)).cents,

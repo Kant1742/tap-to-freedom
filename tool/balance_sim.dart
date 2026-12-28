@@ -2,12 +2,21 @@
 // Plays whole lives with a simulated player and prints how fast things
 // happen, in real time. Run:
 //   dart run tool/balance_sim.dart [taps per second] [seed] [nobuy]
+//   dart run tool/balance_sim.dart scenarios [taps per second] [seed]
 import 'package:tap_to_freedom/domain/career.dart';
 import 'package:tap_to_freedom/domain/life.dart';
+import 'package:tap_to_freedom/domain/scenario.dart';
+import 'package:tap_to_freedom/domain/scenario_rules.dart';
 
 import '../test/support/simulated_player.dart';
 
 void main(List<String> args) {
+  if (args.firstOrNull == 'scenarios') {
+    return _scenarios(
+      args.length > 1 ? double.parse(args[1]) : 1.2,
+      args.length > 2 ? int.parse(args[2]) : 1,
+    );
+  }
   final player = SimulatedPlayer(
     tapsPerSecond: args.isNotEmpty ? double.parse(args[0]) : 1.2,
     seed: args.length > 1 ? int.parse(args[1]) : 1,
@@ -60,4 +69,28 @@ void main(List<String> args) {
         .map((f) => '${f.minute.toStringAsFixed(0)}:${f.what}')
         .join('  '),
   );
+}
+
+/// Plays every scenario until its goal is reached or missed.
+void _scenarios(double tapsPerSecond, int seed) {
+  for (final scenario in defaultScenarios.where((s) => s.hasGoal)) {
+    final p = SimulatedPlayer(
+      scenario: scenario.id,
+      tapsPerSecond: tapsPerSecond,
+      seed: seed,
+    );
+    while (p.state.story.goalStatus == GoalStatus.open &&
+        !p.state.isOver &&
+        p.seconds < 20 * 3600) {
+      p.playUntil((p.seconds + 1) / 3600);
+    }
+    final years = p.state.elapsedMinutes / (365 * 24 * 60);
+    print(
+      '${scenario.id.padRight(18)} ${p.state.story.goalStatus.name.padRight(8)}'
+      'at age ${(p.engine.startingAge(p.state) + years).toStringAsFixed(1)} '
+      '(limit ${scenario.beforeAge}) after ${(p.minute / 60).toStringAsFixed(1)}'
+      ' h, first debt ${p.debtAt?.toStringAsFixed(0) ?? 'never'}, health '
+      '${p.state.life.health ~/ lifePoint}, ${p.engine.goalProgress(p.state)}',
+    );
+  }
 }

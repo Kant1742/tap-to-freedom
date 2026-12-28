@@ -12,6 +12,9 @@ import 'life.dart';
 import 'market_data.dart' as data;
 import 'one_time_item.dart';
 import 'random.dart';
+import 'scenario.dart';
+import 'place_rules.dart';
+import 'scenario_rules.dart';
 import 'skill.dart';
 import 'store_product.dart';
 import 'story_rules.dart';
@@ -43,24 +46,44 @@ final class GameEngine {
   /// Goals celebrated when reached.
   final List<AchievementSpec> achievements;
 
-  /// A fresh game. [seed] drives the markets; give each game its own.
-  GameState newGame({int seed = 1}) {
+  /// A fresh game in [scenario], or one that still waits for the player to
+  /// choose (null). [seed] drives the markets; give each game its own.
+  GameState newGame({int seed = 1, String? scenario = classicScenarioId}) {
+    final start = scenarioById(scenario);
+    final balance = start.startingBalance ?? config.startingBalance;
     final rng = GameRandom(seed);
     final (year, left) = _randomRun(rng);
     final gig = _rollGig(rng);
+    const fresh = LifeState();
     return GameState(
       gigMultiplier: gig,
-      balance: config.startingBalance,
+      balance: balance,
+      upgradeLevels: startingUpgrades(start),
+      holdings: startingHoldings(start),
       deposit: Money.zero,
       elapsedMinutes: 0,
       rngSeed: rng.seed,
       economy: Economy(historyYear: year, runYearsLeft: left),
       story: StoryState(
-        nextEventMinute: config.firstEventDay * GameConfig.minutesPerDay,
+        nextEventMinute:
+            (start.firstEventDay ?? config.firstEventDay) *
+            GameConfig.minutesPerDay,
+        flags: start.flags,
+        scenario: scenario,
       ),
       life: LifeState(
         energy: config.maxEnergy * lifePoint,
-        dayStartWorthCents: config.startingBalance.cents,
+        dayStartWorthCents: start.startingHoldings.values
+            .fold(balance, (sum, m) => sum + m)
+            .cents,
+        health: switch (start.startingHealth) {
+          final points? => points * lifePoint,
+          null => fresh.health,
+        },
+        happiness: switch (start.startingHappiness) {
+          final points? => points * lifePoint,
+          null => fresh.happiness,
+        },
       ),
     );
   }
@@ -118,6 +141,8 @@ final class GameEngine {
         effectPercent(state, TimedEffectKind.tapMore) -
         effectPercent(state, TimedEffectKind.tapLess);
     if (swing != 0) cents = cents * max(50, 100 + swing) ~/ 100;
+    cents = cents * conditionsOf(state).tapPercent ~/ 100;
+    cents = cents * (placeOf(state)?.tapPercent ?? 100) ~/ 100;
     if (state.perks.contains(doubleIncomePerk)) cents *= 2;
     if (state.perks.contains(bossCousinPerk)) {
       cents = cents * (100 + config.bossCousinPercent) ~/ 100;
@@ -233,7 +258,8 @@ final class GameEngine {
   );
 
   /// Inflation over the current game year, in basis points.
-  int inflationBp(GameState state) => state.economy.yearInflationBp;
+  int inflationBp(GameState state) =>
+      state.economy.yearInflationBp + conditionsOf(state).extraInflationBp;
 
   /// Interest the bank deposit alone earns per in-game day.
   Money bankIncomePerDay(GameState state) => Money.cents(
@@ -298,6 +324,7 @@ final class GameEngine {
     var factor = state.economy.priceFactor * _spendingFactor(state);
     if (option.category == LifeCategory.healthCare) {
       factor *= healthCareFactor(state);
+      factor *= conditionsOf(state).healthCarePercent / 100;
     }
     return option.costPerDay.scaledBy(factor);
   }
@@ -310,23 +337,28 @@ final class GameEngine {
     return 1;
   }
 
-  /// Lifestyle creep, less what the Frugality skill saves.
+  /// Lifestyle creep, less what the Frugality skill saves, where the player
+  /// lives.
   double _spendingFactor(GameState state) =>
       lifestyleFactor(state) *
       wealthFactor(state) *
       (1 -
           state.skillLevel('frugality') *
               config.frugalityPercentPerLevel /
-              100);
+              100) *
+      (placeOf(state)?.spendingPercent ?? 100) /
+      100;
 
   /// Days of free living left, or 0 once the player pays their own way.
   int freeDaysLeft(GameState state) {
+    if (!scenarioOf(state).parentsHelp) return 0;
     final day = state.elapsedMinutes ~/ GameConfig.minutesPerDay;
     return max(0, config.freeLivingDays - day);
   }
 
   /// Days left of the parents paying at least half of the living costs.
   int halfPaidDaysLeft(GameState state) {
+    if (!scenarioOf(state).parentsHelp) return 0;
     final day = state.elapsedMinutes ~/ GameConfig.minutesPerDay;
     return max(0, config.halfLivingDays - day);
   }
@@ -359,7 +391,8 @@ final class GameEngine {
 
   /// Whether the player's role is high enough for life option [id].
   bool isLifeOptionUnlocked(GameState state, String id) =>
-      roleIndex(state) >= lifeOptionById(id).unlockRoleIndex;
+      roleIndex(state) >= lifeOptionById(id).unlockRoleIndex &&
+      !conditionsOf(state).blockedLife.contains(id);
 
   /// Switches to life option [id]. Costs and effects change from now on.
   GameState chooseLife(GameState state, String id) {
@@ -383,11 +416,23 @@ final class GameEngine {
   /// health is under 40.
   int maxEnergy(GameState state) {
     final full =
-        (config.maxEnergy + achievementBonus(state).maxEnergy) * lifePoint;
+        (min(config.maxEnergy, conditionsOf(state).maxEnergy) +
+            achievementBonus(state).maxEnergy) *
+        lifePoint;
     final health = state.life.health;
     if (health >= 40 * lifePoint) return full;
     return min(full, 50 * lifePoint + health ~/ 2);
   }
+
+  /// Where happiness drifts to by itself, in life points.
+  int happinessBase(GameState state) =>
+      (conditionsOf(state).happinessBase +
+          (placeOf(state)?.happinessBase ?? 0)) *
+      lifePoint;
+
+  /// The happiest the player can be now, in life points.
+  int maxHappiness(GameState state) =>
+      conditionsOf(state).maxHappiness * lifePoint;
 
   /// Energy that comes back each game day, in life points.
   int energyRefillPerDay(GameState state) {
@@ -452,6 +497,7 @@ final class GameEngine {
     if (state.balance.isNegative) decline *= config.debtHealthPercent / 100;
     decline *= max(0, 100 - achievementBonus(state).healthSlowerPercent) / 100;
     decline *= (100 - boosterHealthSlowerPercent(state)) / 100;
+    decline *= conditionsOf(state).healthSpeedPercent / 100;
     return decline.round();
   }
 
@@ -556,12 +602,19 @@ final class GameEngine {
   }
 
   bool isBoosterUnlocked(GameState state, String id) =>
-      roleIndex(state) >= boosterById(id).unlockRoleIndex;
+      roleIndex(state) >= boosterById(id).unlockRoleIndex &&
+      !isBoosterBlocked(state, id);
+
+  /// Whether hard times make booster [id] impossible.
+  bool isBoosterBlocked(GameState state, String id) =>
+      conditionsOf(state).blockedBoosters.contains(id) &&
+      !(id == gymId && ownsUpgrade(state, homeGymId));
 
   /// Why booster [id] cannot be used now, or null if it can.
   String? boosterBlocker(GameState state, String id) {
     final spec = boosterById(id);
     if (state.isOver) return 'Game over';
+    if (isBoosterBlocked(state, id)) return conditionsOf(state).label;
     if (!isBoosterUnlocked(state, id)) {
       return careerLadder[spec.unlockRoleIndex].name;
     }
@@ -599,7 +652,7 @@ final class GameEngine {
       energy = min(top, energy + BoosterSpec.nth(spec.energyGains, repeat));
     }
     final happiness = min(
-      100 * lifePoint,
+      maxHappiness(state),
       life.happiness + BoosterSpec.nth(spec.happinessGains, repeat),
     );
     final health = max(0, life.health - spec.healthCost);
@@ -707,9 +760,10 @@ final class GameEngine {
     if (worth < life.dayStartWorthCents) happiness -= config.goodDayHappiness;
     final inDebt = state.balance.isNegative;
     if (inDebt) happiness -= config.debtHappiness;
-    // Happiness slowly returns toward 50: highs and lows both fade.
+    // Happiness slowly returns toward the middle (or lower, in hard
+    // times): highs and lows both fade.
     happiness +=
-        (50 * lifePoint - happiness) *
+        (happinessBase(state) - happiness) *
         config.happinessDriftBp ~/
         GameConfig.basisPointsPerUnit;
     final health =
@@ -722,7 +776,7 @@ final class GameEngine {
     final day = state.elapsedMinutes ~/ GameConfig.minutesPerDay;
     final next = state.copyWith(
       life: life.copyWith(
-        happiness: happiness.clamp(0, 100 * lifePoint),
+        happiness: happiness.clamp(0, maxHappiness(state)),
         health: health.clamp(0, 100 * lifePoint),
         exhaustionsToday: 0,
         dayStartWorthCents: worth,
@@ -778,8 +832,7 @@ final class GameEngine {
   }
 
   int ageYears(GameState state) =>
-      config.startingAgeYears +
-      state.elapsedMinutes ~/ GameConfig.minutesPerYear;
+      startingAge(state) + state.elapsedMinutes ~/ GameConfig.minutesPerYear;
 
   /// Day within the current year of life, starting at 1.
   int dayOfYear(GameState state) =>
@@ -790,15 +843,26 @@ final class GameEngine {
 
   // Actions ------------------------------------------------------------------
 
-  /// One tap of the Work button. Costs a point of energy; with no energy
-  /// left (or after the game ended) it earns nothing and changes nothing.
+  /// What the next tap pays: less when no energy is left.
+  Money tapPay(GameState state) {
+    final rate = ratePerClick(state);
+    if (!isTired(state)) return rate;
+    return Money.cents(rate.cents * config.tiredTapPercent ~/ 100);
+  }
+
+  /// One tap of the Work button. Costs a point of energy; with none left it
+  /// costs nothing and does half as much. Asleep, called up or after the
+  /// game ended it changes nothing.
   GameState click(GameState state) {
-    if (isTired(state) || isNapping(state) || state.isOver) return state;
-    final earned = ratePerClick(state);
+    if (isNapping(state) || isCalledUp(state) || state.isOver) {
+      return state;
+    }
+    final tired = isTired(state);
+    final earned = tapPay(state);
     final balance = state.balance + earned;
     final cost = tapEnergyCost(state);
-    final energy = state.life.energy - cost;
-    final exhausted = energy < cost;
+    final energy = tired ? state.life.energy : state.life.energy - cost;
+    final exhausted = !tired && energy < cost;
     final worked = state.copyWith(
       balance: balance,
       life: state.life.copyWith(
@@ -813,7 +877,7 @@ final class GameEngine {
           )
           .withBalance(balance),
     );
-    return workOnProject(worked, 100);
+    return workOnProject(worked, tired ? config.tiredTapPercent : 100);
   }
 
   /// Lets [minutes] of in-game time pass: pays deposit interest and charges
@@ -835,7 +899,9 @@ final class GameEngine {
       final step = min(left, toNextDay);
       current = _advanceWithinDay(current, step);
       if (current.elapsedMinutes % GameConfig.minutesPerDay == 0) {
-        current = _lifeDay(storyDay(_marketDay(current)));
+        current = countGoalDay(
+          hardTimesDay(_lifeDay(storyDay(_marketDay(current)))),
+        );
       }
       left -= step;
     }
@@ -949,6 +1015,8 @@ final class GameEngine {
           (100 +
               state.skillLevel('negotiation') *
                   config.negotiationPercentPerLevel) ~/
+          100 *
+          conditionsOf(state).gigPercent ~/
           100,
     );
   }
@@ -1189,7 +1257,12 @@ final class GameEngine {
 
   /// Whether the player's skill is high enough for [spec].
   bool isInvestmentOpen(GameState state, InvestmentSpec spec) =>
-      state.skillLevel(spec.skillId) >= spec.requiredSkillLevel;
+      state.skillLevel(spec.skillId) >= spec.requiredSkillLevel &&
+      !isInvestmentBlocked(state, spec.id);
+
+  /// Whether hard times stop all trading in investment [id].
+  bool isInvestmentBlocked(GameState state, String id) =>
+      conditionsOf(state).blockedInvestments.contains(id);
 
   /// The fee to buy or sell [amount]: 0.1%, at least a cent.
   Money tradeFee(Money amount) {
@@ -1447,6 +1520,9 @@ final class GameEngine {
 
   /// Sells [percent] (1 to 100) of investment [id], less the fee.
   GameState sell(GameState state, String id, int percent) {
+    if (isInvestmentBlocked(state, id)) {
+      throw const GameRuleException('This investment is blocked.');
+    }
     final holding = state.holdings[id];
     if (holding == null || holding.value <= Money.zero) {
       throw const GameRuleException('Nothing to sell.');
@@ -1684,7 +1760,9 @@ final class GameEngine {
     // A real month's inflation is spread over its n game days.
     var next = economy.copyWith(
       priceLevel:
-          (economy.priceLevel * pow(1 + data.inflationBp[i] / bp, 1 / n))
+          (economy.priceLevel *
+                  pow(1 + data.inflationBp[i] / bp, 1 / n) *
+                  pow(1 + conditionsOf(state).extraInflationBp / bp, 1 / days))
               .round(),
       marketPrices: prices,
       marketHistory: marketHistory,

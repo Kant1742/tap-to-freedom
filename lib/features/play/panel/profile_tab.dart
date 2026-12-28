@@ -8,10 +8,14 @@ import '../../../domain/game_engine.dart';
 import '../../../domain/game_state.dart';
 import '../../../domain/life.dart';
 import '../../../domain/money.dart';
+import '../../../domain/place_rules.dart';
+import '../../../domain/scenario_rules.dart';
 import '../../../domain/story_rules.dart';
 import '../../../domain/venture.dart';
 import '../../settings/settings_screen.dart';
+import '../scenario_picker.dart';
 import '../tips.dart';
+import 'details_dialog.dart';
 import 'panel_row.dart';
 
 /// Settings, and everything about this life so far in numbers.
@@ -22,6 +26,8 @@ class ProfileTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(gameControllerProvider);
     final engine = ref.watch(gameEngineProvider);
+    final scenario = engine.scenarioOf(state);
+    final (icon, color) = scenarioLook(scenario.id);
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       children: [
@@ -34,6 +40,45 @@ class ProfileTab extends ConsumerWidget {
           trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () => _openSettings(context, ref),
         ),
+        PanelRow(
+          key: const Key('scenario'),
+          icon: icon,
+          color: color,
+          title: scenario.name,
+          subtitle: scenario.hasGoal
+              ? '${engine.goalProgress(state)} · ${scenario.goalText}'
+              : scenario.goal,
+          onTap: () => showDetails(context, (context, ref) {
+            final s = ref.watch(gameControllerProvider);
+            final hard = engine.conditionsOf(s);
+            return DetailsCard(
+              icon: icon,
+              color: color,
+              title: scenario.name,
+              flavor: scenario.tagline,
+              description: scenario.hasGoal
+                  ? '${scenario.goalText}.'
+                  : '${scenario.goal}.',
+              facts: [
+                if (scenario.hasGoal) ('Goal', engine.goalProgress(s)),
+                if (scenario.hasGoal) ('Reward', '${scenario.stars} stars'),
+              ],
+              note: hard.notes.isNotEmpty
+                  ? hard.notes.join('\n')
+                  : scenario.isHard
+                  ? 'The hard times are behind you.'
+                  : null,
+            );
+          }),
+        ),
+        if (engine.placeOf(state) case final place?)
+          PanelRow(
+            key: const Key('place'),
+            icon: Icons.signpost_rounded,
+            color: const Color(0xFF0369A1),
+            title: place.name,
+            subtitle: [for (final (line, _) in place.effects) line].join(' · '),
+          ),
         for (final (title, rows) in profileSections(state, engine)) ...[
           _Section(title),
           ...rows,

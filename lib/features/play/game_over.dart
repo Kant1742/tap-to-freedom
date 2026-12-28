@@ -4,6 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme.dart';
 import '../../application/game_controller.dart';
 import '../../domain/game_config.dart';
+import '../../domain/life_event.dart';
+import '../../domain/scenario.dart';
+import '../../domain/scenario_rules.dart';
 import '../../domain/story_rules.dart';
 import 'panel/profile_tab.dart';
 import 'welcome.dart';
@@ -33,9 +36,20 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
     final engine = ref.watch(gameEngineProvider);
     final text = Theme.of(context).textTheme;
     final retired = state.story.retired;
+    final fallen = state.story.flags.contains(fallenFlag);
     final stars = engine.starsEarned(state);
     final years = state.elapsedMinutes ~/ GameConfig.minutesPerYear;
+    final scenario = engine.scenarioOf(state);
     final summary = [
+      ('Scenario', scenario.name),
+      if (scenario.hasGoal)
+        (
+          'Goal',
+          switch (state.story.goalStatus) {
+            GoalStatus.reached => 'Reached!',
+            _ => 'Not reached',
+          },
+        ),
       ('Age', '${engine.ageYears(state)}'),
       ('Years on your own', '$years'),
       ('Job', engine.career(state).title),
@@ -129,7 +143,11 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${retired ? 'You retired on your own terms.' : 'Your health ran out.'} '
+                      '${retired
+                          ? 'You retired on your own terms.'
+                          : fallen
+                          ? 'You did not come back from the front.'
+                          : 'Your health ran out.'} '
                       'Swipe to see how this life went.',
                       textAlign: TextAlign.center,
                       style: text.bodyMedium,

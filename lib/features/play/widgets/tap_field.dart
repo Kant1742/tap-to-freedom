@@ -9,6 +9,7 @@ import '../../../app/theme.dart';
 import '../../../application/game_controller.dart';
 import '../../../application/game_sounds.dart';
 import '../../../application/settings.dart';
+import '../../../domain/scenario_rules.dart';
 import '../work_feedback.dart';
 
 /// Makes the whole top area a place to work: a tap anywhere on it earns
@@ -71,22 +72,23 @@ const Duration _minHapticGap = Duration(milliseconds: 60);
 final Stopwatch _sinceHaptic = Stopwatch();
 
 /// One tap of work at [globalPosition] on the screen: earns the tap rate,
-/// floats a green +$X there, plays the tap sound and gives a light buzz.
+/// floats a green +$X there (orange when tired), plays the tap sound and gives a light buzz.
 void work(WidgetRef ref, Offset globalPosition) {
   final engine = ref.read(gameEngineProvider);
   final state = ref.read(gameControllerProvider);
   if (state.isOver) return;
+  if (engine.isCalledUp(state)) {
+    ref.read(workFeedbackProvider).noWork(globalPosition, 'Read the letter');
+    return;
+  }
   if (engine.isNapping(state)) {
     ref.read(workFeedbackProvider).noWork(globalPosition, 'Asleep');
     return;
   }
-  if (engine.isTired(state)) {
-    ref.read(workFeedbackProvider).noWork(globalPosition, 'Too tired');
-    return;
-  }
-  final earned = engine.ratePerClick(state);
+  final earned = engine.tapPay(state);
+  final tired = engine.isTired(state);
   ref.read(gameControllerProvider.notifier).click();
-  ref.read(workFeedbackProvider).worked(globalPosition, earned);
+  ref.read(workFeedbackProvider).worked(globalPosition, earned, tired: tired);
   ref.read(gameSoundsProvider).tap();
   if (!_sinceHaptic.isRunning || _sinceHaptic.elapsed >= _minHapticGap) {
     _sinceHaptic
@@ -124,6 +126,7 @@ class _FloatersState extends ConsumerState<_Floaters>
     fontSize: 24,
     fontWeight: FontWeight.w900,
   );
+
   static const TextStyle _tiredStyle = TextStyle(
     fontFamily: AppTheme.fontFamily,
     color: Color(0xFFF97316),
@@ -135,7 +138,7 @@ class _FloatersState extends ConsumerState<_Floaters>
   late final Ticker _ticker = createTicker(_tick);
   final ValueNotifier<int> _frame = ValueNotifier(0);
   final Map<int, Duration> _born = {};
-  final Map<String, _Sprite> _sprites = {};
+  final Map<(String, bool), _Sprite> _sprites = {};
   Duration _now = Duration.zero;
 
   @override
@@ -173,7 +176,7 @@ class _FloatersState extends ConsumerState<_Floaters>
 
   /// The image of one amount, drawn once at the screen's sharpness.
   _Sprite _sprite(String text, {bool tired = false}) {
-    final cached = _sprites[text];
+    final cached = _sprites[(text, tired)];
     if (cached != null) return cached;
     if (_sprites.length > 32) _clearSprites();
     final dpr = MediaQuery.devicePixelRatioOf(context);
@@ -192,7 +195,7 @@ class _FloatersState extends ConsumerState<_Floaters>
       (size.height * dpr).ceil(),
     );
     picture.dispose();
-    return _sprites[text] = _Sprite(image, size);
+    return _sprites[(text, tired)] = _Sprite(image, size);
   }
 
   void _clearSprites() {
@@ -246,7 +249,7 @@ class _FloaterPainter extends CustomPainter {
       final note = f.note;
       final sprite = note != null
           ? owner._sprite(note, tired: true)
-          : owner._sprite('+${f.amount.format()}');
+          : owner._sprite('+${f.amount.format()}', tired: f.tired);
       final size = sprite.size;
       final topLeft =
           box.globalToLocal(f.position) -

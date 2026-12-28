@@ -6,6 +6,8 @@ import '../../../application/game_sounds.dart';
 import '../../../domain/booster.dart';
 import '../../../domain/career.dart';
 import '../../../domain/life.dart';
+import '../../../domain/place_rules.dart';
+import '../../../domain/scenario_rules.dart';
 import '../../../domain/story_rules.dart';
 import '../../../domain/venture.dart';
 import '../widgets/life_bars.dart';
@@ -74,7 +76,7 @@ class _Home extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final engine = ref.watch(gameEngineProvider);
-    final (housing, partner, kids, cat, dreams) = ref.watch(
+    final (housing, partner, kids, cat, dreams, place) = ref.watch(
       gameControllerProvider.select(
         (s) => (
           engine.lifeChoice(s, LifeCategory.housing).id,
@@ -82,6 +84,7 @@ class _Home extends ConsumerWidget {
           engine.hasKidsAtHome(s),
           s.life.upgrades.contains('cat'),
           s.story.ventures,
+          s.story.place,
         ),
       ),
     );
@@ -91,6 +94,7 @@ class _Home extends ConsumerWidget {
       kids: kids,
       cat: cat,
       dreams: dreams,
+      place: place,
     );
   }
 }
@@ -182,15 +186,20 @@ class _OptionRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final engine = ref.watch(gameEngineProvider);
-    final (chosen, unlocked, cost) = ref.watch(
+    final (chosen, unlocked, cost, name) = ref.watch(
       gameControllerProvider.select(
         (s) => (
           engine.lifeChoice(s, option.category).id == option.id,
           engine.isLifeOptionUnlocked(s, option.id),
           engine.lifeCost(s, option.id),
+          engine.lifeOptionText(s, option).$1,
         ),
       ),
     );
+    final hard = ref.watch(
+      gameControllerProvider.select((s) => engine.conditionsOf(s)),
+    );
+    final blocked = hard.blockedLife.contains(option.id);
     final (icon, color) = look;
     final effects = lifeEffects(option);
 
@@ -203,7 +212,9 @@ class _OptionRow extends ConsumerWidget {
     if (chosen) {
       trailing = const DoneBadge('Yours');
     } else if (!unlocked) {
-      trailing = LockBadge(careerLadder[option.unlockRoleIndex].name);
+      trailing = LockBadge(
+        blocked ? hard.label : careerLadder[option.unlockRoleIndex].name,
+      );
     } else {
       trailing = FilledButton.tonal(
         key: Key('choose-${option.id}'),
@@ -218,7 +229,7 @@ class _OptionRow extends ConsumerWidget {
       color: color,
       dimmed: !unlocked,
       titleColor: chosen ? color : null,
-      title: '${option.name} · ${cost.formatCompact()}/day',
+      title: '$name · ${cost.formatCompact()}/day',
       subtitle: effects.isEmpty ? 'No extra effects' : effects,
       trailing: trailing,
       onTap: () => showDetails(context, (context, ref) {
@@ -228,8 +239,8 @@ class _OptionRow extends ConsumerWidget {
         return DetailsCard(
           icon: icon,
           color: color,
-          title: option.name,
-          description: option.description,
+          title: name,
+          description: engine.lifeOptionText(s, option).$2,
           facts: [
             ('Cost', '${engine.lifeCost(s, option.id).format()} a day'),
             ('Effects', effects.isEmpty ? 'None' : effects),
@@ -237,6 +248,8 @@ class _OptionRow extends ConsumerWidget {
           note: canChoose
               ? 'Costs rise with inflation and your lifestyle. You can '
                     'switch at any time.'
+              : engine.conditionsOf(s).blockedLife.contains(option.id)
+              ? 'Not possible now: ${hard.label}.'
               : 'Opens at ${careerLadder[option.unlockRoleIndex].name}.',
           action: isChosen
               ? const DoneBadge('Yours')

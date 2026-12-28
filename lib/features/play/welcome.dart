@@ -5,6 +5,10 @@ import '../../app/theme.dart';
 import '../../application/game_controller.dart';
 import '../../application/game_sounds.dart';
 import '../../application/settings.dart';
+import '../../domain/game_config.dart';
+import '../../domain/scenario_rules.dart';
+import 'hard_times_story.dart';
+import 'scenario_picker.dart';
 import 'tips.dart';
 import 'widgets/confetti.dart';
 
@@ -36,16 +40,47 @@ final welcomeProvider = NotifierProvider<WelcomeNotifier, bool>(
   WelcomeNotifier.new,
 );
 
-/// The story that starts a new life: money from the parents and help with
-/// the first bills. Pops in with a chime and confetti.
-class WelcomeOverlay extends ConsumerStatefulWidget {
+/// Told when an update made the saved life unplayable.
+const String newRulesNote =
+    'This update changes how time, prices and promotions work, so you start '
+    'a new life. Everything you bought in the Store is still yours.';
+
+/// What the [stars] from earlier lives bring to a new one.
+String legacyNote(int stars, GameConfig config) =>
+    'Your $stars ${stars == 1 ? 'star' : 'stars'} from earlier lives: '
+    '+${stars * config.tapPercentPerStar}% per tap and a bigger start.';
+
+/// What a new life opens with: first the choice of scenario, then its
+/// story.
+class WelcomeOverlay extends ConsumerWidget {
   const WelcomeOverlay({super.key});
 
   @override
-  ConsumerState<WelcomeOverlay> createState() => _WelcomeOverlayState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final id = ref.watch(
+      gameControllerProvider.select((s) => s.story.scenario),
+    );
+    if (id == null) return const ScenarioPicker();
+    final hard = ref
+        .watch(gameEngineProvider)
+        .scenarioOf(ref.read(gameControllerProvider))
+        .isHard;
+    return hard
+        ? HardTimesStory(key: ValueKey(id))
+        : WelcomeStory(key: ValueKey(id));
+  }
 }
 
-class _WelcomeOverlayState extends ConsumerState<WelcomeOverlay>
+/// The story that starts a life in the chosen scenario, and its goal. Pops
+/// in with a chime and confetti; hard times have [HardTimesStory] instead.
+class WelcomeStory extends ConsumerStatefulWidget {
+  const WelcomeStory({super.key});
+
+  @override
+  ConsumerState<WelcomeStory> createState() => _WelcomeStoryState();
+}
+
+class _WelcomeStoryState extends ConsumerState<WelcomeStory>
     with SingleTickerProviderStateMixin {
   late final AnimationController _intro = AnimationController(
     vsync: this,
@@ -70,9 +105,11 @@ class _WelcomeOverlayState extends ConsumerState<WelcomeOverlay>
 
   @override
   Widget build(BuildContext context) {
-    final config = ref.watch(gameEngineProvider).config;
+    final engine = ref.watch(gameEngineProvider);
+    final config = engine.config;
     final game = ref.watch(gameControllerProvider);
-    final cash = game.balance.formatCompact();
+    final scenario = engine.scenarioOf(game);
+    final (icon, color) = scenarioLook(scenario.id);
     final stars = game.story.legacyStars;
     final replaced = ref.read(gameControllerProvider.notifier).replacedByUpdate;
     final colors = Theme.of(context).colorScheme;
@@ -111,26 +148,21 @@ class _WelcomeOverlayState extends ConsumerState<WelcomeOverlay>
                               Container(
                                 width: 84,
                                 height: 84,
-                                decoration: const BoxDecoration(
+                                decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  gradient: LinearGradient(
-                                    colors: [
-                                      Color(0xFFFDE68A),
-                                      Color(0xFFF59E0B),
-                                    ],
-                                  ),
+                                  color: color,
                                 ),
-                                child: const Icon(
-                                  Icons.volunteer_activism_rounded,
+                                child: Icon(
+                                  icon,
                                   size: 44,
                                   color: Colors.white,
                                 ),
                               ),
                               const SizedBox(height: 16),
-                              const Text(
-                                'Welcome to adult life!',
+                              Text(
+                                scenario.name,
                                 textAlign: TextAlign.center,
-                                style: TextStyle(
+                                style: const TextStyle(
                                   fontSize: 24,
                                   fontWeight: FontWeight.w900,
                                 ),
@@ -138,9 +170,7 @@ class _WelcomeOverlayState extends ConsumerState<WelcomeOverlay>
                               const SizedBox(height: 12),
                               if (replaced) ...[
                                 const Text(
-                                  'This update changes how time, prices and '
-                                  'promotions work, so you start a new life. '
-                                  'Everything you bought in the Store is still yours.',
+                                  newRulesNote,
                                   key: Key('new-rules'),
                                   textAlign: TextAlign.center,
                                   style: TextStyle(fontSize: 15, height: 1.35),
@@ -149,10 +179,7 @@ class _WelcomeOverlayState extends ConsumerState<WelcomeOverlay>
                               ],
                               if (stars > 0) ...[
                                 Text(
-                                  'Your $stars ${stars == 1 ? 'star' : 'stars'} '
-                                  'from earlier lives: '
-                                  '+${stars * config.tapPercentPerStar}% per '
-                                  'tap and a bigger start.',
+                                  legacyNote(stars, config),
                                   key: const Key('legacy-stars'),
                                   textAlign: TextAlign.center,
                                   style: const TextStyle(
@@ -164,11 +191,7 @@ class _WelcomeOverlayState extends ConsumerState<WelcomeOverlay>
                                 const SizedBox(height: 12),
                               ],
                               Text(
-                                'Your parents gave you $cash and pay your bills for '
-                                'the first ${config.freeLivingDays} days, then half '
-                                'of them until day ${config.halfLivingDays}. Each tap '
-                                'uses energy, and how you live shapes your happiness '
-                                'and health. Earn enough to be free, and retire!',
+                                engine.openingStory(game),
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontSize: 16,
@@ -180,6 +203,11 @@ class _WelcomeOverlayState extends ConsumerState<WelcomeOverlay>
                           ),
                         ),
                       ),
+                      // Outside the scrolling part, so a long story never hides it.
+                      if (scenario.hasGoal) ...[
+                        const SizedBox(height: 14),
+                        GoalLine(scenario: scenario, large: true),
+                      ],
                       const SizedBox(height: 20),
                       SizedBox(
                         width: double.infinity,
@@ -189,11 +217,18 @@ class _WelcomeOverlayState extends ConsumerState<WelcomeOverlay>
                           ),
                           onPressed: () =>
                               ref.read(welcomeProvider.notifier).dismiss(),
-                          child: const Text(
-                            "Let's go!",
-                            style: TextStyle(fontSize: 18),
+                          child: Text(
+                            scenario.startLabel,
+                            style: const TextStyle(fontSize: 18),
                           ),
                         ),
+                      ),
+                      TextButton(
+                        key: const Key('other-scenario'),
+                        onPressed: () => ref
+                            .read(gameControllerProvider.notifier)
+                            .chooseScenario(null),
+                        child: const Text('Choose another life'),
                       ),
                     ],
                   ),

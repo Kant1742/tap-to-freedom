@@ -34,6 +34,7 @@ final class LifeOptionSpec {
     this.healthSpeedPercent = 100,
     this.refillPercent = 0,
     this.unlockRoleIndex = 0,
+    this.farFromFamily,
   });
 
   /// Stable id stored in save files. Never change it once released.
@@ -41,6 +42,10 @@ final class LifeOptionSpec {
   final LifeCategory category;
   final String name;
   final String description;
+
+  /// The name and description for whoever lives far from their family, if
+  /// the usual ones make no sense there.
+  final (String, String)? farFromFamily;
   final Money costPerDay;
 
   /// Happiness gained (or lost, if negative) each day, in [lifePoint]s.
@@ -65,6 +70,10 @@ const List<LifeOptionSpec> defaultLifeOptions = [
     category: LifeCategory.housing,
     name: "Parents' couch",
     description: 'Free, but Mom asks every day when you are moving out.',
+    farFromFamily: (
+      "A friend's couch",
+      'Free, but his girlfriend asks every day when you are moving out.',
+    ),
     costPerDay: Money.zero,
     happinessPerDay: -3 * _p ~/ 60,
     refillPercent: -10,

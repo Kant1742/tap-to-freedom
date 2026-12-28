@@ -8,6 +8,7 @@ import '../../../domain/career.dart';
 import '../../../domain/game_config.dart';
 import '../../../domain/life.dart';
 import '../../../domain/money.dart';
+import '../../../domain/scenario_rules.dart';
 import 'details_dialog.dart';
 import 'panel_row.dart';
 
@@ -103,6 +104,13 @@ class BoosterRow extends ConsumerWidget {
         ),
       ),
     );
+    final blockedBy = ref.watch(
+      gameControllerProvider.select(
+        (s) => engine.isBoosterBlocked(s, id)
+            ? engine.conditionsOf(s).label
+            : null,
+      ),
+    );
     final (icon, color) = _looks[id] ?? (Icons.star_rounded, Colors.amber);
     final upgrade = spec.kind == BoosterKind.upgrade;
 
@@ -121,6 +129,8 @@ class BoosterRow extends ConsumerWidget {
                   ref.read(gameControllerProvider.notifier).toggleUpgrade(id),
             )
           : const DoneBadge('Owned');
+    } else if (blockedBy != null) {
+      trailing = LockBadge(blockedBy);
     } else if (!unlocked) {
       trailing = LockBadge(careerLadder[spec.unlockRoleIndex].name);
     } else if (wait > 0) {

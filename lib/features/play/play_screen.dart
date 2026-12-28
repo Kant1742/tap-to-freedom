@@ -10,6 +10,7 @@ import 'money_notices.dart';
 import 'achievement_celebration.dart';
 import 'panel/game_panel.dart';
 import 'panel/panel_row.dart';
+import 'scenario_goal.dart';
 import 'tips.dart';
 import 'welcome.dart';
 import 'widgets/money_summary.dart';
@@ -91,6 +92,7 @@ class PlayScreen extends ConsumerWidget {
         screen,
         const Positioned.fill(child: WorkFloaters()),
         const Positioned.fill(child: AchievementCelebration()),
+        const Positioned.fill(child: ScenarioGoalWindow()),
         const AwayMessage(),
         const MoneyNotices(),
         if (ref.watch(gameControllerProvider.select((s) => s.isOver)))

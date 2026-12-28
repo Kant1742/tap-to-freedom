@@ -1,0 +1,181 @@
+import 'game_config.dart';
+import 'game_engine.dart';
+import 'game_state.dart';
+import 'career.dart';
+import 'conditions.dart';
+import 'investment.dart';
+import 'life.dart';
+import 'life_event.dart';
+import 'random.dart';
+import 'money.dart';
+import 'scenario.dart';
+import 'story_rules.dart';
+
+/// The rules of scenarios: how a life starts, and whether its goal is
+/// reached.
+extension ScenarioRules on GameEngine {
+  /// The scenario called [id]. The first one stands in for one not chosen
+  /// yet, or no longer in the game.
+  ScenarioSpec scenarioById(String? id) => config.scenarios.firstWhere(
+    (s) => s.id == id,
+    orElse: () => config.scenarios.first,
+  );
+
+  /// The story that opens the chosen life, with its starting money and who
+  /// pays the first bills.
+  String openingStory(GameState s) {
+    // Whole amounts, without cents.
+    String dollars(Money money) => money.format().replaceFirst('.00', '');
+    final scenario = scenarioOf(s);
+    final intro = scenario.intro
+        .replaceAll('{cash}', dollars(s.balance))
+        .replaceAll('{debt}', dollars(-s.balance));
+    if (!scenario.parentsHelp) return intro;
+    return '$intro\n\nYour parents pay your bills for '
+        '${config.freeLivingDays} days, then half until day '
+        '${config.halfLivingDays}.';
+  }
+
+  ScenarioSpec scenarioOf(GameState s) => scenarioById(s.story.scenario);
+
+  int startingAge(GameState s) =>
+      scenarioOf(s).startingAgeYears ?? config.startingAgeYears;
+
+  /// The hard times that hold now; the usual rules if none do.
+  Conditions conditionsOf(GameState s) {
+    if (s.story.flags.isEmpty) return const Conditions();
+    final hard = scenarioOf(s).conditions;
+    return hard != null && s.story.flags.contains(hard.flag)
+        ? hard
+        : const Conditions();
+  }
+
+  /// What the team and businesses earn, in percent of the usual. A
+  /// generator makes up for power cuts.
+  int workPercent(GameState s) =>
+      s.story.flags.contains(generatorFlag) ? 100 : conditionsOf(s).workPercent;
+
+  /// Money in investments that hard times have blocked.
+  Money frozenMoney(GameState s) => conditionsOf(s).blockedInvestments.fold(
+    Money.zero,
+    (sum, id) => sum + (s.holdings[id]?.value ?? Money.zero),
+  );
+
+  /// What the player owns and can use, for goals.
+  Money usableWorth(GameState s) => netWorth(s) - frozenMoney(s);
+
+  /// Whether the player has been called to the front and has to answer
+  /// before doing anything else.
+  bool isCalledUp(GameState s) => s.story.pendingEvent == deployedEventId;
+
+  /// The end of a day in hard times: they may be over, and once a year the
+  /// letter from the army may come.
+  GameState hardTimesDay(GameState s) {
+    final hard = conditionsOf(s);
+    if (hard.flag.isEmpty || s.isOver) return s;
+    final day = s.elapsedMinutes ~/ GameConfig.minutesPerDay;
+    final last = hard.endsAfterDays;
+    if (last != null && day >= last) {
+      return s.copyWith(
+        story: s.story.copyWith(flags: {...s.story.flags}..remove(hard.flag)),
+      );
+    }
+    if (hard.deploymentBp > 0 && day % GameConfig.daysPerYear == 0) {
+      final dice = GameRandom((s.rngSeed ^ (s.elapsedMinutes * 7919)) + 5)
+        ..nextDouble();
+      if (dice.chance(hard.deploymentBp / GameConfig.basisPointsPerUnit)) {
+        return s.copyWith(
+          story: s.story.copyWith(pendingEvent: deployedEventId),
+        );
+      }
+    }
+    return s;
+  }
+
+  /// The investments [scenario] starts with.
+  Map<String, Holding> startingHoldings(ScenarioSpec scenario) => {
+    for (final e in scenario.startingHoldings.entries)
+      e.key: Holding(value: e.value, invested: e.value),
+  };
+
+  /// Everything learned in the roles below the one [scenario] starts in.
+  Map<String, int> startingUpgrades(ScenarioSpec scenario) => {
+    for (final u in config.upgrades)
+      if (u.unlockRoleIndex < scenario.startingRoleIndex)
+        u.id: u.maxLevel ?? careerLadder[u.unlockRoleIndex].levels!,
+  };
+
+  /// Counts a day that just ended toward a goal of happy days.
+  GameState countGoalDay(GameState s) {
+    if (scenarioOf(s).goalKind != GoalKind.happyDays ||
+        s.story.goalStatus != GoalStatus.open ||
+        s.life.happiness <= config.highHappiness * lifePoint) {
+      return s;
+    }
+    return s.copyWith(story: s.story.copyWith(goalDays: s.story.goalDays + 1));
+  }
+
+  bool _isGoalMet(GameState s, ScenarioSpec scenario) =>
+      switch (scenario.goalKind) {
+        GoalKind.none => false,
+        GoalKind.passiveIncome =>
+          passiveIncomePerDay(s) >= Money.dollars(scenario.goalAmount),
+        GoalKind.survive => ageYears(s) >= scenario.goalAmount && !s.isOver,
+        GoalKind.netWorth =>
+          usableWorth(s) >= Money.dollars(scenario.goalAmount),
+        GoalKind.happyDays => s.story.goalDays >= scenario.goalAmount,
+        GoalKind.venture => s.story.ventures.contains(scenario.goalVenture),
+      };
+
+  /// Records the goal as reached, or as missed once the player is too old
+  /// for it. Either way life goes on. Returns the same state when nothing
+  /// changed.
+  GameState withGoalChecked(GameState s) {
+    final scenario = scenarioOf(s);
+    if (!scenario.hasGoal || s.story.goalStatus != GoalStatus.open) return s;
+    final limit = scenario.beforeAge;
+    if (limit != null && ageYears(s) >= limit) {
+      return s.copyWith(story: s.story.copyWith(goalStatus: GoalStatus.missed));
+    }
+    if (!_isGoalMet(s, scenario)) return s;
+    return s.copyWith(
+      story: s.story.copyWith(
+        goalStatus: GoalStatus.reached,
+        goalsReached: {...s.story.goalsReached, scenario.id},
+      ),
+    );
+  }
+
+  /// The stars the goal adds to this life.
+  int goalStars(GameState s) =>
+      s.story.goalStatus == GoalStatus.reached ? scenarioOf(s).stars : 0;
+
+  /// How far along the goal is, in words.
+  String goalProgress(GameState s) {
+    final scenario = scenarioOf(s);
+    switch (s.story.goalStatus) {
+      case GoalStatus.reached:
+        return 'Reached!';
+      case GoalStatus.missed:
+        return 'Not reached in time';
+      case GoalStatus.open:
+        break;
+    }
+    return switch (scenario.goalKind) {
+      GoalKind.none => '',
+      GoalKind.survive => 'Age ${ageYears(s)} of ${scenario.goalAmount}',
+      GoalKind.passiveIncome =>
+        '${passiveIncomePerDay(s).formatCompact()} of '
+            '${Money.dollars(scenario.goalAmount).formatCompact()} a day',
+      GoalKind.netWorth =>
+        '${usableWorth(s).formatCompact()} of '
+            '${Money.dollars(scenario.goalAmount).formatCompact()}',
+      GoalKind.happyDays =>
+        '${(s.story.goalDays / GameConfig.daysPerYear).toStringAsFixed(1)} of '
+            '${scenario.goalAmount ~/ GameConfig.daysPerYear} years',
+      GoalKind.venture =>
+        '${s.balance.formatCompact()} of '
+            '${venturePrice(s, scenario.goalVenture!).formatCompact()}',
+    };
+  }
+}

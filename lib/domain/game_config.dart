@@ -1,9 +1,12 @@
 import 'money.dart';
 import 'booster.dart';
+import 'conditions.dart';
 import 'investment.dart';
 import 'life.dart';
 import 'life_event.dart';
 import 'one_time_item.dart';
+import 'place.dart';
+import 'scenario.dart';
 import 'skill.dart';
 import 'upgrade.dart';
 import 'venture.dart';
@@ -65,6 +68,7 @@ final class GameConfig {
     this.lowHappinessRefillPercent = 50,
     this.lowHappinessTapPercent = 80,
     this.highHappinessTapPercent = 110,
+    this.tiredTapPercent = 50,
     this.goodDayHappiness = lifePoint * 2 ~/ 60,
     this.debtHappiness = lifePoint * 5 ~/ 60,
     this.exhaustionHappiness = lifePoint * 3 ~/ 60,
@@ -88,7 +92,7 @@ final class GameConfig {
     this.kidsCostPerDay = const Money.dollars(14),
     this.dealTaps = 1000,
     this.dealDays = 200,
-    this.events = defaultEvents,
+    this.events = const [...defaultEvents, ...hardTimesEvents],
     this.firstEventDay = 60,
     this.eventEveryDays = const [110, 130, 160, 240, 300, 380, 450],
     this.eventRepeatGap = 9,
@@ -97,12 +101,16 @@ final class GameConfig {
     this.tapPercentPerStar = 2,
     this.cashPerStar = const Money.dollars(20),
     this.maxLegacyStars = 60,
+    this.scenarios = defaultScenarios,
+    this.places = defaultPlaces,
+    this.placeDay = 75,
   });
 
   /// In-game minutes that pass on each real-time tick (one tick per second).
   final int gameMinutesPerTick;
 
-  /// The character's age when a new game starts.
+  /// The character's age and cash when a new game starts, unless its
+  /// scenario says otherwise.
   final int startingAgeYears;
 
   final Money startingBalance;
@@ -227,6 +235,9 @@ final class GameConfig {
   final int lowHappinessTapPercent;
   final int highHappinessTapPercent;
 
+  /// What a tap still pays, and does for a project, with no energy left.
+  final int tiredTapPercent;
+
   /// Daily happiness changes, in life points: a day that ended richer, a
   /// day that ended in debt, and each time energy ran out (counted up to
   /// [exhaustionsCountedPerDay] a day).
@@ -301,6 +312,14 @@ final class GameConfig {
   final int tapPercentPerStar;
   final Money cashPerStar;
   final int maxLegacyStars;
+
+  /// The ways to start a life, and their goals. The first is the usual one.
+  final List<ScenarioSpec> scenarios;
+
+  /// Places to live, and the day the player chooses one: after five minutes
+  /// of play, when the parents stop paying all the bills.
+  final List<PlaceSpec> places;
+  final int placeDay;
 
   static const int minutesPerDay = 24 * 60;
   static const int daysPerYear = 365;

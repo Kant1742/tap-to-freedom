@@ -6,14 +6,23 @@ import '../../domain/money.dart';
 /// One floating +$X, shown where the player tapped.
 @immutable
 class Floater {
-  const Floater(this.id, this.position, this.amount, {this.note});
+  const Floater(
+    this.id,
+    this.position,
+    this.amount, {
+    this.note,
+    this.tired = false,
+  });
 
   final int id;
   final Offset position;
   final Money amount;
 
+  /// Whether the tap paid less for lack of energy.
+  final bool tired;
+
   /// Shown instead of the amount when the tap earned nothing, such as
-  /// "Too tired".
+  /// "Asleep".
   final String? note;
 }
 
@@ -32,12 +41,12 @@ class WorkFeedback extends ChangeNotifier {
   /// Counts taps; the character listens to it to bounce.
   final ValueNotifier<int> taps = ValueNotifier(0);
 
-  void worked(Offset position, Money amount) {
-    _add(Floater(_nextId++, position, amount));
+  void worked(Offset position, Money amount, {bool tired = false}) {
+    _add(Floater(_nextId++, position, amount, tired: tired));
     taps.value++;
   }
 
-  /// A tap that earned nothing: shows [note], such as "Too tired".
+  /// A tap that earned nothing: shows [note], such as "Asleep".
   void noWork(Offset position, String note) {
     _add(Floater(_nextId++, position, Money.zero, note: note));
   }

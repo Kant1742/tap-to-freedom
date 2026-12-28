@@ -27,6 +27,7 @@ const roundNumbers = GameConfig(
   items: _items,
   skills: _skills,
   events: [],
+  places: [],
 );
 
 const List<UpgradeSpec> _upgrades = [

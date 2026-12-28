@@ -40,7 +40,12 @@ computer or a phone. Also for Android and iOS, built with Flutter.
   tools and your team move in with you.
 - **A life, not just a number.** Energy, happiness and health all matter. Choose
   your home, food, health care and holidays, and live with the results.
-- **27 life events with real choices.** Find a wallet, fall in love, survive a
+- **14 lives to choose from.** Start fresh at 18, deep in student debt or as a
+  young father, or live through a war, a layoff or a lockdown. Most have a goal
+  to reach in time.
+- **A big decision after five minutes.** Move to the big city, go abroad or stay
+  near your family. It changes your pay, your costs and the view from your window.
+- **40 life events with real choices.** Find a wallet, fall in love, survive a
   recession, watch your child play Tree Number Two.
 - **A market with a memory.** Stocks, bonds and inflation replay real US market
   history from 1970 to 2025, in runs of real years. Options and crypto are there
