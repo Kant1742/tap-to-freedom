@@ -1,0 +1,1028 @@
+import 'dart:math';
+
+import 'package:flutter/rendering.dart';
+
+import 'character_look.dart';
+import 'character_pose.dart';
+
+/// Draws the character in [look], standing as [pose] says. Every part has a
+/// dark outline and a light side (top left) and a shaded side.
+///
+/// The size's height is the character's height. Raised arms and jumps are
+/// drawn outside of it.
+class CharacterPainter extends CustomPainter {
+  CharacterPainter({required this.look, required this.pose});
+
+  final CharacterLook look;
+  final CharacterPose pose;
+
+  /// The drawing's units in the height of the box.
+  static const double unitsTall = 246;
+
+  static const _outline = Color(0xFF2B1B2C);
+  static const _skin = Color(0xFFFFC79C);
+  static const _skinShade = Color(0xFFE99B72);
+  static const _white = Color(0xFFFFFFFF);
+  static const _hairColor = Color(0xFF5B3426);
+  static const _hairLight = Color(0xFF8A5238);
+  static const _hairDark = Color(0xFF3F2220);
+
+  /// Half of the outline's width, around every part.
+  static const double _line = 1.7;
+
+  static const double _upperArm = 35;
+  static const double _foreArm = 34;
+  static const double _thigh = 33.5;
+  static const double _shin = 32.5;
+  static const Offset _shoulder = Offset(29, -56);
+
+  static Paint _fill(Color c) => Paint()..color = c;
+  static Paint _stroke(Color c, double width) => Paint()
+    ..color = c
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = width
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round;
+  static final Paint _ink = _stroke(_outline, 2 * _line);
+
+  static Color _dark(Color c, [double by = 0.24]) =>
+      Color.lerp(c, const Color(0xFF241345), by)!;
+  static Color _light(Color c, [double by = 0.22]) =>
+      Color.lerp(c, _white, by)!;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final unit = size.height / unitsTall;
+    canvas
+      ..save()
+      ..translate(size.width / 2, size.height - 4 * unit)
+      ..scale(unit);
+    _shadow(canvas);
+    canvas.translate(0, -pose.lift);
+
+    final hips = Offset(pose.sway, -76 + pose.crouch);
+    if (look.backpack) {
+      _inBody(canvas, hips, () => _backpack(canvas));
+    }
+    _leg(canvas, hips + const Offset(-11, 0), pose.leftFoot, -1);
+    _leg(canvas, hips + const Offset(11, 0), pose.rightFoot, 1);
+    _inBody(canvas, hips, () {
+      _neck(canvas);
+      _torso(canvas);
+      _head(canvas);
+      _arm(canvas, -1, pose.leftHand);
+      _arm(canvas, 1, pose.rightHand);
+    });
+    canvas.restore();
+  }
+
+  void _inBody(Canvas canvas, Offset hips, VoidCallback draw) {
+    canvas
+      ..save()
+      ..translate(hips.dx, hips.dy)
+      ..rotate(pose.lean);
+    draw();
+    canvas.restore();
+  }
+
+  /// The shadow shrinks as the character leaves the floor.
+  void _shadow(Canvas canvas) {
+    final near = (1 - pose.lift / 120).clamp(0.35, 1.0);
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(pose.sway * 0.4, 1),
+        width: 96 * near,
+        height: 13 * near,
+      ),
+      _fill(const Color(0xFF1B1030).withValues(alpha: 0.24 * near)),
+    );
+  }
+
+  // --- limbs ---------------------------------------------------------------
+
+  /// Where the elbow or knee is, between [from] and [to]. [side] says which
+  /// way it bends, from -1 to 1. A target out of reach gives a straight limb.
+  static (Offset, Offset) _bend(
+    Offset from,
+    Offset to,
+    double upper,
+    double lower,
+    double side,
+  ) {
+    var d = to - from;
+    final reach = upper + lower - 0.5;
+    if (d.distance > reach) d = d / d.distance * reach;
+    final length = max(d.distance, 1.0);
+    final along =
+        (upper * upper - lower * lower + length * length) / (2 * length);
+    final out = sqrt(max(0, upper * upper - along * along)) * side;
+    final dir = d / length;
+    return (from + dir * along + Offset(-dir.dy, dir.dx) * out, from + d);
+  }
+
+  /// A round segment from [a] to [b] that gets thinner along the way.
+  static void _segment(
+    Canvas canvas,
+    Offset a,
+    Offset b,
+    double ra,
+    double rb,
+    Paint paint,
+  ) {
+    final d = b - a;
+    if (d.distance > 0.1) {
+      final n = Offset(-d.dy, d.dx) / d.distance;
+      canvas.drawPath(
+        Path()
+          ..addPolygon([a + n * ra, b + n * rb, b - n * rb, a - n * ra], true),
+        paint,
+      );
+    }
+    canvas
+      ..drawCircle(a, ra, paint)
+      ..drawCircle(b, rb, paint);
+  }
+
+  /// One bent limb: outline, shaded side and lit side.
+  static void _limb(
+    Canvas canvas,
+    Offset a,
+    Offset joint,
+    Offset b,
+    (double, double, double) radii,
+    Color color,
+  ) {
+    final (ra, rj, rb) = radii;
+    void draw(double grow, Offset move, Paint paint) {
+      _segment(canvas, a + move, joint + move, ra + grow, rj + grow, paint);
+      _segment(canvas, joint + move, b + move, rj + grow, rb + grow, paint);
+    }
+
+    draw(_line, Offset.zero, _fill(_outline));
+    draw(-_line * 0.5, Offset.zero, _fill(_dark(color)));
+    draw(-_line * 0.5 - 1.7, const Offset(-1.7, -0.6), _fill(color));
+  }
+
+  void _leg(Canvas canvas, Offset hip, Offset foot, double side) {
+    final ankle = foot + const Offset(0, -11);
+    final (knee, end) = _bend(hip, ankle, _thigh, _shin, -side);
+    _shoe(canvas, end + const Offset(0, 11), side);
+    _limb(canvas, hip, knee, end, (14.5, 11.5, 10), look.trousers);
+    if (look.sneakers) {
+      // Turned-up trouser legs.
+      final cuff = RRect.fromRectAndRadius(
+        Rect.fromCenter(center: end + const Offset(0, 2), width: 22, height: 8),
+        const Radius.circular(3),
+      );
+      canvas
+        ..drawRRect(cuff, _ink)
+        ..drawRRect(cuff, _fill(_light(look.trousers, 0.4)));
+    }
+  }
+
+  void _shoe(Canvas canvas, Offset foot, double side) {
+    canvas
+      ..save()
+      ..translate(foot.dx, foot.dy)
+      ..scale(side, 1);
+    final upper = Path()
+      ..moveTo(-10, -4)
+      ..lineTo(-10, -14)
+      ..lineTo(8, -14)
+      ..cubicTo(10, -9, 21, -10, 22, -3)
+      ..close();
+    final sole = RRect.fromLTRBR(-12, -5, 23.5, 0.5, const Radius.circular(3));
+    canvas
+      ..drawPath(upper, _ink)
+      ..drawRRect(sole, _ink)
+      ..drawPath(upper, _fill(look.shoes))
+      ..drawRRect(sole, _fill(look.sneakers ? _white : _dark(look.shoes, 0.5)));
+    if (look.sneakers) {
+      final lace = _stroke(_dark(look.shoes, 0.35), 1.6);
+      canvas
+        ..drawLine(const Offset(5, -11), const Offset(9, -13.5), lace)
+        ..drawLine(const Offset(9, -8.5), const Offset(12.5, -11), lace);
+    } else {
+      canvas.drawLine(
+        const Offset(8, -10),
+        const Offset(15, -7.5),
+        _stroke(_light(look.shoes, 0.4), 1.8),
+      );
+    }
+    canvas.restore();
+  }
+
+  void _arm(Canvas canvas, double side, Offset hand) {
+    final from = Offset(_shoulder.dx * side, _shoulder.dy);
+    // Elbows point outwards with the hands low, and down with them high.
+    final high = ((from.dy + 30 - hand.dy) / 24).clamp(0.0, 1.0);
+    final down = (side * (hand.dx - from.dx) / 12).clamp(-1.0, 1.0);
+    final bend = side * (high * down - (1 - high));
+    final (elbow, wrist) = _bend(from, hand, _upperArm, _foreArm, bend);
+    final sleeve = look.jacket ?? look.top;
+    final along = (wrist - elbow) / max((wrist - elbow).distance, 1);
+    final end = elbow + (wrist - elbow) * 0.86;
+    if (look.rolledSleeves) {
+      _limb(canvas, from, elbow, wrist, (8, 7, 5.8), _skin);
+      final cuff = elbow + (wrist - elbow) * 0.12;
+      _limb(canvas, from, elbow, cuff, (10.8, 9.6, 9), sleeve);
+      final across = Offset(-along.dy, along.dx) * 8;
+      canvas.drawLine(
+        cuff - across,
+        cuff + across,
+        _stroke(_light(sleeve, 0.35), 3.4),
+      );
+    } else {
+      _limb(canvas, from, elbow, end, (11.2, 9.6, 8), sleeve);
+      if (look.jacket != null) {
+        // A strip of the shirt's cuff.
+        final across = Offset(-along.dy, along.dx) * 6.4;
+        final at = end + along * 7;
+        canvas
+          ..drawLine(at - across, at + across, _stroke(_outline, 7))
+          ..drawLine(at - across, at + across, _stroke(look.top, 3.8));
+      }
+    }
+    // The sleeve grows out of the shoulder, without an outline between them.
+    canvas
+      ..save()
+      ..clipPath(_body)
+      ..drawCircle(from, look.rolledSleeves ? 13.6 : 14, _fill(sleeve))
+      ..restore();
+    final watch = look.watch;
+    if (watch != null && side < 0) {
+      final at = end + along * 5;
+      final across = Offset(-along.dy, along.dx) * 7.4;
+      canvas
+        ..drawLine(at - across, at + across, _stroke(_outline, 7.4))
+        ..drawLine(at - across, at + across, _stroke(watch, 4.2))
+        ..drawCircle(at, 5.6, _fill(_outline))
+        ..drawCircle(at, 4.2, _fill(watch))
+        ..drawCircle(at, 2.7, _fill(_white));
+    }
+    final holding = look.coffee && side > 0;
+    if (holding) _coffee(canvas, wrist);
+    _hand(canvas, wrist + along * 5, along, side, gripping: holding);
+  }
+
+  /// A loose fist with a thumb; [along] is the way the forearm points.
+  void _hand(
+    Canvas canvas,
+    Offset at,
+    Offset along,
+    double side, {
+    bool gripping = false,
+  }) {
+    canvas
+      ..save()
+      ..translate(at.dx, at.dy)
+      ..rotate(gripping ? 0 : atan2(along.dy, along.dx) - pi / 2)
+      ..scale(-side, 1);
+    final palm = RRect.fromLTRBAndCorners(
+      -8.6,
+      -8,
+      8.6,
+      10,
+      topLeft: const Radius.circular(6),
+      topRight: const Radius.circular(6),
+      bottomLeft: const Radius.circular(8),
+      bottomRight: const Radius.circular(8),
+    );
+    final thumb = RRect.fromLTRBR(3.4, -6, 10.6, 5.5, const Radius.circular(4));
+    canvas
+      ..drawRRect(palm, _ink)
+      ..drawRRect(palm, _fill(_skin));
+    final crease = _stroke(_skinShade, 1.6);
+    for (final x in [-4.2, 0.4]) {
+      canvas.drawLine(Offset(x, 4), Offset(x, 8), crease);
+    }
+    canvas
+      ..drawRRect(thumb, _stroke(_skinShade, 2.4))
+      ..drawRRect(thumb, _fill(_skin))
+      ..restore();
+  }
+
+  void _coffee(Canvas canvas, Offset hand) {
+    canvas
+      ..save()
+      ..translate(hand.dx, hand.dy - 6);
+    final cup = Path()
+      ..addPolygon(const [
+        Offset(-9, -16),
+        Offset(9, -16),
+        Offset(6.5, 16),
+        Offset(-6.5, 16),
+      ], true);
+    final lid = RRect.fromLTRBR(-11, -21, 11, -14, const Radius.circular(3));
+    final sleeve = Path()
+      ..addPolygon(const [
+        Offset(-8.3, -7),
+        Offset(8.3, -7),
+        Offset(7.2, 6),
+        Offset(-7.2, 6),
+      ], true);
+    canvas
+      ..drawPath(cup, _ink)
+      ..drawRRect(lid, _ink)
+      ..drawPath(cup, _fill(const Color(0xFFFFF7ED)))
+      ..drawPath(sleeve, _fill(const Color(0xFF16A34A)))
+      ..drawRRect(lid, _fill(const Color(0xFF6B4226)))
+      ..restore();
+  }
+
+  // --- body ----------------------------------------------------------------
+
+  void _backpack(Canvas canvas) {
+    final pack = RRect.fromLTRBR(-38, -62, 38, -6, const Radius.circular(16));
+    canvas
+      ..drawRRect(pack, _ink)
+      ..drawRRect(pack, _fill(const Color(0xFFF59E0B)));
+  }
+
+  void _neck(Canvas canvas) {
+    canvas
+      ..drawRRect(
+        RRect.fromLTRBR(-10, -86, 10, -58, const Radius.circular(4)),
+        _ink,
+      )
+      ..drawRect(const Rect.fromLTRB(-10, -86, 10, -56), _fill(_skinShade));
+  }
+
+  static final Path _body = Path()
+    ..moveTo(-13, -69)
+    ..cubicTo(-26, -67, -38, -64, -38, -50)
+    ..cubicTo(-36, -30, -29, -14, -28, 8)
+    ..quadraticBezierTo(0, 13, 28, 8)
+    ..cubicTo(29, -14, 36, -30, 38, -50)
+    ..cubicTo(38, -64, 26, -67, 13, -69)
+    ..quadraticBezierTo(0, -62, -13, -69)
+    ..close();
+
+  static Path _polygon(List<Offset> points) => Path()..addPolygon(points, true);
+
+  void _torso(Canvas canvas) {
+    final outer = look.jacket ?? look.top;
+    if (look.hoodie) {
+      final hood = Path()
+        ..moveTo(-27, -62)
+        ..cubicTo(-30, -84, -12, -80, 0, -80)
+        ..cubicTo(12, -80, 30, -84, 27, -62)
+        ..close();
+      canvas
+        ..drawPath(hood, _ink)
+        ..drawPath(hood, _fill(_dark(look.top, 0.38)))
+        // The neck again, now in front of the hood.
+        ..drawRect(const Rect.fromLTRB(-9, -84, 9, -58), _fill(_skinShade));
+    }
+    canvas
+      ..drawPath(_body, _ink)
+      ..save()
+      ..clipPath(_body)
+      ..drawPath(_body, _fill(outer))
+      // The side away from the light.
+      ..drawPath(
+        Path()
+          ..moveTo(40, -72)
+          ..lineTo(24, -66)
+          ..cubicTo(26, -40, 14, -18, 15, 16)
+          ..lineTo(40, 16)
+          ..close(),
+        _fill(_dark(outer)),
+      );
+    if (look.hoodie) {
+      _hoodie(canvas);
+    } else if (look.jacket != null) {
+      _suit(canvas, look.jacket!);
+    } else {
+      _shirt(canvas);
+    }
+    canvas.restore();
+    if (look.jacket == null && !look.hoodie) _collar(canvas);
+    if (look.backpack) {
+      for (final side in [-1.0, 1.0]) {
+        final strap = Path()
+          ..moveTo(21 * side, -66)
+          ..quadraticBezierTo(24 * side, -40, 25 * side, -8);
+        canvas
+          ..drawPath(strap, _stroke(_outline, 10))
+          ..drawPath(strap, _stroke(const Color(0xFFF59E0B), 6.6));
+      }
+    }
+    if (look.lanyard) {
+      final cord = _stroke(const Color(0xFFF43F5E), 2.6);
+      canvas.drawPath(
+        Path()
+          ..moveTo(-11, -66)
+          ..lineTo(0, -34)
+          ..lineTo(11, -66),
+        cord,
+      );
+      _badge(canvas, const Offset(0, -25), const Color(0xFFF43F5E));
+    }
+    if (look.badge) {
+      _badge(canvas, const Offset(16, -34), const Color(0xFF2563EB));
+    }
+  }
+
+  void _badge(Canvas canvas, Offset at, Color band) {
+    final card = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: at, width: 15, height: 19),
+      const Radius.circular(2.6),
+    );
+    canvas
+      ..drawRRect(card, _stroke(_outline, 2.6))
+      ..drawRRect(card, _fill(_white))
+      ..drawRect(Rect.fromLTWH(at.dx - 7.5, at.dy - 7.5, 15, 4.5), _fill(band))
+      ..drawCircle(at + const Offset(-2.6, 2.6), 2.6, _fill(_skinShade))
+      ..drawLine(
+        at + const Offset(2.2, 1.6),
+        at + const Offset(5, 1.6),
+        _stroke(const Color(0xFF94A3B8), 1.4),
+      )
+      ..drawLine(
+        at + const Offset(2.2, 4.8),
+        at + const Offset(5, 4.8),
+        _stroke(const Color(0xFF94A3B8), 1.4),
+      );
+  }
+
+  void _hoodie(Canvas canvas) {
+    final pocket = Path()
+      ..moveTo(-14, -14)
+      ..lineTo(14, -14)
+      ..lineTo(21, 4)
+      ..lineTo(-21, 4)
+      ..close();
+    canvas
+      ..drawPath(pocket, _fill(_dark(look.top, 0.16)))
+      ..drawPath(pocket, _stroke(_dark(look.top, 0.5), 1.8))
+      ..drawLine(
+        const Offset(-30, 6),
+        const Offset(30, 6),
+        _stroke(_dark(look.top, 0.38), 6),
+      );
+    final string = _stroke(_white, 2.4);
+    canvas
+      ..drawLine(const Offset(-12, -62), const Offset(-13, -44), string)
+      ..drawLine(const Offset(12, -62), const Offset(13, -46), string);
+  }
+
+  void _shirt(Canvas canvas) {
+    final seam = _stroke(_dark(look.top, 0.34), 1.6);
+    canvas.drawLine(const Offset(0, -62), const Offset(0, 12), seam);
+    if (look.tie != null) {
+      _tie(canvas, look.tie!, -8);
+    } else {
+      for (final y in [-46.0, -33.0, -20.0, -7.0]) {
+        canvas.drawCircle(Offset(3.6, y), 1.5, _fill(_dark(look.top, 0.5)));
+      }
+    }
+    // The belt.
+    canvas
+      ..drawRect(
+        const Rect.fromLTRB(-30, 2, 30, 14),
+        _fill(const Color(0xFF4A2A1B)),
+      )
+      ..drawRect(
+        const Rect.fromLTRB(-5, 2.5, 5, 9),
+        _fill(const Color(0xFFFBBF24)),
+      );
+  }
+
+  void _collar(Canvas canvas) {
+    for (final side in [-1.0, 1.0]) {
+      final wing = _polygon([
+        Offset(12 * side, -73),
+        const Offset(0, -61),
+        Offset(9 * side, -51),
+        Offset(17 * side, -65),
+      ]);
+      canvas
+        ..drawPath(wing, _stroke(_outline, 2.6))
+        ..drawPath(wing, _fill(side < 0 ? _light(look.top) : look.top));
+    }
+  }
+
+  void _tie(Canvas canvas, Color color, double end) {
+    final knot = _polygon(const [
+      Offset(-5, -62),
+      Offset(5, -62),
+      Offset(3.2, -53),
+      Offset(-3.2, -53),
+    ]);
+    final blade = _polygon([
+      const Offset(-3, -53),
+      const Offset(3, -53),
+      Offset(7, end - 7),
+      Offset(0, end),
+      Offset(-7, end - 7),
+    ]);
+    canvas
+      ..drawPath(blade, _stroke(_outline, 2.6))
+      ..drawPath(blade, _fill(color))
+      ..save()
+      ..clipPath(blade)
+      ..drawRect(Rect.fromLTRB(1.2, -53, 10, end), _fill(_dark(color, 0.22)))
+      ..restore()
+      ..drawPath(knot, _stroke(_outline, 2.6))
+      ..drawPath(knot, _fill(_light(color, 0.15)));
+  }
+
+  void _suit(Canvas canvas, Color jacket) {
+    final vest = look.vest;
+    final opening = _polygon(const [
+      Offset(-15, -74),
+      Offset(15, -74),
+      Offset(1, -8),
+    ]);
+    canvas
+      ..drawPath(opening, _fill(look.top))
+      ..save()
+      ..clipPath(opening);
+    if (vest != null) {
+      canvas
+        ..drawPath(
+          _polygon(const [
+            Offset(-20, -50),
+            Offset(0, -30),
+            Offset(20, -50),
+            Offset(20, 0),
+            Offset(-20, 0),
+          ]),
+          _fill(vest),
+        )
+        ..drawCircle(const Offset(0, -23), 1.5, _fill(_outline));
+    }
+    canvas.restore();
+    _tie(canvas, look.tie!, vest == null ? -14 : -29);
+    _collar(canvas);
+    for (final side in [-1.0, 1.0]) {
+      final lapel = _polygon([
+        Offset(14 * side, -72),
+        const Offset(1, -6),
+        Offset(21 * side, -40),
+        Offset(16.5 * side, -45),
+        Offset(25 * side, -52),
+        Offset(20 * side, -70),
+      ]);
+      canvas
+        ..drawPath(lapel, _stroke(_outline, 2.4))
+        ..drawPath(
+          lapel,
+          _fill(side < 0 ? _light(jacket, 0.14) : _dark(jacket, 0.12)),
+        );
+    }
+    final edge = _stroke(_dark(jacket, 0.62), 2);
+    canvas
+      ..drawPath(
+        Path()
+          ..moveTo(1, -6)
+          ..quadraticBezierTo(2, 4, 8, 14),
+        edge,
+      )
+      ..drawCircle(const Offset(-2.4, -1), 2, _fill(_outline))
+      // Pocket flaps.
+      ..drawLine(const Offset(-24, -4), const Offset(-14, -2.4), edge)
+      ..drawLine(const Offset(24, -4), const Offset(14, -2.4), edge);
+    final square = look.pocketSquare;
+    if (square != null) {
+      final cloth = _polygon(const [
+        Offset(18, -33),
+        Offset(20, -42),
+        Offset(23.5, -37.5),
+        Offset(27, -42),
+        Offset(29, -33),
+      ]);
+      canvas
+        ..drawPath(cloth, _stroke(_outline, 2.2))
+        ..drawPath(cloth, _fill(square))
+        ..drawLine(
+          const Offset(17, -32.5),
+          const Offset(30, -32.5),
+          _stroke(_dark(jacket, 0.62), 2.6),
+        );
+    }
+  }
+
+  // --- head ----------------------------------------------------------------
+
+  /// The head's middle is (0, 0): the hair starts near -44, the chin is at 38.
+  void _head(Canvas canvas) {
+    final turn = pose.headTurn;
+    canvas
+      ..save()
+      ..translate(0, -74 + pose.headDrop)
+      ..rotate(pose.headTilt)
+      ..translate(turn * 1.5, -36);
+    // The jaw grows a little stronger with age.
+    final grown = (look.age - 18).clamp(0, 17) / 17;
+    final jaw = 13 + 5 * grown;
+    final chin = turn * 5;
+    final face = Path()
+      ..moveTo(-33, -6)
+      ..cubicTo(-34, -34, -19, -42, 0, -42)
+      ..cubicTo(19, -42, 34, -34, 33, -6)
+      ..cubicTo(33, 12, 29, 24, chin + jaw, 33)
+      ..quadraticBezierTo(chin, 41 + grown, chin - jaw, 33)
+      ..cubicTo(-29, 24, -33, 12, -33, -6)
+      ..close();
+
+    // The far ear lies behind the face, the near one in front of it.
+    _ear(canvas, turn >= 0 ? 1 : -1, turn);
+    canvas
+      ..drawPath(face, _ink)
+      ..save()
+      ..clipPath(face)
+      ..drawPath(face, _fill(_skin));
+    // Shade under the hair, on the far cheek and along the jaw.
+    final shade = _fill(_skinShade.withValues(alpha: 0.55));
+    canvas
+      ..drawPath(
+        Path()
+          ..moveTo(36, -30)
+          ..cubicTo(26, 2, 26, 18, chin + 2, 36)
+          ..lineTo(chin, 46)
+          ..lineTo(40, 40)
+          ..close(),
+        shade,
+      )
+      ..restore();
+    _ear(canvas, turn >= 0 ? -1 : 1, turn);
+    _features(canvas, turn);
+    _hair(canvas, turn);
+    if (look.glasses) _glasses(canvas, turn);
+    canvas.restore();
+  }
+
+  void _ear(Canvas canvas, double side, double turn) {
+    final at = Offset(33 * side - turn * 3, 5);
+    canvas
+      ..drawOval(Rect.fromCenter(center: at, width: 15, height: 19), _ink)
+      ..drawOval(
+        Rect.fromCenter(center: at, width: 15, height: 19),
+        _fill(_skin),
+      )
+      ..drawArc(
+        Rect.fromCenter(center: at, width: 7, height: 10),
+        side < 0 ? pi * 0.6 : -pi * 0.6,
+        pi * 1.1 * (side < 0 ? 1 : 1),
+        false,
+        _stroke(_skinShade, 2),
+      );
+  }
+
+  static const double _eyeY = 4;
+  static double _eyeX(double side, double turn) =>
+      turn * 7 + side * 14 - (side * turn > 0 ? turn * 1.6 : 0);
+
+  void _features(Canvas canvas, double turn) {
+    final middle = turn * 8;
+    // Cheeks.
+    for (final side in [-1.0, 1.0]) {
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(middle + side * 19, 17),
+          width: 11,
+          height: 6.5,
+        ),
+        _fill(const Color(0xFFFF7A6B).withValues(alpha: 0.28)),
+      );
+      _eye(canvas, side, turn);
+      _brow(canvas, side, turn);
+    }
+    // Nose.
+    final nose = turn * 11;
+    canvas.drawPath(
+      Path()
+        ..moveTo(nose - 1, 7)
+        ..quadraticBezierTo(nose + 5.5, 14, nose + 3, 16)
+        ..quadraticBezierTo(nose, 17.6, nose - 3, 15.6),
+      _stroke(const Color(0xFFD07F58), 2.2),
+    );
+    _mouth(canvas, middle);
+  }
+
+  void _eye(Canvas canvas, double side, double turn) {
+    final at = Offset(_eyeX(side, turn), _eyeY);
+    final width = side * turn > 0 ? 13.0 - 1.6 * turn.abs() : 13.0;
+    if (pose.joy > 0.5) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(at.dx - 7, at.dy + 3)
+          ..quadraticBezierTo(at.dx, at.dy - 9, at.dx + 7, at.dy + 3),
+        _stroke(_outline, 3.4),
+      );
+      return;
+    }
+    final open = pose.eyesOpen.clamp(0.0, 1.0);
+    if (open < 0.12) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(at.dx - 7, at.dy + 1)
+          ..quadraticBezierTo(at.dx, at.dy + 6, at.dx + 7, at.dy + 1),
+        _stroke(_outline, 3),
+      );
+      return;
+    }
+    final height = 15.0 * open;
+    final white = Rect.fromLTRB(
+      at.dx - width / 2,
+      at.dy + 7.5 - height,
+      at.dx + width / 2,
+      at.dy + 7.5,
+    );
+    final shape = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          white,
+          Radius.elliptical(width * 0.48, height * 0.48),
+        ),
+      );
+    final iris =
+        at + Offset(turn * 1.4 + pose.gaze.dx * 2.6, 0.8 + pose.gaze.dy * 2.4);
+    canvas
+      ..drawPath(shape, _fill(_white))
+      ..save()
+      ..clipPath(shape)
+      ..drawCircle(iris, 5.4, _fill(const Color(0xFF7A4A21)))
+      ..drawCircle(iris, 3.5, _fill(const Color(0xFF1F1220)))
+      ..drawCircle(iris + const Offset(-2, -2.4), 1.8, _fill(_white))
+      ..restore()
+      // The upper lid with a short outer lash.
+      ..drawPath(
+        Path()
+          ..moveTo(white.left - (side < 0 ? 1.4 : 0), white.top + 4.4 * open)
+          ..quadraticBezierTo(
+            at.dx,
+            white.top - 3.2 * open,
+            white.right + (side > 0 ? 1.4 : 0),
+            white.top + 4.4 * open,
+          ),
+        _stroke(_outline, 3),
+      );
+  }
+
+  void _brow(Canvas canvas, double side, double turn) {
+    final x = _eyeX(side, turn);
+    final lift = pose.browLift;
+    // Sadness pulls the inner ends up.
+    final worry = max(0.0, -pose.smile);
+    // A frown pulls the inner ends down.
+    final inner = Offset(
+      x - side * 6.5,
+      -9.5 - 4 * max(0, lift) - 4 * min(0, lift) - 5 * worry,
+    );
+    final outer = Offset(x + side * 8, -10 - 4.5 * lift + 2.5 * worry);
+    final top = Offset(x + side * 2.6, -15.5 - 5 * lift);
+    canvas.drawPath(
+      Path()
+        ..moveTo(inner.dx, inner.dy + 2)
+        ..lineTo(inner.dx, inner.dy - 2.6)
+        ..quadraticBezierTo(top.dx, top.dy - 1.6, outer.dx, outer.dy)
+        ..quadraticBezierTo(top.dx, top.dy + 3.6, inner.dx, inner.dy + 2)
+        ..close(),
+      Paint()
+        ..color = _hairDark
+        ..style = PaintingStyle.fill,
+    );
+  }
+
+  void _mouth(Canvas canvas, double x) {
+    final open = pose.mouthOpen.clamp(0.0, 1.0);
+    final smile = pose.smile;
+    if (open < 0.08) {
+      // One corner a little higher: a confident smile.
+      canvas.drawPath(
+        Path()
+          ..moveTo(x - 9, 24.5 - 1.5 * smile)
+          ..quadraticBezierTo(x + 1, 25 + 7 * smile, x + 10, 24 - 4 * smile),
+        _stroke(const Color(0xFF8C3B34), 2.8),
+      );
+      return;
+    }
+    final half = 10.0 + 2 * open;
+    final mouth = Path()
+      ..moveTo(x - half, 21)
+      ..quadraticBezierTo(x, 23.5, x + half, 20)
+      ..cubicTo(
+        x + half - 1,
+        22 + 16 * open,
+        x - half + 1,
+        23 + 16 * open,
+        x - half,
+        21,
+      )
+      ..close();
+    canvas
+      ..drawPath(mouth, _stroke(_outline, 2.6))
+      ..drawPath(mouth, _fill(const Color(0xFF7A1F2B)))
+      ..save()
+      ..clipPath(mouth)
+      ..drawOval(
+        Rect.fromCenter(center: Offset(x, 34), width: 15, height: 9),
+        _fill(const Color(0xFFF87171)),
+      )
+      ..drawRect(
+        Rect.fromLTRB(x - 14, 16, x + 14, 22 + 3 * open),
+        _fill(_white),
+      )
+      ..restore();
+  }
+
+  void _glasses(Canvas canvas, double turn) {
+    final frame = _stroke(const Color(0xFF1F2937), 2.8);
+    final lens = _fill(_white.withValues(alpha: 0.16));
+    for (final side in [-1.0, 1.0]) {
+      final x = _eyeX(side, turn);
+      final rim = RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: Offset(x, _eyeY + 0.6),
+          width: side * turn > 0 ? 21 : 23,
+          height: 21,
+        ),
+        const Radius.circular(7),
+      );
+      canvas
+        ..drawRRect(rim, lens)
+        ..drawRRect(rim, frame);
+    }
+    final near = turn >= 0 ? -1.0 : 1.0;
+    canvas
+      ..drawLine(
+        Offset(_eyeX(-1, turn) + 11, _eyeY - 1),
+        Offset(_eyeX(1, turn) - 11, _eyeY - 1),
+        frame,
+      )
+      ..drawLine(
+        Offset(_eyeX(near, turn) + near * 11.5, _eyeY - 2),
+        Offset(near * 32, _eyeY - 1),
+        frame,
+      );
+  }
+
+  void _hair(Canvas canvas, double turn) {
+    // The fringe moves with the face, the back of the hair does not.
+    final f = turn * 4;
+    final (Path shape, List<Path> shine) = switch (look.hair) {
+      HairCut.messy => (
+        Path()
+          ..moveTo(-34, 6)
+          ..cubicTo(-40, -8, -42, -22, -36, -32)
+          ..lineTo(-44, -38)
+          ..quadraticBezierTo(-34, -42, -29, -45)
+          ..lineTo(-31, -56)
+          ..quadraticBezierTo(-18, -54, -11, -52)
+          ..lineTo(-4, -64)
+          ..quadraticBezierTo(4, -58, 9, -52)
+          ..lineTo(22, -58)
+          ..quadraticBezierTo(24, -50, 27, -44)
+          ..lineTo(41, -42)
+          ..quadraticBezierTo(37, -34, 37, -28)
+          ..cubicTo(40, -16, 38, -6, 34, 3)
+          ..lineTo(29, -10)
+          ..lineTo(24 + f, -21)
+          ..lineTo(19 + f, -9)
+          ..quadraticBezierTo(12 + f, -14, 9 + f, -23)
+          ..quadraticBezierTo(5 + f, -14, -2 + f, -9)
+          ..quadraticBezierTo(-5 + f, -15, -5 + f, -22)
+          ..quadraticBezierTo(-12 + f, -12, -20 + f, -8)
+          ..quadraticBezierTo(-21 + f, -14, -20 + f, -19)
+          ..quadraticBezierTo(-28, -10, -29, 6)
+          ..close(),
+        [
+          Path()
+            ..moveTo(-24, -40)
+            ..quadraticBezierTo(-14, -46, -4, -45),
+          Path()
+            ..moveTo(3, -46)
+            ..quadraticBezierTo(12, -45, 18, -40),
+        ],
+      ),
+      HairCut.crop => (
+        Path()
+          ..moveTo(-33, 3)
+          ..cubicTo(-37, -12, -37, -26, -33, -36)
+          ..cubicTo(-34, -48, -22, -53, -12, -52)
+          ..cubicTo(-6, -60, 10, -62, 16, -56)
+          ..cubicTo(24, -60, 34, -54, 34, -44)
+          ..cubicTo(38, -34, 37, -14, 33, 1)
+          ..lineTo(30, -10)
+          ..lineTo(28, -24)
+          ..quadraticBezierTo(22 + f, -30, 14 + f, -25)
+          ..quadraticBezierTo(6 + f, -31, -2 + f, -26)
+          ..quadraticBezierTo(-10 + f, -31, -20 + f, -24)
+          ..lineTo(-28, -16)
+          ..lineTo(-29.5, 3)
+          ..close(),
+        [
+          Path()
+            ..moveTo(-24, -39)
+            ..quadraticBezierTo(-14, -46, -6, -45),
+          Path()
+            ..moveTo(0, -49)
+            ..quadraticBezierTo(8, -53, 14, -48),
+        ],
+      ),
+      HairCut.sweep => (
+        Path()
+          ..moveTo(-33, 3)
+          ..cubicTo(-37, -12, -37, -24, -33, -33)
+          ..cubicTo(-40, -46, -26, -62, -4, -64)
+          ..cubicTo(18, -67, 40, -58, 40, -41)
+          ..cubicTo(40, -34, 37, -30, 35, -28)
+          ..cubicTo(37, -18, 36, -8, 33, 1)
+          ..lineTo(30, -10)
+          ..lineTo(28, -24)
+          ..cubicTo(20 + f, -27, 8 + f, -26, -4 + f, -33)
+          ..cubicTo(-8 + f, -28, -16 + f, -23, -23 + f, -21)
+          ..lineTo(-28, -15)
+          ..lineTo(-29.5, 3)
+          ..close(),
+        [
+          Path()
+            ..moveTo(-25, -38)
+            ..cubicTo(-22, -50, -4, -56, 12, -54),
+          Path()
+            ..moveTo(-9, -39)
+            ..cubicTo(2, -45, 16, -45, 29, -38),
+        ],
+      ),
+      HairCut.slick => (
+        Path()
+          ..moveTo(-33, 3)
+          ..cubicTo(-37, -12, -37, -24, -34, -32)
+          ..cubicTo(-37, -46, -22, -56, -6, -59)
+          ..cubicTo(8, -68, 32, -68, 38, -54)
+          ..cubicTo(43, -44, 37, -34, 34, -28)
+          ..cubicTo(37, -18, 36, -8, 33, 1)
+          ..lineTo(30, -10)
+          ..lineTo(28, -25)
+          ..cubicTo(20 + f, -33, 4 + f, -35, -8 + f, -31)
+          ..quadraticBezierTo(-18 + f, -28, -23 + f, -22)
+          ..lineTo(-28, -15)
+          ..lineTo(-29.5, 3)
+          ..close(),
+        [
+          Path()
+            ..moveTo(-26, -34)
+            ..cubicTo(-18, -48, 2, -50, 20, -59),
+          Path()
+            ..moveTo(-12, -38)
+            ..cubicTo(2, -44, 16, -44, 29, -52),
+        ],
+      ),
+    };
+    canvas
+      ..drawPath(shape, _ink)
+      ..save()
+      ..clipPath(shape)
+      ..drawPath(shape, _fill(_hairColor))
+      // The far side, away from the light.
+      ..drawPath(
+        Path()
+          ..moveTo(26, -70)
+          ..cubicTo(20, -44, 32, -30, 24, 10)
+          ..lineTo(50, 10)
+          ..lineTo(50, -70)
+          ..close(),
+        _fill(_hairDark),
+      );
+    for (final path in shine) {
+      canvas.drawPath(path, _stroke(_hairLight, 3.6));
+    }
+    canvas.restore();
+    if (look.sunglasses) _sunglasses(canvas, turn);
+  }
+
+  /// Pushed up into the hair.
+  void _sunglasses(Canvas canvas, double turn) {
+    final x = turn * 5;
+    canvas.drawLine(
+      Offset(x - 26, -40),
+      Offset(x + 25, -40),
+      _stroke(_outline, 5),
+    );
+    for (final side in [-1.0, 1.0]) {
+      final lens = RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: Offset(x + side * 12.5, -38),
+          width: 21,
+          height: 14,
+        ),
+        const Radius.circular(5.5),
+      );
+      canvas
+        ..drawRRect(lens, _ink)
+        ..drawRRect(lens, _fill(const Color(0xFF312E51)))
+        ..drawLine(
+          Offset(x + side * 12.5 - 6, -40),
+          Offset(x + side * 12.5 - 1, -42.5),
+          _stroke(_white.withValues(alpha: 0.7), 2),
+        );
+    }
+  }
+
+  @override
+  bool shouldRepaint(CharacterPainter old) =>
+      old.look != look || old.pose != pose;
+}

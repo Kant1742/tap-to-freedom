@@ -24,6 +24,7 @@ import 'package:tap_to_freedom/domain/money.dart';
 import 'package:tap_to_freedom/features/play/panel/life_tab.dart';
 import 'package:tap_to_freedom/features/play/panel/panel_row.dart';
 import 'package:tap_to_freedom/features/play/widgets/character.dart';
+import 'package:tap_to_freedom/features/play/widgets/work_area.dart';
 import 'package:tap_to_freedom/features/play/work_feedback.dart';
 
 import 'support/round_numbers.dart';
@@ -161,6 +162,7 @@ void main() {
           replacedGameProvider.overrideWithValue(replaced),
           welcomeEnabledProvider.overrideWithValue(welcome),
           newGameSeedProvider.overrideWithValue(1),
+          idleMotionProvider.overrideWithValue(false),
           adGatewayProvider.overrideWithValue(ads),
           webVersionProvider.overrideWithValue(web),
           storeProvider.overrideWithValue(store),
@@ -704,6 +706,34 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
 
     expect(find.byKey(const Key('welcome')), findsNothing);
+  });
+
+  testWidgets('an achievement waits until the promotion was celebrated', (
+    tester,
+  ) async {
+    await startApp(
+      tester,
+      saved: const GameState(
+        balance: Money.dollars(1000),
+        deposit: Money.zero,
+        elapsedMinutes: 365 * 24 * 60,
+        upgradeLevels: {'microjob': 7},
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    while (find.text('Awesome!').evaluate().isNotEmpty) {
+      await tester.tap(find.text('Awesome!'));
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    await tester.tap(find.byKey(const Key('buy-microjob')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1500));
+    expect(find.text('Achievement reached!'), findsNothing);
+
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('Achievement reached!'), findsOneWidget);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('a new role is celebrated with a banner and a fanfare', (
