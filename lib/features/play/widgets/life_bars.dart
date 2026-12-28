@@ -90,8 +90,8 @@ DetailsCard energyDetails(BuildContext context, WidgetRef ref) {
     color: energyColor,
     title: 'Energy',
     description:
-        'Each tap costs 1 energy. At 0 you are too tired and taps earn '
-        'nothing. Running out also hurts happiness.',
+        'Each tap costs 1 energy. At 0 you are tired and taps pay half. '
+        'Running out also hurts happiness.',
     facts: [
       (
         'Energy',

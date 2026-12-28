@@ -67,6 +67,7 @@ final class GameConfig {
     this.lowHappinessRefillPercent = 50,
     this.lowHappinessTapPercent = 80,
     this.highHappinessTapPercent = 110,
+    this.tiredTapPercent = 50,
     this.goodDayHappiness = lifePoint * 2 ~/ 60,
     this.debtHappiness = lifePoint * 5 ~/ 60,
     this.exhaustionHappiness = lifePoint * 3 ~/ 60,
@@ -230,6 +231,9 @@ final class GameConfig {
   final int lowHappinessRefillPercent;
   final int lowHappinessTapPercent;
   final int highHappinessTapPercent;
+
+  /// What a tap still pays, and does for a project, with no energy left.
+  final int tiredTapPercent;
 
   /// Daily happiness changes, in life points: a day that ended richer, a
   /// day that ended in debt, and each time energy ran out (counted up to

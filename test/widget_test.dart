@@ -1413,15 +1413,13 @@ void main() {
     expect(engine.regularSpendingPerDay(state).cents, closeTo(7100, 30));
   });
 
-  testWidgets('with no energy a tap says Too tired and earns nothing', (
-    tester,
-  ) async {
+  testWidgets('with no energy a tap still pays half', (tester) async {
     await startApp(
       tester,
       saved: funded.copyWith(life: const LifeState(energy: 0)),
     );
-    await work(tester);
-    expect(_text(tester, 'balance'), r'$100.00');
+    await work(tester, 2);
+    expect(_text(tester, 'balance'), r'$100.10');
   });
 
   testWidgets('when health runs out, the life ends and a new one starts', (

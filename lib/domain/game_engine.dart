@@ -832,20 +832,26 @@ final class GameEngine {
 
   // Actions ------------------------------------------------------------------
 
-  /// One tap of the Work button. Costs a point of energy; with no energy
-  /// left (or after the game ended) it earns nothing and changes nothing.
+  /// What the next tap pays: less when no energy is left.
+  Money tapPay(GameState state) {
+    final rate = ratePerClick(state);
+    if (!isTired(state)) return rate;
+    return Money.cents(rate.cents * config.tiredTapPercent ~/ 100);
+  }
+
+  /// One tap of the Work button. Costs a point of energy; with none left it
+  /// costs nothing and does half as much. Asleep, called up or after the
+  /// game ended it changes nothing.
   GameState click(GameState state) {
-    if (isTired(state) ||
-        isNapping(state) ||
-        isCalledUp(state) ||
-        state.isOver) {
+    if (isNapping(state) || isCalledUp(state) || state.isOver) {
       return state;
     }
-    final earned = ratePerClick(state);
+    final tired = isTired(state);
+    final earned = tapPay(state);
     final balance = state.balance + earned;
     final cost = tapEnergyCost(state);
-    final energy = state.life.energy - cost;
-    final exhausted = energy < cost;
+    final energy = tired ? state.life.energy : state.life.energy - cost;
+    final exhausted = !tired && energy < cost;
     final worked = state.copyWith(
       balance: balance,
       life: state.life.copyWith(
@@ -860,7 +866,7 @@ final class GameEngine {
           )
           .withBalance(balance),
     );
-    return workOnProject(worked, 100);
+    return workOnProject(worked, tired ? config.tiredTapPercent : 100);
   }
 
   /// Lets [minutes] of in-game time pass: pays deposit interest and charges

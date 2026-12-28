@@ -25,7 +25,7 @@ const List<Tip> firstTimeTips = [
     title: 'Mind your energy',
     text:
         'Each tap uses energy, and it refills slowly by itself. At zero, '
-        'taps earn nothing. Coffee or sleeping in, both in the Life tab, '
+        'taps pay half. Coffee or sleeping in, both in the Life tab, '
         'give some back.',
   ),
   (
