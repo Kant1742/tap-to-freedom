@@ -419,6 +419,10 @@ final class GameEngine {
     return min(full, 50 * lifePoint + health ~/ 2);
   }
 
+  /// The happiest the player can be now, in life points.
+  int maxHappiness(GameState state) =>
+      conditionsOf(state).maxHappiness * lifePoint;
+
   /// Energy that comes back each game day, in life points.
   int energyRefillPerDay(GameState state) {
     final percent =
@@ -637,7 +641,7 @@ final class GameEngine {
       energy = min(top, energy + BoosterSpec.nth(spec.energyGains, repeat));
     }
     final happiness = min(
-      100 * lifePoint,
+      maxHappiness(state),
       life.happiness + BoosterSpec.nth(spec.happinessGains, repeat),
     );
     final health = max(0, life.health - spec.healthCost);
@@ -761,7 +765,7 @@ final class GameEngine {
     final day = state.elapsedMinutes ~/ GameConfig.minutesPerDay;
     final next = state.copyWith(
       life: life.copyWith(
-        happiness: happiness.clamp(0, 100 * lifePoint),
+        happiness: happiness.clamp(0, maxHappiness(state)),
         health: health.clamp(0, 100 * lifePoint),
         exhaustionsToday: 0,
         dayStartWorthCents: worth,

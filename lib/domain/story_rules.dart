@@ -232,7 +232,7 @@ extension StoryRules on GameEngine {
 
   GameState _cheer(GameState s, int happiness) => s.copyWith(
     life: s.life.copyWith(
-      happiness: (s.life.happiness + happiness).clamp(0, 100 * lifePoint),
+      happiness: (s.life.happiness + happiness).clamp(0, maxHappiness(s)),
     ),
   );
 
@@ -301,7 +301,8 @@ extension StoryRules on GameEngine {
         s.story.flags.containsAll(e.needs) &&
         !e.without.any(s.story.flags.contains) &&
         (!e.once || !log.contains(e.id)) &&
-        (e.urgent ||
+        // What is urgent may come back, but never twice in a row.
+        (e.urgent && log.lastOrNull != e.id ||
             !log
                 .skip(max(0, log.length - config.eventRepeatGap))
                 .contains(e.id));
@@ -312,7 +313,9 @@ extension StoryRules on GameEngine {
         roleIndex(s),
         config.eventEveryDays.length - 1,
       )] *
-      GameConfig.minutesPerDay;
+      GameConfig.minutesPerDay *
+      conditionsOf(s).eventPausePercent ~/
+      100;
 
   GameState _maybeEvent(GameState s) {
     if (s.story.pendingEvent != null) return s;
@@ -323,9 +326,12 @@ extension StoryRules on GameEngine {
     if (urgent != null) {
       return s.copyWith(story: s.story.copyWith(pendingEvent: urgent.id));
     }
+    // Hard times open with an event of their own.
+    final flag = conditionsOf(s).flag;
+    final own = s.story.eventLog.isEmpty && flag.isNotEmpty;
     final possible = [
       for (final e in config.events)
-        if (_canHappen(s, e)) ...[
+        if (_canHappen(s, e) && (!own || e.needs.contains(flag))) ...[
           e,
           // What happens once, or needs a family, comes up more often.
           if (e.once || e.needs.isNotEmpty || e.without.isNotEmpty) ...[e, e],
@@ -397,7 +403,7 @@ extension StoryRules on GameEngine {
       life: life.copyWith(
         happiness: (life.happiness + outcome.happiness * lifePoint).clamp(
           0,
-          100 * lifePoint,
+          maxHappiness(s),
         ),
         // An answer never ends a life by itself.
         health: (life.health + outcome.health * lifePoint).clamp(

@@ -17,6 +17,8 @@ final class Conditions {
     this.healthCarePercent = 100,
     this.maxEnergy = 100,
     this.happinessBase = 50,
+    this.maxHappiness = 100,
+    this.eventPausePercent = 100,
     this.extraInflationBp = 0,
     this.deploymentBp = 0,
     this.endsAfterDays,
@@ -48,8 +50,13 @@ final class Conditions {
   /// The most energy the player can have, in points.
   final int maxEnergy;
 
-  /// Where happiness drifts to by itself, in points.
+  /// Where happiness drifts to by itself and the most it can be, in points.
   final int happinessBase;
+  final int maxHappiness;
+
+  /// The pause between life events, in percent of the usual: more happens in
+  /// hard times.
+  final int eventPausePercent;
 
   /// Inflation on top of the real year's, in basis points a year. Pay
   /// catches up only once a year.
@@ -104,9 +111,10 @@ const Set<String> _outdoorEvents = {
 const Conditions warConditions = Conditions(
   flag: atWarFlag,
   label: 'War',
+  eventPausePercent: 50,
   notes: [
     'Stocks, options and ETFs are blocked. Nobody knows for how long.',
-    'Happiness starts at half and keeps sinking back to 25.',
+    'Happiness is cut in half: it never gets above 50.',
     'Foreign companies left: no large projects, gigs pay half, and some '
         'businesses are gone.',
     'Strangers online hate you for your passport.',
@@ -114,7 +122,8 @@ const Conditions warConditions = Conditions(
         'those sent do not come back.',
   ],
   gigPercent: 50,
-  happinessBase: 25,
+  happinessBase: 40,
+  maxHappiness: 50,
   deploymentBp: 500,
   blockedInvestments: {'etf', 'stocks', 'dividend_stocks', 'options'},
   blockedLife: {'abroad', 'world_tour'},
@@ -127,18 +136,20 @@ const Conditions warConditions = Conditions(
 const Conditions invadedConditions = Conditions(
   flag: invadedFlag,
   label: 'Stay in',
+  eventPausePercent: 50,
   notes: [
     'Electricity works 15 hours a day, so your team and businesses earn '
         'a third less.',
     'You cannot leave the house, or you will be mobilized: no trips, runs '
         'or friends.',
-    'Happiness starts at half and keeps sinking back to 25.',
+    'Happiness is cut in half: it never gets above 50.',
     'You earn 25% less per tap.',
   ],
   tapPercent: 75,
   // 15 of 24 hours.
   workPercent: 63,
-  happinessBase: 25,
+  happinessBase: 40,
+  maxHappiness: 50,
   blockedLife: _trips,
   blockedBoosters: _outdoorBoosters,
   blockedVentures: _outdoorDreams,
@@ -149,6 +160,7 @@ const Conditions invadedConditions = Conditions(
 const Conditions joblessConditions = Conditions(
   flag: joblessFlag,
   label: 'No job',
+  eventPausePercent: 35,
   notes: [
     'Without a job you earn 60% less per tap.',
     'Job offers come now and then. Take one, or hold out for more.',
@@ -164,6 +176,7 @@ const Conditions joblessConditions = Conditions(
 const Conditions pandemicConditions = Conditions(
   flag: pandemicFlag,
   label: 'Lockdown',
+  eventPausePercent: 50,
   notes: [
     'For two years you cannot go out: no trips, runs or friends.',
     'You earn 20% less per tap.',
@@ -183,6 +196,7 @@ const Conditions pandemicConditions = Conditions(
 const Conditions hyperinflationConditions = Conditions(
   flag: hyperinflationFlag,
   label: 'Inflation',
+  eventPausePercent: 50,
   notes: [
     'Prices rise 40% a year faster than usual, every single day.',
     'Your pay catches up only once a year.',
@@ -196,6 +210,7 @@ const Conditions hyperinflationConditions = Conditions(
 const Conditions replacedConditions = Conditions(
   flag: replacedFlag,
   label: 'AI',
+  eventPausePercent: 50,
   notes: [
     'Work by hand is worth half: 50% less per tap.',
     'Machines are cheap: your team and businesses earn 50% more.',
@@ -208,6 +223,7 @@ const Conditions replacedConditions = Conditions(
 const Conditions weakHeartConditions = Conditions(
   flag: weakHeartFlag,
   label: 'Doctor says no',
+  eventPausePercent: 50,
   notes: [
     'Your health falls 10 times faster. Food and health care decide how '
         'long you live.',

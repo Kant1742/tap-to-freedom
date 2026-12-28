@@ -226,13 +226,14 @@ const List<ScenarioSpec> defaultScenarios = [
     id: 'war',
     name: 'War',
     tagline: 'Your government started a war.',
+    firstEventDay: 25,
     startLabel: 'Live through it',
     intro:
         'You did not choose it, but it changed your life overnight. You have '
         '{cash}, and \$5,000 in an ETF that you cannot touch.',
     startingAgeYears: 24,
     startingBalance: Money.dollars(1000),
-    startingHappiness: 30,
+    startingHappiness: 35,
     startingRoleIndex: 1,
     startingHoldings: {'etf': Money.dollars(5000)},
     flags: {atWarFlag},
@@ -240,7 +241,7 @@ const List<ScenarioSpec> defaultScenarios = [
     goalKind: GoalKind.netWorth,
     goal: 'Save \$300,000 to start again abroad',
     goalAmount: 300000,
-    beforeAge: 31,
+    beforeAge: 32,
     stars: 4,
   ),
   ScenarioSpec(
@@ -253,7 +254,7 @@ const List<ScenarioSpec> defaultScenarios = [
         'sirens.',
     startingAgeYears: 24,
     startingBalance: Money.dollars(500),
-    startingHappiness: 30,
+    startingHappiness: 35,
     startingRoleIndex: 1,
     flags: {invadedFlag},
     conditions: invadedConditions,
@@ -290,6 +291,7 @@ const List<ScenarioSpec> defaultScenarios = [
     id: 'pandemic',
     name: 'Lockdown',
     tagline: 'Two weeks at home, they said.',
+    firstEventDay: 25,
     startLabel: 'Lock the door',
     intro:
         'The streets are empty and the bread is homemade. You have {cash} '
@@ -309,6 +311,7 @@ const List<ScenarioSpec> defaultScenarios = [
     id: 'hyperinflation',
     name: 'Melting money',
     tagline: 'Bread costs more after lunch.',
+    firstEventDay: 25,
     startLabel: 'Make it last',
     intro:
         'You have {cash}. By next year it will buy a sandwich. Spend it on '
@@ -327,6 +330,7 @@ const List<ScenarioSpec> defaultScenarios = [
     id: 'replaced',
     name: 'Replaced by AI',
     tagline: 'It does your job, and it never sleeps.',
+    firstEventDay: 25,
     startLabel: 'Start over',
     intro:
         'It even wrote your goodbye card. You have {cash}. If you cannot '
@@ -347,6 +351,7 @@ const List<ScenarioSpec> defaultScenarios = [
     id: 'weak_heart',
     name: 'Weak heart',
     tagline: 'The doctor used the word "careful" six times.',
+    firstEventDay: 25,
     startLabel: 'Take it slowly',
     intro:
         'You have {cash} and a heart that needs rest. Money buys good food '

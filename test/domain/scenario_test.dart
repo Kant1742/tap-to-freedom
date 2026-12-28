@@ -159,6 +159,45 @@ void main() {
       expect(engine.boosterBlocker(s, 'run'), 'Stay in');
     });
 
+    test('the first event belongs to the scenario', () {
+      for (final spec in defaultScenarios.where((s) => s.isHard)) {
+        for (var seed = 1; seed <= 5; seed++) {
+          final s = engine.advance(
+            engine.newGame(seed: seed, scenario: spec.id),
+            26 * GameConfig.minutesPerDay,
+          );
+          final event = engine.pendingEvent(s);
+          expect(event?.needs, contains(spec.conditions!.flag));
+        }
+      }
+    });
+
+    test('at war happiness never gets above half', () {
+      for (final id in ['war', 'invaded']) {
+        var s = engine.newGame(scenario: id);
+        s = s.copyWith(
+          life: s.life.copyWith(happiness: 49 * lifePoint),
+          story: s.story.copyWith(pendingEvent: 'aid_parcel'),
+        );
+        expect(engine.answerEvent(s, 1).life.happiness, 50 * lifePoint);
+        expect(engine.useBooster(s, 'meditate').life.happiness, 50 * lifePoint);
+      }
+    });
+
+    test('hard times bring events twice as often, and not the same twice', () {
+      final usual = engine.newGame();
+      final war = engine.newGame(scenario: 'invaded');
+      GameState answered(GameState s, String event) => engine.answerEvent(
+        s.copyWith(story: s.story.copyWith(pendingEvent: event)),
+        1,
+      );
+      expect(answered(usual, 'wallet').story.nextEventMinute, 110 * 1440);
+      var s = answered(war, 'power_cut');
+      expect(s.story.nextEventMinute, 65 * 1440);
+      s = engine.advance(s, 65 * 1440);
+      expect(s.story.pendingEvent, isNot(anyOf(isNull, 'power_cut')));
+    });
+
     test('at home the gym needs a home gym', () {
       final s = engine.newGame(scenario: 'invaded');
       expect(engine.isBoosterBlocked(s, 'gym'), isTrue);

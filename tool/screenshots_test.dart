@@ -16,6 +16,7 @@ import 'package:tap_to_freedom/domain/game_config.dart';
 import 'package:tap_to_freedom/domain/game_engine.dart';
 import 'package:tap_to_freedom/domain/game_state.dart';
 import 'package:tap_to_freedom/domain/life.dart';
+import 'package:tap_to_freedom/domain/life_event.dart';
 import 'package:tap_to_freedom/domain/money.dart';
 import 'package:tap_to_freedom/domain/story_rules.dart';
 import 'package:tap_to_freedom/domain/story_state.dart';
@@ -279,6 +280,15 @@ void main() {
     'war-letter',
     war.copyWith(story: war.story.copyWith(pendingEvent: 'deployed')),
     ['life-event'],
+    folder: scenarioShots,
+  );
+  shot(
+    'war-end',
+    war.copyWith(
+      elapsedMinutes: 900 * GameConfig.minutesPerDay,
+      story: war.story.copyWith(flags: {...war.story.flags, fallenFlag}),
+    ),
+    [],
     folder: scenarioShots,
   );
   shot('war-blocked', war.copyWith(skills: {'etf': 3}), [
