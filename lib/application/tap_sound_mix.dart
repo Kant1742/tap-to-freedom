@@ -25,8 +25,8 @@ final class TapSoundMix {
   /// Sounds in one stretch until it is at its quietest.
   static const int soundsToSettle = 40;
 
-  static const double fullVolume = 0.6;
-  static const double settledVolume = 0.3;
+  static const double fullVolume = 0.9;
+  static const double settledVolume = 0.45;
 
   Duration? _last;
   int _lastVariant = -1;

@@ -106,6 +106,7 @@ The game is not in the app stores yet.
 ## Credits
 
 - Font: [Nunito](https://github.com/googlefonts/nunito), SIL Open Font License 1.1 (`assets/fonts/OFL.txt`).
-- Sounds (tap, welcome chime, promotion fanfare, achievement sparkle, purchase): generated for this project, played with [SoLoud](https://pub.dev/packages/flutter_soloud) (MIT).
+- Tap sounds: cut from the [RPG Audio](https://kenney.nl/assets/rpg-audio) and [Casino Audio](https://kenney.nl/assets/casino-audio) recordings by Kenney (CC0).
+- Other sounds (welcome chime, promotion fanfare, achievement sparkle, purchase): generated for this project, played with [SoLoud](https://pub.dev/packages/flutter_soloud) (MIT).
 - Market history: Robert Shiller's monthly data, from
   [datasets/s-and-p-500](https://github.com/datasets/s-and-p-500).

@@ -7,7 +7,7 @@ import 'tap_sound_mix.dart';
 
 /// The game's sound effects.
 abstract interface class GameSounds {
-  /// The soft pop for working.
+  /// The flick of a banknote for working.
   void tap();
 
   /// The chime when a new game's welcome message appears.
