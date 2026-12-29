@@ -19,7 +19,7 @@ class DebtWarning extends ConsumerWidget {
       text:
           'You owe ${(-state.balance).format()}. Pay it back within $days '
           'days or you go to prison, and this life is over.',
-      help: 'Keep working, do a gig, sell investments or live cheaper.',
+      help: 'Keep working, do a gig, sell investments or spend less.',
       button: 'I will pay',
     );
   }

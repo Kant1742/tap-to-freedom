@@ -177,7 +177,7 @@ const List<BoosterSpec> defaultBoosters = [
   BoosterSpec(
     id: 'sweets',
     kind: BoosterKind.consumable,
-    name: 'Sweets',
+    name: 'Candy',
     description: 'Sugar makes you happy, a bit less with every piece.',
     price: Money.dollars(12),
     limit: 3,
@@ -201,7 +201,7 @@ const List<BoosterSpec> defaultBoosters = [
     id: 'vitamins',
     kind: BoosterKind.consumable,
     name: 'Vitamins',
-    description: 'Six months of vitamins: health falls 10% slower meanwhile.',
+    description: 'A six-month supply. Health falls 10% slower while it lasts.',
     price: Money.dollars(90),
     effect: TimedEffectKind.healthSlower,
     effectPercent: 10,
@@ -284,7 +284,7 @@ const List<BoosterSpec> defaultBoosters = [
   BoosterSpec(
     id: 'checkup',
     kind: BoosterKind.action,
-    name: 'Check-up',
+    name: 'Checkup',
     description:
         'The doctor catches problems early: health falls 20% slower for '
         'a year.',

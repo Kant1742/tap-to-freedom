@@ -65,7 +65,7 @@ List<String> boosterEffects(BoosterSpec spec) {
 
   return [
     if (spec.napMinutes > 0)
-      'no tapping for ${spec.napMinutes ~/ 60} h, refill x5',
+      'no tapping for ${spec.napMinutes ~/ 60} h, 5x refill',
     if (spec.fullEnergy) 'full energy',
     if (spec.energyGains.isNotEmpty)
       '+${points(spec.energyGains.first)} energy',
@@ -73,7 +73,7 @@ List<String> boosterEffects(BoosterSpec spec) {
       '+${points(spec.happinessGains.first)} happiness',
     if (spec.healthCost > 0) '-${points(spec.healthCost)} health',
     if (spec.effect == TimedEffectKind.healthSlower)
-      'health ${spec.effectPercent}% slower',
+      'health falls ${spec.effectPercent}% slower',
     if (spec.refillPercent > 0) 'refill +${spec.refillPercent}%',
     if (spec.happinessPerDay > 0)
       '+${points(spec.happinessPerDay * 30)} happiness a month',
@@ -156,8 +156,9 @@ class BoosterRow extends ConsumerWidget {
       gameControllerProvider.select((s) => engine.boosterEnergyCost(s, id)),
     );
     final parts = [
-      ...boosterEffects(spec),
+      // The cost first, so a small phone never cuts it off.
       if (energy > 0) '-${energy ~/ lifePoint} energy',
+      ...boosterEffects(spec),
       if (!upgrade && left != null) '$left left',
       if (upgrade && spec.switchable && owned) off ? 'Off' : 'On',
     ];

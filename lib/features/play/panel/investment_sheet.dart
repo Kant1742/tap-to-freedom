@@ -298,7 +298,7 @@ List<Widget> _investmentContent(
       const SizedBox(height: 8),
       Text(
         blocked
-            ? 'Trading is blocked. You can neither buy nor sell it.'
+            ? 'Trading is blocked. You cannot buy or sell it right now.'
             : 'Learn ${skill.name} to level ${spec.requiredSkillLevel} on '
                   'the Skills tab to open it.',
         key: const Key('investment-locked-note'),
@@ -313,15 +313,16 @@ List<Widget> _investmentContent(
       startAge: engine.startingAge(state),
       marketLabel: 'Market',
       marketNote: isOptions
-          ? r'The stock market: what $100 in the ETF when your life began '
-                'would be worth now.'
-          : r'What $100 put in when your life began would be worth now.',
+          ? r'The stock market: what $100 invested in the ETF at the start '
+                'of this life would be worth now.'
+          : r'What $100 invested at the start of this life would be worth '
+                'now.',
     ),
     const SizedBox(height: 12),
     _Line('Value', value.format(), key: const Key('investment-value')),
     _Line('Put in', putIn.format()),
     _Line(
-      'PNL',
+      'Profit / loss',
       signedWithPercent(pnl, putIn),
       color: _signColor(pnl),
       key: const Key('investment-pnl'),
@@ -598,7 +599,9 @@ class _ChartsState extends State<_Charts> {
               : (v) => Money.cents(v).formatCompact(),
         ),
         Text(
-          showMarket ? widget.marketNote : 'Your money in it, day by day.',
+          showMarket
+              ? widget.marketNote
+              : 'The value of your investment, day by day.',
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ],

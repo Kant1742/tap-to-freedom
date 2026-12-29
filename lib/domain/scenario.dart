@@ -113,7 +113,8 @@ final class ScenarioSpec {
   bool get hasGoal => goalKind != GoalKind.none;
 
   /// The goal in words, with its age limit.
-  String get goalText => beforeAge == null ? goal : '$goal before $beforeAge';
+  String get goalText =>
+      beforeAge == null ? goal : '$goal before age $beforeAge';
 }
 
 /// The usual life, and what saves from before scenarios continue as.
@@ -140,7 +141,7 @@ const List<ScenarioSpec> defaultScenarios = [
         'You have {cash} and a spreadsheet called "Freedom". Interest, '
         'dividends and businesses count, your own work and team do not.',
     goalKind: GoalKind.passiveIncome,
-    goal: 'Earn \$1,000 a day without working',
+    goal: 'Reach \$1,000 a day in passive income',
     goalAmount: 1000,
     beforeAge: 27,
     stars: 3,
@@ -163,7 +164,7 @@ const List<ScenarioSpec> defaultScenarios = [
     name: 'Student debt',
     tagline: 'A diploma, a junior job and a big loan.',
     intro:
-        'University is over. You start as a Junior, and you owe {debt}. '
+        'College is over. You start as a Junior, and you owe {debt}. '
         'While you are in debt you cannot buy anything, and it hurts your '
         'health and happiness. Pay it back within 180 days, or you go to '
         'prison.',
@@ -218,7 +219,7 @@ const List<ScenarioSpec> defaultScenarios = [
     startingHealth: 70,
     startingHappiness: 45,
     goalKind: GoalKind.passiveIncome,
-    goal: 'Earn \$1,000 a day without working',
+    goal: 'Reach \$1,000 a day in passive income',
     goalAmount: 1000,
     beforeAge: 54,
     stars: 4,
@@ -249,7 +250,7 @@ const List<ScenarioSpec> defaultScenarios = [
   ScenarioSpec(
     id: 'invaded',
     name: 'Under attack',
-    tagline: 'Your neighbour invaded your country.',
+    tagline: 'Your neighbor invaded your country.',
     startLabel: 'Stay alive',
     intro:
         'You have {cash}, a laptop and a cellar. Life goes on between the '
@@ -270,7 +271,7 @@ const List<ScenarioSpec> defaultScenarios = [
   ScenarioSpec(
     id: 'laid_off',
     name: 'Laid off',
-    tagline: '"We are a family here." Not any more.',
+    tagline: '"We are a family here." Not anymore.',
     startLabel: 'Carry the box home',
     intro:
         'Ten years in one company fit into one box. You have {cash} and '
@@ -344,7 +345,7 @@ const List<ScenarioSpec> defaultScenarios = [
     flags: {replacedFlag},
     conditions: replacedConditions,
     goalKind: GoalKind.passiveIncome,
-    goal: 'Earn \$1,000 a day without working',
+    goal: 'Reach \$1,000 a day in passive income',
     goalAmount: 1000,
     beforeAge: 39,
     stars: 3,

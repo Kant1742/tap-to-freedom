@@ -165,8 +165,8 @@ class _ItemRow extends ConsumerWidget {
           note: has
               ? 'You own it.'
               : 'Bought once, kept forever. Each item you buy makes the '
-                    'others ${engine.config.itemPriceGrowthPercent ~/ 100} '
-                    'times dearer.',
+                    'others cost ${engine.config.itemPriceGrowthPercent ~/ 100} '
+                    'times as much.',
           action: has ? null : _BuyItemButton(item: item),
         );
       }),

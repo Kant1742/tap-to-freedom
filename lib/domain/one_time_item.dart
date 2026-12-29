@@ -35,7 +35,7 @@ const List<OneTimeItemSpec> defaultItems = [
   ),
   OneTimeItemSpec(
     id: 'headphones',
-    name: 'Noise-cancelling headphones',
+    name: 'Noise-canceling headphones',
     description: 'Focus anywhere.',
     cost: Money.dollars(6000),
     tapBonusPercent: 15,

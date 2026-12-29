@@ -165,7 +165,7 @@ List<(String, List<Widget>)> profileSections(
         ),
         _Stat(
           'Prices since you started',
-          'x${state.economy.priceFactor.toStringAsFixed(2)}',
+          '${state.economy.priceFactor.toStringAsFixed(2)}x',
         ),
         _Stat(
           'Bank interest',
@@ -243,7 +243,10 @@ List<(String, List<Widget>)> profileSections(
         if (deal > Money.zero) _Stat('In a deal', deal.format()),
         _Stat('Profit or loss from deals', signed(story.dealProfit)),
         _Stat('Won or lost in life events', signed(story.eventMoney)),
-        _Stat('Profit or loss when sold', signed(s.investmentGains)),
+        _Stat(
+          'Profit or loss from sold investments',
+          signed(s.investmentGains),
+        ),
         _Stat('Net worth', engine.netWorth(state).format(), strong: true),
         _Stat('Most cash at once', s.peakBalance.format()),
       ],

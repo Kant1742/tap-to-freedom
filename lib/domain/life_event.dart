@@ -335,7 +335,7 @@ const List<LifeEventSpec> defaultEvents = [
       ]),
       EventChoice('Cut costs and wait', [
         EventOutcome(
-          'Half a year of smaller cheques.',
+          'Half a year of smaller checks.',
           effect: _less,
           effectPercent: 15,
           effectDays: 180,
@@ -490,7 +490,7 @@ const List<LifeEventSpec> defaultEvents = [
   LifeEventSpec(
     id: 'child',
     title: 'Room for one more?',
-    text: 'You and she talk about having a child until the tea is cold.',
+    text: 'The two of you talk about having a child, and the tea goes cold.',
     minAge: 25,
     maxAge: 36,
     needs: [partnerFlag],
@@ -551,7 +551,7 @@ const List<LifeEventSpec> defaultEvents = [
   LifeEventSpec(
     id: 'kids_leave',
     title: 'An empty room',
-    text: 'The last box is in the car. Your child waves until the corner.',
+    text: 'The last box is in the car. Your child waves all the way to the corner.',
     minAge: 54,
     needs: [kidsFlag],
     without: [kidsGrownFlag],

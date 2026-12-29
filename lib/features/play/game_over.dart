@@ -51,7 +51,7 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
       _ when flags.contains(outOfTimeFlag) => (
         Icons.hourglass_bottom_rounded,
         'Out of time',
-        'You did not reach your goal before '
+        'You did not reach your goal before age '
             '${engine.scenarioOf(state).beforeAge}.',
       ),
       _ when flags.contains(fallenFlag) => (

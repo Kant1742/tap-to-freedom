@@ -117,8 +117,8 @@ const List<VentureSpec> defaultVentures = [
   VentureSpec(
     id: 'rental',
     group: VentureGroup.business,
-    name: 'Rental flat',
-    description: 'A small flat with a tenant who pays on time.',
+    name: 'Rental apartment',
+    description: 'A small apartment with a tenant who pays on time.',
     cost: Money.dollars(32000),
     unlockRoleIndex: 3,
     incomePerDay: Money.dollars(26),
@@ -293,7 +293,7 @@ const List<VentureSpec> defaultVentures = [
   VentureSpec(
     id: 'boat',
     group: VentureGroup.dream,
-    name: 'Sailing boat',
+    name: 'Sailboat',
     description: 'The two best days: buying it and today.',
     cost: Money.dollars(270000),
     unlockRoleIndex: 4,
@@ -320,7 +320,7 @@ const List<VentureSpec> defaultVentures = [
   VentureSpec(
     id: 'club',
     group: VentureGroup.dream,
-    name: 'Football club',
+    name: 'Soccer club',
     description: 'You always knew better than the coach.',
     cost: Money.dollars(8000000),
     unlockRoleIndex: 6,

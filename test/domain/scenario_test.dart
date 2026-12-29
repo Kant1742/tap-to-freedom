@@ -158,7 +158,7 @@ void main() {
       );
       expect(dark.cents / lit.cents, closeTo(0.63, 0.001));
       expect(engine.isLifeOptionUnlocked(s, 'camping'), isFalse);
-      expect(engine.boosterBlocker(s, 'run'), 'Stay in');
+      expect(engine.boosterBlocker(s, 'run'), 'Under attack');
     });
 
     test('the first event belongs to the scenario', () {
