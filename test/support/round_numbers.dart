@@ -25,6 +25,8 @@ const roundNumbers = GameConfig(
   happinessDriftBp: 200,
   upgrades: _upgrades,
   items: _items,
+  moneyTabsRole: 0,
+  moneyTabsLevel: 1,
   skills: _skills,
   events: [],
   places: [],

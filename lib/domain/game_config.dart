@@ -37,6 +37,8 @@ final class GameConfig {
     this.depositSharePercent = 10,
     this.lifestyleCreepPercent = 20,
     this.itemPriceGrowthPercent = 300,
+    this.moneyTabsRole = 2,
+    this.moneyTabsLevel = 8,
     this.skills = defaultSkills,
     this.investments = defaultInvestments,
     this.tradeFeeBp = 10,
@@ -174,6 +176,12 @@ final class GameConfig {
   final int itemPriceGrowthPercent;
 
   final List<SkillSpec> skills;
+
+  /// The career level that opens the Skills and Passive tabs: level
+  /// [moneyTabsLevel] of role [moneyTabsRole]. Middle-08 comes after about
+  /// 9 minutes of play; `pacing_test.dart` guards it.
+  final int moneyTabsRole;
+  final int moneyTabsLevel;
   final List<InvestmentSpec> investments;
 
   /// Fee for buying and for selling an investment (10 = 0.1%).

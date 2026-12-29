@@ -1,0 +1,54 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../application/game_controller.dart';
+import '../../../domain/career.dart';
+import 'game_panel.dart';
+import 'panel_row.dart';
+
+/// The Skills or Passive tab: its content once the player's career is far
+/// enough, and until then what opens it and how far away that is.
+class LockedUntilLevel extends ConsumerWidget {
+  const LockedUntilLevel({required this.tab, super.key});
+
+  final PanelTab tab;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final engine = ref.watch(gameEngineProvider);
+    final (open, toGo) = ref.watch(
+      gameControllerProvider.select(
+        (s) => (engine.moneyTabsOpen(s), engine.upgradesToMoneyTabs(s)),
+      ),
+    );
+    if (open) return tab.build();
+    final level = CareerPosition(
+      role: careerLadder[engine.config.moneyTabsRole],
+      level: engine.config.moneyTabsLevel,
+      nextRole: null,
+      upgradesToNextRole: null,
+    ).title;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      children: [
+        PanelRow(
+          key: const Key('tab-locked'),
+          icon: Icons.lock_rounded,
+          color: Theme.of(context).colorScheme.primary,
+          title: 'Opens at $level',
+          subtitle: '$toGo more career ${toGo == 1 ? 'upgrade' : 'upgrades'}',
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+            tab == PanelTab.skills
+                ? 'Here you will learn to invest, spend less and earn more '
+                      'per tap.'
+                : 'Here your money will earn money: the bank, investments '
+                      'and later your own businesses.',
+          ),
+        ),
+      ],
+    );
+  }
+}
