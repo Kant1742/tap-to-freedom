@@ -84,6 +84,9 @@ void main() {
       final pose = m.pose;
       if (pose.sip < 0.95) continue;
       sips++;
+      expect(pose.headTilt.abs(), lessThan(0.01));
+      expect(pose.headDrop.abs(), lessThan(0.3));
+      expect(pose.headTurn, closeTo(0.35, 0.05));
       expect(pose.cupTilt, inInclusiveRange(0.6, 1));
       expect(pose.eyesOpen, lessThan(0.1));
       // The hand is next to the mouth, which is about 163 above the floor.

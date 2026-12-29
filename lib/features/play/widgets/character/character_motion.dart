@@ -522,11 +522,7 @@ class CharacterMotion extends ChangeNotifier {
           _cup.target = 0.8;
           if (_fidgetTime > 0.35) {
             _sip.target = 1;
-            // The head goes back a little further with each of two gulps.
-            final gulp = sin((_fidgetTime - 0.35) * 9);
-            _cup.target = 0.85 + 0.06 * gulp;
-            _tilt.target = -0.05 - 0.03 * gulp;
-            _drop.target = -1.5 - 1.5 * gulp;
+            _cup.target = 0.85;
           }
         } else {
           // Good coffee.
@@ -602,14 +598,17 @@ class CharacterMotion extends ChangeNotifier {
     final lids = _blink < 0.15 ? (_blink / 0.075 - 1).abs() : 1.0;
     final joy = asleep ? 0.0 : _joy;
     final celebrating = isCheering || _proud > 0;
+    // The head keeps still while drinking; only the arm and the cup move.
+    final still = (1 - _sip.value).clamp(0.0, 1.0);
     return CharacterPose(
       lift: _lift,
       crouch: max(-3, _crouch.value + breath * (low ? 1.2 : 0.7)),
       sway: sway * 1.6,
       lean: _lean.value + sway * 0.008,
-      headTilt: _tilt.value + sin(_time * 1.15) * (idleMotion ? 0.018 : 0),
+      headTilt:
+          _tilt.value + sin(_time * 1.15) * (idleMotion ? 0.018 : 0) * still,
       headTurn: _turn.value.clamp(-1, 1),
-      headDrop: _drop.value + breath * (low ? 1.6 : 0.9),
+      headDrop: _drop.value + breath * (low ? 1.6 : 0.9) * still,
       leftArm: _armNow(-1, breath),
       rightArm: _armNow(1, breath),
       cupTilt: _cup.value,
