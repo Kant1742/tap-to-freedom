@@ -87,6 +87,7 @@ abstract final class SaveCodec {
       'freeDays': state.life.freeDays,
       'debtFreeDays': state.life.debtFreeDays,
       'debtDays': state.life.debtDays,
+      'happinessTrend': state.life.happinessTrend,
       'boosterUses': state.life.boosterUses,
       'effects': [
         for (final e in state.life.effects)
@@ -374,8 +375,9 @@ abstract final class SaveCodec {
       happyDays: _int(raw, 'happyDays'),
       freeDays: _int(raw, 'freeDays'),
       debtFreeDays: _int(raw, 'debtFreeDays'),
-      // Format 13 added prison for debt.
+      // Format 13 added prison for debt and the happiness trend.
       debtDays: version < 13 ? 0 : _int(raw, 'debtDays'),
+      happinessTrend: version < 13 ? 0 : _int(raw, 'happinessTrend'),
       // Format 9 added boosters.
       boosterUses: version < 9 ? const {} : _uses(raw),
       effects: version < 9 ? const [] : _effects(raw),

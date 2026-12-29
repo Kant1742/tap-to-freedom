@@ -383,6 +383,10 @@ final class GameEngine {
   int daysToPrison(GameState state) =>
       max(0, config.debtPrisonDays - state.life.debtDays);
 
+  /// Whether debt has lasted long enough for the prison countdown to show.
+  bool isPrisonNear(GameState state) =>
+      state.balance.isNegative && state.life.debtDays >= config.debtWarningDays;
+
   /// Days left of the parents paying at least half of the living costs.
   int halfPaidDaysLeft(GameState state) {
     if (!scenarioOf(state).parentsHelp) return 0;
@@ -797,6 +801,7 @@ final class GameEngine {
         life.health -
         healthDeclinePerDay(state) -
         exhaustions * config.exhaustionHealth;
+    final nextHappiness = happiness.clamp(0, maxHappiness(state));
     final spending = regularSpendingPerDay(state);
     final free =
         spending > Money.zero && passiveIncomePerDay(state) >= spending;
@@ -807,7 +812,8 @@ final class GameEngine {
           ? state.story.copyWith(flags: {...state.story.flags, prisonFlag})
           : null,
       life: life.copyWith(
-        happiness: happiness.clamp(0, maxHappiness(state)),
+        happiness: nextHappiness,
+        happinessTrend: nextHappiness - life.happiness,
         health: health.clamp(0, 100 * lifePoint),
         exhaustionsToday: 0,
         dayStartWorthCents: worth,

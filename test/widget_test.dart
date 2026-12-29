@@ -828,6 +828,8 @@ void main() {
       ),
     );
     expect(find.byKey(const Key('debt-warning')), findsNothing);
+    // The countdown waits for the warning.
+    expect(_text(tester, 'cash-label'), 'In debt: work to pay it off');
     // One tick is a game hour here.
     for (var i = 0; i < 24; i++) {
       await tester.pump(const Duration(seconds: 1));

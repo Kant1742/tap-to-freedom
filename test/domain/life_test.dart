@@ -135,6 +135,17 @@ void main() {
       expect(s.isOver, isTrue);
     });
 
+    test('the trend is what happiness moved over the last day', () {
+      const real = GameEngine(roundNumbers);
+      final before = real.newGame();
+      final after = real.advance(before, GameConfig.minutesPerDay);
+      expect(after.life.happinessTrend, isNot(0));
+      expect(
+        after.life.happinessTrend,
+        after.life.happiness - before.life.happiness,
+      );
+    });
+
     test('a loan the life starts with has more time', () {
       const real = GameEngine();
       final s = real.newGame(scenario: 'student_debt');

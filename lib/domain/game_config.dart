@@ -35,7 +35,7 @@ final class GameConfig {
     this.wealthMilestones = defaultWealthMilestones,
     this.minGigPay = const Money.dollars(60),
     this.depositSharePercent = 10,
-    this.lifestyleCreepPercents = const [90, 90, 80, 40, 20, 10],
+    this.lifestyleCreepPercents = const [70, 40, 5, 5, 5, 5],
     this.itemPriceGrowthPercent = 300,
     this.moneyTabsRole = 2,
     this.moneyTabsLevel = 8,
@@ -172,8 +172,8 @@ final class GameConfig {
 
   /// How much living costs rise with each promotion to a new role, in
   /// percent, first promotion first. Rises add up: two promotions mean
-  /// 1.9 x 1.9. Steep at first, so bills stay a real part of an active
-  /// player's income, then gentle, so financial freedom stays in reach.
+  /// 1.7 x 1.4. Steep at first, when only working pays the bills, then
+  /// gentle: an active player should be financially free in about 2 hours.
   final List<int> lifestyleCreepPercents;
 
   /// Each one-time item bought multiplies the price of the others by this

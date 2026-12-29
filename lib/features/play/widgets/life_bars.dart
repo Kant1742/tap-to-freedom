@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme.dart';
 import '../../../application/game_controller.dart';
 import '../../../domain/booster.dart';
 import '../../../domain/game_config.dart';
@@ -41,6 +44,8 @@ class LifeBars extends ConsumerWidget {
           color: energyColor,
           value: life.energy,
           max: engine.maxEnergy(state),
+          // Achievements raise the most, so it can be over 100.
+          label: '${points(life.energy)} / ${points(engine.maxEnergy(state))}',
         ),
         const SizedBox(width: 8),
         _Bar(
@@ -49,6 +54,7 @@ class LifeBars extends ConsumerWidget {
           color: happinessColor,
           value: life.happiness,
           max: 100 * lifePoint,
+          trendPerDay: life.happinessTrend,
         ),
         const SizedBox(width: 8),
         _Bar(
@@ -57,6 +63,7 @@ class LifeBars extends ConsumerWidget {
           color: healthColor,
           value: life.health,
           max: 100 * lifePoint,
+          trendPerDay: -engine.healthDeclinePerDay(state),
         ),
       ],
     );
@@ -65,6 +72,16 @@ class LifeBars extends ConsumerWidget {
 
 /// Whole points, rounded down: 72.9 shows as 72.
 String points(int lifePoints) => '${lifePoints ~/ lifePoint}';
+
+/// A daily change shown per week, for the small bars: "+0.4", or two
+/// decimals when it is smaller than that can show, such as "-0.02".
+String signedPerWeek(int perDay) {
+  final week = perDay * 7 / lifePoint;
+  final digits = week.abs() < 0.095 ? 2 : 1;
+  final text = week.abs().toStringAsFixed(digits);
+  if (double.parse(text) == 0) return '0';
+  return '${week > 0 ? '+' : '-'}$text';
+}
 
 /// A daily change shown per month of 30 days, where it is big enough to
 /// read, such as "+0.75".
@@ -130,6 +147,7 @@ DetailsCard happinessDetails(BuildContext context, WidgetRef ref) {
         'taps earn ${c.highHappinessTapPercent - 100}% more.',
     facts: [
       ('Happiness', '${points(state.life.happiness)} / 100'),
+      ('Moving now', '${signedPerWeek(state.life.happinessTrend)} a week'),
       (
         'From how you live',
         '${signedPerMonth(engine.choicesHappinessPerDay(state))} a month',
@@ -159,6 +177,10 @@ DetailsCard healthDetails(BuildContext context, WidgetRef ref) {
         'reaches 0, your life ends.',
     facts: [
       ('Health', '${points(state.life.health)} / 100'),
+      (
+        'Moving now',
+        '${signedPerWeek(-engine.healthDeclinePerDay(state))} a week',
+      ),
       ('Falling now', '${yearly.toStringAsFixed(1)} a year'),
       ('Age', '${engine.ageYears(state)}'),
       if (engine.boosterHealthSlowerPercent(state) > 0)
@@ -187,6 +209,8 @@ class _Bar extends StatelessWidget {
     required this.color,
     required this.value,
     required this.max,
+    this.label,
+    this.trendPerDay,
     super.key,
   });
 
@@ -195,40 +219,74 @@ class _Bar extends StatelessWidget {
   final int value;
   final int max;
 
+  /// Shown instead of the plain value.
+  final String? label;
+
+  /// Where it is heading, in life points a day; shown per week.
+  final int? trendPerDay;
+
   @override
   Widget build(BuildContext context) {
     final share = max <= 0 ? 0.0 : (value / max).clamp(0.0, 1.0);
     return Expanded(
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 2),
-        child: Row(
-          children: [
-            Icon(icon, color: color, size: 16),
-            const SizedBox(width: 3),
-            Expanded(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: share,
-                  minHeight: 7,
-                  color: color,
-                  backgroundColor: color.withValues(alpha: 0.18),
+        child: LayoutBuilder(
+          builder: (context, box) => Row(
+            children: [
+              Icon(icon, color: color, size: 16),
+              const SizedBox(width: 3),
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: share,
+                    minHeight: 7,
+                    color: color,
+                    backgroundColor: color.withValues(alpha: 0.18),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 4),
-            SizedBox(
-              width: 24,
-              child: Text(
-                points(value),
-                textAlign: TextAlign.right,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
+              const SizedBox(width: 4),
+              // Shrinks to leave room for the bar on small phones and with
+              // large text.
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: math.max(0, box.maxWidth - 37),
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    children: [
+                      Text(
+                        label ?? points(value),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      if (trendPerDay case final trend?) ...[
+                        const SizedBox(width: 3),
+                        // A fixed width, so the bar does not jump as the number changes.
+                        SizedBox(
+                          width: 29,
+                          child: Text(
+                            signedPerWeek(trend),
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              color: trend < 0 ? AppTheme.loss : AppTheme.gain,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
