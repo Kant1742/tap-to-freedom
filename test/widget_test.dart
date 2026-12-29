@@ -466,7 +466,7 @@ void main() {
     for (final name in [
       'Original',
       'Marimba with bass',
-      'Every tenth',
+      'Light ticks',
       'Long tune',
       'Music box',
     ]) {
@@ -516,14 +516,14 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     expect(_elapsedMinutes(tester), 0);
 
-    await tester.tap(find.byKey(const Key('tap-sound-everyTenth')));
+    await tester.tap(find.byKey(const Key('tap-sound-ticks')));
     await tester.tap(find.byKey(const Key('keep-tap-sound')));
     await tester.pump();
     await tester.pump(const Duration(seconds: 2));
     expect(_elapsedMinutes(tester), 120);
     sounds.tapped.clear();
     await work(tester);
-    expect(sounds.tapped, [TapSound.everyTenth]);
+    expect(sounds.tapped, [TapSound.ticks]);
   });
 
   testWidgets('the tap sound can be changed in Settings', (tester) async {

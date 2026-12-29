@@ -73,8 +73,7 @@ final class PreferencesSettingsStore implements SettingsStore {
         sound: await _prefs.getBool(_sound) ?? true,
         vibration: await _prefs.getBool(_vibration) ?? true,
         tipsSeen: await _prefs.getBool(_tipsSeen) ?? false,
-        tapSound: TapSound.values
-            .asNameMap()[await _prefs.getString(_tapSound)],
+        tapSound: TapSound.saved(await _prefs.getString(_tapSound)),
       );
     } on Object catch (e) {
       debugPrint('Settings could not be read: $e');

@@ -46,10 +46,11 @@ void main() {
     ]);
   });
 
-  test('every tenth tap is a coin, the others ticks', () {
-    final played = play(TapSound.everyTenth, 30);
+  test('light ticks are all ticks, never the same twice in a row', () {
+    final played = play(TapSound.ticks, 100);
     for (var i = 0; i < played.length; i++) {
-      expect(played[i], i % 10 == 9 ? 'taps/tenth' : startsWith('taps/tick_'));
+      expect(played[i], startsWith('taps/tick_'));
+      if (i > 0) expect(played[i], isNot(played[i - 1]));
     }
   });
 
@@ -72,6 +73,18 @@ void main() {
     expect(notes.next(TapNotes.minGap ~/ 2, TapSound.longTune), isNull);
     expect(notes.next(TapNotes.minGap, TapSound.longTune), isNotNull);
   });
+
+  test(
+    'a choice saved under the old name of light ticks still counts',
+    () async {
+      SharedPreferencesAsyncPlatform.instance =
+          InMemorySharedPreferencesAsync.withData({'tap_sound': 'everyTenth'});
+      expect(
+        (await PreferencesSettingsStore().load()).tapSound,
+        TapSound.ticks,
+      );
+    },
+  );
 
   test('the choice is kept on the phone, and missing until made', () async {
     SharedPreferencesAsyncPlatform.instance =
