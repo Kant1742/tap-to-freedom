@@ -11,6 +11,7 @@ import 'package:tap_to_freedom/app/phone_frame.dart';
 import 'package:tap_to_freedom/application/ads.dart';
 import 'package:tap_to_freedom/application/game_controller.dart';
 import 'package:tap_to_freedom/application/game_sounds.dart';
+import 'package:tap_to_freedom/application/tap_sound.dart';
 import 'package:tap_to_freedom/application/platform.dart';
 import 'package:tap_to_freedom/application/links.dart';
 import 'package:tap_to_freedom/application/settings.dart';
@@ -31,11 +32,16 @@ import 'support/round_numbers.dart';
 
 class _CountingSounds implements GameSounds {
   int taps = 0;
+  final List<TapSound> tapped = [];
   int welcomes = 0;
   int promotions = 0;
 
   @override
-  void tap() => taps++;
+  void tap(TapSound sound) {
+    taps++;
+    tapped.add(sound);
+  }
+
   @override
   void welcome() => welcomes++;
   @override
@@ -390,7 +396,9 @@ void main() {
   });
 
   testWidgets('tips seen once are not shown for the next life', (tester) async {
-    final store = MemorySettingsStore(const AppSettings(tipsSeen: true));
+    final store = MemorySettingsStore(
+      const AppSettings(tipsSeen: true, tapSound: TapSound.original),
+    );
     await startApp(tester, welcome: true, settings: store);
     await tester.tap(find.byKey(const Key('scenario-classic')));
     await tester.pumpAndSettle();
@@ -402,7 +410,9 @@ void main() {
   });
 
   testWidgets('skipping the tips remembers them as seen', (tester) async {
-    final store = MemorySettingsStore();
+    final store = MemorySettingsStore(
+      const AppSettings(tapSound: TapSound.original),
+    );
     await startApp(tester, welcome: true, settings: store);
     await tester.tap(find.byKey(const Key('scenario-classic')));
     await tester.pumpAndSettle();
@@ -418,7 +428,9 @@ void main() {
     tester,
   ) async {
     final sounds = _CountingSounds();
-    final store = MemorySettingsStore();
+    final store = MemorySettingsStore(
+      const AppSettings(tapSound: TapSound.original),
+    );
     await startApp(tester, sounds: sounds, settings: store);
     await work(tester);
     expect(sounds.taps, 1);
@@ -442,6 +454,119 @@ void main() {
     await work(tester);
     expect(sounds.taps, 1);
     expect(_text(tester, 'balance'), r'$10.20');
+  });
+
+  testWidgets('a new player chooses a tap sound before anything else', (
+    tester,
+  ) async {
+    final sounds = _CountingSounds();
+    final store = MemorySettingsStore();
+    await startApp(tester, sounds: sounds, welcome: true, settings: store);
+    expect(find.byKey(const Key('tap-sounds')), findsOneWidget);
+    for (final name in [
+      'Original',
+      'Marimba with bass',
+      'Every tenth',
+      'Long tune',
+      'Music box',
+    ]) {
+      expect(find.text(name), findsOneWidget);
+    }
+
+    // Touching one plays it like tapping, then stops by itself.
+    await tester.tap(find.byKey(const Key('tap-sound-marimbaBass')));
+    await tester.pump(const Duration(seconds: 10));
+    expect(sounds.tapped, List.filled(16, TapSound.marimbaBass));
+    expect(store.saved.tapSound, isNull);
+
+    // Touching another one replaces the first.
+    await tester.tap(find.byKey(const Key('tap-sound-longTune')));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.byKey(const Key('tap-sound-musicBox')));
+    sounds.tapped.clear();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(sounds.tapped, everyElement(TapSound.musicBox));
+
+    await tester.tap(find.byKey(const Key('keep-tap-sound')));
+    await tester.pump();
+    final played = sounds.taps;
+    await tester.pump(const Duration(seconds: 1));
+    expect(sounds.taps, played);
+    expect(store.saved.tapSound, TapSound.musicBox);
+    expect(find.byKey(const Key('tap-sounds')), findsNothing);
+    expect(find.byKey(const Key('scenario-picker')), findsOneWidget);
+  });
+
+  testWidgets('after the update, a saved life waits for the tap sound', (
+    tester,
+  ) async {
+    final sounds = _CountingSounds();
+    final store = MemorySettingsStore(const AppSettings(tipsSeen: true));
+    await startApp(tester, sounds: sounds, saved: funded, settings: store);
+    expect(find.byKey(const Key('tap-sounds')), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    expect(_elapsedMinutes(tester), 0);
+    // The app coming back from the background does not start the clock.
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pump(const Duration(seconds: 3));
+    expect(_elapsedMinutes(tester), 0);
+
+    await tester.tap(find.byKey(const Key('tap-sound-everyTenth')));
+    await tester.tap(find.byKey(const Key('keep-tap-sound')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    expect(_elapsedMinutes(tester), 120);
+    sounds.tapped.clear();
+    await work(tester);
+    expect(sounds.tapped, [TapSound.everyTenth]);
+  });
+
+  testWidgets('the tap sound can be changed in Settings', (tester) async {
+    final sounds = _CountingSounds();
+    final store = MemorySettingsStore(
+      const AppSettings(tapSound: TapSound.original),
+    );
+    await startApp(tester, sounds: sounds, settings: store);
+    expect(find.byKey(const Key('tap-sounds')), findsNothing);
+    await tester.tap(find.byKey(const Key('tab-profile')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('open-settings')));
+    await tester.pumpAndSettle();
+
+    // Closing it without the button changes nothing.
+    await tester.tap(find.byKey(const Key('setting-tap-sound')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('tap-sound-longTune')));
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    expect(store.saved.tapSound, TapSound.original);
+
+    await tester.tap(find.byKey(const Key('setting-tap-sound')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('tap-sound-longTune')));
+    await tester.tap(find.byKey(const Key('keep-tap-sound')));
+    await tester.pumpAndSettle();
+    expect(store.saved.tapSound, TapSound.longTune);
+    expect(find.text('Long tune'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    sounds.tapped.clear();
+    await work(tester);
+    expect(sounds.tapped, [TapSound.longTune]);
+  });
+
+  testWidgets('the choice waits while sound is off', (tester) async {
+    final store = MemorySettingsStore(const AppSettings(sound: false));
+    await startApp(tester, settings: store);
+    expect(find.byKey(const Key('tap-sounds')), findsNothing);
+    await tester.pump(const Duration(seconds: 1));
+    expect(_elapsedMinutes(tester), 60);
   });
 
   testWidgets('without ads or a store, their settings say why', (tester) async {
@@ -521,7 +646,9 @@ void main() {
   });
 
   testWidgets('the tips can be shown again from Settings', (tester) async {
-    final store = MemorySettingsStore(const AppSettings(tipsSeen: true));
+    final store = MemorySettingsStore(
+      const AppSettings(tipsSeen: true, tapSound: TapSound.original),
+    );
     await startApp(tester, settings: store);
     await tester.tap(find.byKey(const Key('tab-profile')));
     await tester.pump();
