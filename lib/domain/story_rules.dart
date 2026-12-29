@@ -502,6 +502,13 @@ extension StoryRules on GameEngine {
   int starsEarned(GameState s) =>
       lifeStars(s).fold(0, (sum, star) => sum + star.$2);
 
+  /// The stars the life after [s] has: those of the lives before, and those
+  /// of this one, if it was lived to its end.
+  int starsForNextLife(GameState s) => min(
+    config.maxLegacyStars,
+    s.story.legacyStars + (s.isOver ? starsEarned(s) : 0),
+  );
+
   /// The life after [ended]: a fresh start in [scenario] (null: not chosen
   /// yet) with what was bought in the store and, if the life was lived to
   /// its end, its stars.
@@ -511,10 +518,7 @@ extension StoryRules on GameEngine {
     String? scenario = classicScenarioId,
   }) {
     final fresh = newGame(seed: seed, scenario: scenario);
-    final stars = min(
-      config.maxLegacyStars,
-      ended.story.legacyStars + (ended.isOver ? starsEarned(ended) : 0),
-    );
+    final stars = starsForNextLife(ended);
     return fresh.copyWith(
       balance: fresh.balance + config.cashPerStar.times(stars),
       perks: ended.perks,

@@ -24,6 +24,7 @@ import 'package:tap_to_freedom/domain/story_state.dart';
 import 'package:tap_to_freedom/features/play/panel/life_tab.dart';
 import 'package:tap_to_freedom/features/play/panel/panel_row.dart';
 import 'package:tap_to_freedom/features/play/widgets/character.dart';
+import 'package:tap_to_freedom/features/play/widgets/character/character_look.dart';
 import 'package:tap_to_freedom/features/play/widgets/confetti.dart';
 import 'package:tap_to_freedom/features/play/widgets/work_area.dart';
 import 'package:tap_to_freedom/features/play/work_feedback.dart';
@@ -1141,9 +1142,32 @@ void main() {
     await tester.tap(find.byKey(const Key('confirm-retire')));
     await tester.pumpAndSettle();
     expect(find.text('You are free'), findsOneWidget);
+    // What the stars bring, in plain words; the button only says what it does.
+    expect(
+      _text(tester, 'next-life-bonus'),
+      r'Your next life starts with +6% per tap and an extra $60.',
+    );
+    expect(find.text('Start a new life'), findsOneWidget);
     await tester.tap(find.byKey(const Key('new-life')));
     await tester.pump();
     expect(find.byKey(const Key('game-over')), findsNothing);
+  });
+
+  testWidgets('a birthday makes the character older, without a promotion', (
+    tester,
+  ) async {
+    CharacterLook look() =>
+        tester.widget<Character>(find.byType(Character)).motion!.look;
+    await startApp(
+      tester,
+      saved: funded.copyWith(
+        elapsedMinutes: 30 * GameConfig.minutesPerYear - 60,
+      ),
+    );
+    expect(look().age, 47);
+    await tester.pump(const Duration(seconds: 1));
+    expect(look().age, 48);
+    expect(tester.widget<Character>(find.byType(Character)).cheering, isFalse);
   });
 
   testWidgets('investments open with skills and can be bought and sold', (

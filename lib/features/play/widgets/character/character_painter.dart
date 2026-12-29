@@ -23,9 +23,12 @@ class CharacterPainter extends CustomPainter {
   static const _skin = Color(0xFFFFC79C);
   static const _skinShade = Color(0xFFE99B72);
   static const _white = Color(0xFFFFFFFF);
-  static const _hairColor = Color(0xFF5B3426);
-  static const _hairLight = Color(0xFF8A5238);
-  static const _hairDark = Color(0xFF3F2220);
+  static const _brown = Color(0xFF5B3426);
+  static const _brownLight = Color(0xFF8A5238);
+  static const _brownDark = Color(0xFF3F2220);
+  static const _silver = Color(0xFFC9CEDA);
+  static const _silverLight = Color(0xFFF4F6FA);
+  static const _silverDark = Color(0xFF949BAE);
 
   /// Half of the outline's width, around every part.
   static const double _line = 1.7;
@@ -728,6 +731,36 @@ class CharacterPainter extends CustomPainter {
     }
   }
 
+  // --- age -----------------------------------------------------------------
+
+  /// From 0 at the age [from] to 1 at the age [to].
+  double _by(int from, int to) =>
+      ((look.age - from) / (to - from)).clamp(0.0, 1.0);
+
+  /// From a boy's round face to a man's.
+  double get _grown => _by(18, 34);
+
+  /// How deep the lines in the face are.
+  double get _lined => _by(42, 72);
+
+  /// How grey the hair is; the temples start first.
+  double get _greyed => _by(48, 62);
+  double get _greyTemples => _by(38, 48);
+
+  /// From [young] over a cool slate to [old].
+  Color _greying(Color young, Color old, double amount) {
+    final slate = Color.lerp(const Color(0xFF4A4C5C), old, 0.25)!;
+    return amount < 0.5
+        ? Color.lerp(young, slate, amount * 2)!
+        : Color.lerp(slate, old, amount * 2 - 1)!;
+  }
+
+  /// The hairline moves back from 40 on. Then he keeps it cropped, and at
+  /// last the top is bare.
+  static const int _croppedAge = 54;
+  static const int _bareAge = 62;
+  double get _bald => look.age < 40 ? 0 : 0.2 + 0.8 * _by(40, _bareAge);
+
   // --- head ----------------------------------------------------------------
 
   /// The head's middle is (0, 0): the hair starts near -44, the chin is at 38.
@@ -737,18 +770,36 @@ class CharacterPainter extends CustomPainter {
       ..save()
       ..translate(0, -74 + pose.headDrop)
       ..rotate(pose.headTilt)
-      ..translate(turn * 1.5, -36);
-    // The jaw grows a little stronger with age.
-    final grown = (look.age - 18).clamp(0, 17) / 17;
-    final jaw = 13 + 5 * grown;
+      // A grown man holds his head higher.
+      ..translate(turn * 1.5, -36 - 3 * _grown);
+    // From a round chin to a square jaw.
+    final grown = _grown;
+    final jaw = 12 + 2 * grown;
+    final long = 2.5 * grown;
+    // The skull, which shows once the hair is gone.
+    final top = look.age < 40 ? 0.0 : -6.0;
     final chin = turn * 5;
     final face = Path()
       ..moveTo(-33, -6)
-      ..cubicTo(-34, -34, -19, -42, 0, -42)
-      ..cubicTo(19, -42, 34, -34, 33, -6)
-      ..cubicTo(33, 12, 29, 24, chin + jaw, 33)
-      ..quadraticBezierTo(chin, 41 + grown, chin - jaw, 33)
-      ..cubicTo(-29, 24, -33, 12, -33, -6)
+      ..cubicTo(-35, -34 + top, -19, -42 + top, 0, -42 + top)
+      ..cubicTo(19, -42 + top, 35, -34 + top, 33, -6)
+      ..cubicTo(
+        33,
+        12,
+        29 + 2 * grown + chin * 0.2 * grown,
+        24 - 2 * grown,
+        chin + jaw,
+        33 + long,
+      )
+      ..quadraticBezierTo(chin, 41 + long - 2 * grown, chin - jaw, 33 + long)
+      ..cubicTo(
+        -29 - 2 * grown + chin * 0.2 * grown,
+        24 - 2 * grown,
+        -33,
+        12,
+        -33,
+        -6,
+      )
       ..close();
 
     // Behind the face, so none jumps to the front when the head turns.
@@ -766,8 +817,8 @@ class CharacterPainter extends CustomPainter {
         Path()
           ..moveTo(36, -30)
           ..cubicTo(26, 2, 26, 18, chin + 2, 36)
-          ..lineTo(chin, 46)
-          ..lineTo(40, 40)
+          ..lineTo(chin, 50)
+          ..lineTo(40, 44)
           ..close(),
         shade,
       )
@@ -809,11 +860,12 @@ class CharacterPainter extends CustomPainter {
           width: 11,
           height: 6.5,
         ),
-        _fill(const Color(0xFFFF7A6B).withValues(alpha: 0.28)),
+        _fill(const Color(0xFFFF7A6B).withValues(alpha: 0.32 - 0.22 * _grown)),
       );
       _eye(canvas, side, turn);
       _brow(canvas, side, turn);
     }
+    if (_lined > 0) _lines(canvas, turn);
     // Nose.
     final nose = turn * 11;
     canvas.drawPath(
@@ -824,6 +876,36 @@ class CharacterPainter extends CustomPainter {
       _stroke(const Color(0xFFD07F58), 2.2),
     );
     _mouth(canvas, middle);
+  }
+
+  /// The lines of a life with a lot of laughing: by the eyes and, later, one
+  /// on the forehead. No bags and no folds, he ages well.
+  void _lines(Canvas canvas, double turn) {
+    final ink = _stroke(
+      const Color(0xFFC98058).withValues(alpha: 0.4 + 0.4 * _lined),
+      1.6,
+    );
+    for (final side in [-1.0, 1.0]) {
+      final eye = _eyeX(side, turn) + side * 10.5;
+      final long = 2 + 2 * _lined;
+      canvas.drawPath(
+        Path()
+          ..moveTo(eye, 3.5)
+          ..lineTo(eye + side * long, 2)
+          ..moveTo(eye, 7)
+          ..lineTo(eye + side * long, 7.8),
+        ink,
+      );
+    }
+    if (_lined > 0.4) {
+      final middle = turn * 8;
+      canvas.drawPath(
+        Path()
+          ..moveTo(middle - 9, -23)
+          ..quadraticBezierTo(middle, -25, middle + 9, -23),
+        ink,
+      );
+    }
   }
 
   void _eye(Canvas canvas, double side, double turn) {
@@ -848,7 +930,7 @@ class CharacterPainter extends CustomPainter {
       );
       return;
     }
-    final height = 15.0 * open;
+    final height = (15.4 - 2 * _grown) * open;
     final white = Rect.fromLTRB(
       at.dx - width / 2,
       at.dy + 7.5 - height,
@@ -894,7 +976,7 @@ class CharacterPainter extends CustomPainter {
     // A frown pulls the inner ends down.
     final inner = Offset(
       x - side * 6.5,
-      -9.5 - 4 * max(0, lift) - 4 * min(0, lift) - 5 * worry,
+      -9.5 + 1.2 * _grown - 4 * max(0, lift) - 4 * min(0, lift) - 5 * worry,
     );
     final outer = Offset(x + side * 8, -10 - 4.5 * lift + 2.5 * worry);
     final top = Offset(x + side * 2.6, -15.5 - 5 * lift);
@@ -902,11 +984,11 @@ class CharacterPainter extends CustomPainter {
       Path()
         ..moveTo(inner.dx, inner.dy + 2)
         ..lineTo(inner.dx, inner.dy - 2.6)
-        ..quadraticBezierTo(top.dx, top.dy - 1.6, outer.dx, outer.dy)
+        ..quadraticBezierTo(top.dx, top.dy - 1.6 - _grown, outer.dx, outer.dy)
         ..quadraticBezierTo(top.dx, top.dy + 3.6, inner.dx, inner.dy + 2)
         ..close(),
       Paint()
-        ..color = _hairDark
+        ..color = _greying(_brownDark, _silverDark, _greyed)
         ..style = PaintingStyle.fill,
     );
   }
@@ -999,10 +1081,64 @@ class CharacterPainter extends CustomPainter {
     }
   }
 
+  /// From the right ear to the left one: high at the temples first, with some
+  /// hair left in the middle.
+  void _hairline(Path path, double f) {
+    final corner = -37 - 6 * _bald;
+    final middle = -31 - 10 * _bald;
+    path
+      ..lineTo(30, -9)
+      ..lineTo(29, -23)
+      ..cubicTo(28, -34, 23 + f, corner, 17 + f, corner)
+      ..cubicTo(12 + f, corner, 9 + f, middle, f, middle)
+      ..cubicTo(-9 + f, middle, -12 + f, corner, -17 + f, corner)
+      ..cubicTo(-23 + f, corner, -28, -34, -29, -23)
+      ..lineTo(-30, -9);
+  }
+
+  /// Nothing left on top, the sides shaved close to the skull.
+  void _shavedSides(Canvas canvas) {
+    const area = Rect.fromLTRB(-40, -30, 40, 2);
+    final color = _greying(_brownDark, _silverDark, _greyed);
+    final shaved = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [color.withValues(alpha: 0), color.withValues(alpha: 0.8)],
+        stops: const [0, 0.6],
+      ).createShader(area);
+    for (final side in [-1.0, 1.0]) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(side * 32, 1)
+          ..cubicTo(side * 32, -10, side * 32, -20, side * 27.5, -30)
+          ..lineTo(side * 24, -30)
+          ..cubicTo(side * 25, -19, side * 27.5, -8, side * 30, 3)
+          ..close(),
+        shaved,
+      );
+    }
+    // The light on the bare head.
+    canvas.drawPath(
+      Path()
+        ..moveTo(-22, -32)
+        ..quadraticBezierTo(-15, -41, -4, -42.5),
+      _stroke(_white.withValues(alpha: 0.6), 3.4),
+    );
+  }
+
   void _hair(Canvas canvas, double turn) {
+    if (look.age >= _bareAge) {
+      _shavedSides(canvas);
+      return;
+    }
     // The fringe moves with the face, the back of the hair does not.
     final f = turn * 4;
-    final (Path shape, List<Path> shine) = switch (look.hair) {
+    final (
+      Path outside,
+      void Function(Path) fringe,
+      List<Path> shine,
+    ) = switch (look.age >= _croppedAge ? HairCut.crop : look.hair) {
       HairCut.messy => (
         Path()
           ..moveTo(-34, 6)
@@ -1017,7 +1153,8 @@ class CharacterPainter extends CustomPainter {
           ..quadraticBezierTo(24, -50, 27, -44)
           ..lineTo(41, -42)
           ..quadraticBezierTo(37, -34, 37, -28)
-          ..cubicTo(40, -16, 38, -6, 34, 3)
+          ..cubicTo(40, -16, 38, -6, 34, 3),
+        (path) => path
           ..lineTo(29, -10)
           ..lineTo(24 + f, -21)
           ..lineTo(19 + f, -9)
@@ -1026,8 +1163,8 @@ class CharacterPainter extends CustomPainter {
           ..quadraticBezierTo(-5 + f, -15, -5 + f, -22)
           ..quadraticBezierTo(-12 + f, -12, -20 + f, -8)
           ..quadraticBezierTo(-21 + f, -14, -20 + f, -19)
-          ..quadraticBezierTo(-28, -10, -29, 6)
-          ..close(),
+          ..quadraticBezierTo(-28, -10, -29, 6),
+
         [
           Path()
             ..moveTo(-24, -40)
@@ -1037,70 +1174,76 @@ class CharacterPainter extends CustomPainter {
             ..quadraticBezierTo(12, -45, 18, -40),
         ],
       ),
+      // Short all over, with a choppy fringe.
       HairCut.crop => (
         Path()
-          ..moveTo(-33, 3)
-          ..cubicTo(-37, -12, -37, -26, -33, -36)
-          ..cubicTo(-34, -48, -22, -53, -12, -52)
-          ..cubicTo(-6, -60, 10, -62, 16, -56)
-          ..cubicTo(24, -60, 34, -54, 34, -44)
-          ..cubicTo(38, -34, 37, -14, 33, 1)
-          ..lineTo(30, -10)
-          ..lineTo(28, -24)
-          ..quadraticBezierTo(22 + f, -30, 14 + f, -25)
-          ..quadraticBezierTo(6 + f, -31, -2 + f, -26)
-          ..quadraticBezierTo(-10 + f, -31, -20 + f, -24)
-          ..lineTo(-28, -16)
-          ..lineTo(-29.5, 3)
-          ..close(),
+          ..moveTo(-34, 2)
+          ..cubicTo(-38, -12, -38, -28, -33, -37)
+          ..cubicTo(-28, -48, -14, -53, 0, -53)
+          ..cubicTo(16, -53, 30, -48, 34, -37)
+          ..cubicTo(38, -26, 38, -12, 34, 1),
+        (path) => path
+          ..lineTo(30.5, -8)
+          ..lineTo(29, -20)
+          ..lineTo(22 + f, -26)
+          ..lineTo(17 + f, -19)
+          ..lineTo(9 + f, -26)
+          ..lineTo(3 + f, -18)
+          ..lineTo(-4 + f, -26)
+          ..lineTo(-10 + f, -19)
+          ..lineTo(-17 + f, -26)
+          ..lineTo(-23 + f, -20)
+          ..lineTo(-29, -22)
+          ..lineTo(-30.5, 2),
+
         [
           Path()
-            ..moveTo(-24, -39)
-            ..quadraticBezierTo(-14, -46, -6, -45),
-          Path()
-            ..moveTo(0, -49)
-            ..quadraticBezierTo(8, -53, 14, -48),
+            ..moveTo(-24, -36)
+            ..quadraticBezierTo(-16, -44, -6, -45),
         ],
       ),
-      HairCut.sweep => (
+      // Flat and neatly combed over from a sharp parting.
+      HairCut.sidePart => (
         Path()
           ..moveTo(-33, 3)
-          ..cubicTo(-37, -12, -37, -24, -33, -33)
-          ..cubicTo(-40, -46, -26, -62, -4, -64)
-          ..cubicTo(18, -67, 40, -58, 40, -41)
-          ..cubicTo(40, -34, 37, -30, 35, -28)
-          ..cubicTo(37, -18, 36, -8, 33, 1)
-          ..lineTo(30, -10)
-          ..lineTo(28, -24)
-          ..cubicTo(20 + f, -27, 8 + f, -26, -4 + f, -33)
-          ..cubicTo(-8 + f, -28, -16 + f, -23, -23 + f, -21)
-          ..lineTo(-28, -15)
-          ..lineTo(-29.5, 3)
-          ..close(),
+          ..cubicTo(-37, -12, -37, -26, -34, -35)
+          ..cubicTo(-31, -45, -25, -49, -18, -50)
+          ..cubicTo(-6, -59, 22, -60, 34, -48)
+          ..cubicTo(41, -40, 39, -26, 36, -19)
+          ..cubicTo(37, -12, 36, -6, 33, 1),
+        (path) => path
+          ..lineTo(30, -9)
+          ..lineTo(28.5, -19)
+          ..cubicTo(14 + f, -20, -8 + f, -27, -17 + f, -41)
+          ..cubicTo(-20 + f, -33, -26, -28, -28.5, -17)
+          ..lineTo(-29.5, 3),
+
         [
           Path()
-            ..moveTo(-25, -38)
-            ..cubicTo(-22, -50, -4, -56, 12, -54),
+            ..moveTo(-9, -44)
+            ..cubicTo(0, -35, 16, -29, 30, -28),
           Path()
-            ..moveTo(-9, -39)
-            ..cubicTo(2, -45, 16, -45, 29, -38),
+            ..moveTo(-3, -50)
+            ..cubicTo(8, -43, 22, -39, 34, -38),
         ],
       ),
-      HairCut.slick => (
+      // High in front, swept up and over.
+      HairCut.quiff => (
         Path()
           ..moveTo(-33, 3)
           ..cubicTo(-37, -12, -37, -24, -34, -32)
           ..cubicTo(-37, -46, -22, -56, -6, -59)
           ..cubicTo(8, -68, 32, -68, 38, -54)
           ..cubicTo(43, -44, 37, -34, 34, -28)
-          ..cubicTo(37, -18, 36, -8, 33, 1)
+          ..cubicTo(37, -18, 36, -8, 33, 1),
+        (path) => path
           ..lineTo(30, -10)
           ..lineTo(28, -25)
           ..cubicTo(20 + f, -33, 4 + f, -35, -8 + f, -31)
           ..quadraticBezierTo(-18 + f, -28, -23 + f, -22)
           ..lineTo(-28, -15)
-          ..lineTo(-29.5, 3)
-          ..close(),
+          ..lineTo(-29.5, 3),
+
         [
           Path()
             ..moveTo(-26, -34)
@@ -1110,12 +1253,119 @@ class CharacterPainter extends CustomPainter {
             ..cubicTo(2, -44, 16, -44, 29, -52),
         ],
       ),
+      // Short, brushed up at the front.
+      HairCut.brushUp => (
+        Path()
+          ..moveTo(-33, 2)
+          ..cubicTo(-36, -9, -37, -20, -34.5, -30)
+          ..cubicTo(-34, -38, -31, -44, -26, -47)
+          ..lineTo(-24, -54)
+          ..lineTo(-15, -52)
+          ..lineTo(-10, -60)
+          ..lineTo(-1, -55)
+          ..lineTo(6, -63)
+          ..lineTo(14, -56)
+          ..lineTo(23, -61)
+          ..lineTo(27, -51)
+          ..cubicTo(33, -45, 35.5, -37, 35, -28)
+          ..cubicTo(37, -19, 36, -9, 33, 1),
+        (path) => path
+          ..lineTo(30, -9)
+          ..lineTo(28.5, -23)
+          ..cubicTo(26, -29, 19 + f, -32.5, 10 + f, -33)
+          ..cubicTo(2 + f, -33.5, -10 + f, -33.5, -17 + f, -32)
+          ..cubicTo(-23 + f, -31, -27, -28, -28.5, -22)
+          ..lineTo(-30, -8),
+        [
+          Path()
+            ..moveTo(-19, -38)
+            ..lineTo(-16, -45),
+          Path()
+            ..moveTo(-5, -40)
+            ..lineTo(-1, -48),
+          Path()
+            ..moveTo(9, -40)
+            ..lineTo(14, -48),
+        ],
+      ),
+      // Longer on top, in loose waves to one side.
+      HairCut.waves => (
+        Path()
+          ..moveTo(-33, 3)
+          ..cubicTo(-36, -9, -37, -18, -35, -26)
+          ..cubicTo(-43, -34, -40, -46, -31, -49)
+          ..cubicTo(-28, -59, -16, -62, -8, -58)
+          ..cubicTo(-1, -67, 16, -67, 21, -58)
+          ..cubicTo(32, -60, 41, -50, 37, -40)
+          ..cubicTo(42, -34, 39, -28, 35, -25)
+          ..cubicTo(37, -16, 36, -8, 33, 1),
+        (path) => path
+          ..lineTo(30, -9)
+          ..lineTo(29, -19)
+          ..cubicTo(28, -25, 22 + f, -29, 15 + f, -29)
+          ..cubicTo(11 + f, -29, 7 + f, -28, 4 + f, -25)
+          ..cubicTo(3 + f, -34, -8 + f, -37, -15 + f, -36)
+          ..cubicTo(-22 + f, -33, -27, -27, -28.5, -17)
+          ..lineTo(-29.5, 3),
+        [
+          Path()
+            ..moveTo(-28, -39)
+            ..cubicTo(-23, -47, -14, -49, -6, -45)
+            ..cubicTo(1, -41, 6, -39, 13, -41),
+          Path()
+            ..moveTo(-5, -53)
+            ..cubicTo(3, -56, 10, -54, 16, -50)
+            ..cubicTo(21, -46, 26, -46, 31, -48),
+        ],
+      ),
+      // Full on top and brushed over to the other side, short by the ears.
+      HairCut.swept => (
+        Path()
+          ..moveTo(-33, 2)
+          ..cubicTo(-36, -8, -37, -18, -35, -27)
+          ..cubicTo(-46, -36, -43, -55, -27, -59)
+          ..cubicTo(-12, -69, 14, -67, 26, -57)
+          ..cubicTo(36, -52, 38, -38, 35, -27)
+          ..cubicTo(37, -18, 36, -8, 33, 1),
+        (path) => path
+          ..lineTo(30, -9)
+          ..lineTo(28.5, -20)
+          ..cubicTo(26, -28, 22 + f, -34, 15 + f, -39)
+          ..cubicTo(4 + f, -30, -14 + f, -27, -25, -27)
+          ..lineTo(-28.5, -18)
+          ..lineTo(-29.5, 2),
+
+        [
+          Path()
+            ..moveTo(16, -46)
+            ..cubicTo(4, -37, -14, -34, -29, -36),
+          Path()
+            ..moveTo(15, -55)
+            ..cubicTo(0, -45, -16, -43, -34, -46),
+        ],
+      ),
     };
+    final Path shape;
+    if (_bald == 0) {
+      shape = outside;
+      fringe(shape);
+    } else {
+      // Thinner on top, with the hairline further and further back.
+      final flat = 1 - 0.14 * _bald;
+      shape = outside.transform(
+        (Matrix4.identity()
+              ..translateByDouble(0, -28 * (1 - flat), 0, 1)
+              ..scaleByDouble(1, flat, 1, 1))
+            .storage,
+      );
+      _hairline(shape, f);
+    }
+    shape.close();
     canvas
       ..drawPath(shape, _ink)
       ..save()
       ..clipPath(shape)
-      ..drawPath(shape, _fill(_hairColor))
+      ..drawPath(shape, _fill(_greying(_brown, _silver, _greyed)))
       // The far side, away from the light.
       ..drawPath(
         Path()
@@ -1124,41 +1374,32 @@ class CharacterPainter extends CustomPainter {
           ..lineTo(50, 10)
           ..lineTo(50, -70)
           ..close(),
-        _fill(_hairDark),
+        _fill(_greying(_brownDark, _silverDark, _greyed)),
       );
+    // The hair by the ears: shaved, or grey before the rest.
+    void sides(Color color, double amount) {
+      const area = Rect.fromLTRB(-50, -36, 50, 16);
+      canvas.drawRect(
+        area,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              color.withValues(alpha: 0),
+              color.withValues(alpha: amount),
+            ],
+            stops: const [0.05, 0.45],
+          ).createShader(area),
+      );
+    }
+
+    if (_greyTemples > 0) sides(_silver, 0.95 * _greyTemples);
+    final light = _greying(_brownLight, _silverLight, _by(40, 56));
     for (final path in shine) {
-      canvas.drawPath(path, _stroke(_hairLight, 3.6));
+      canvas.drawPath(path, _stroke(light, 3.4));
     }
     canvas.restore();
-    if (look.sunglasses) _sunglasses(canvas, turn);
-  }
-
-  /// Pushed up into the hair.
-  void _sunglasses(Canvas canvas, double turn) {
-    final x = turn * 5;
-    canvas.drawLine(
-      Offset(x - 26, -40),
-      Offset(x + 25, -40),
-      _stroke(_outline, 5),
-    );
-    for (final side in [-1.0, 1.0]) {
-      final lens = RRect.fromRectAndRadius(
-        Rect.fromCenter(
-          center: Offset(x + side * 12.5, -38),
-          width: 21,
-          height: 14,
-        ),
-        const Radius.circular(5.5),
-      );
-      canvas
-        ..drawRRect(lens, _ink)
-        ..drawRRect(lens, _fill(const Color(0xFF312E51)))
-        ..drawLine(
-          Offset(x + side * 12.5 - 6, -40),
-          Offset(x + side * 12.5 - 1, -42.5),
-          _stroke(_white.withValues(alpha: 0.7), 2),
-        );
-    }
   }
 
   @override
