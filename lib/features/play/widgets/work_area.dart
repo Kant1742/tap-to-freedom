@@ -87,7 +87,7 @@ class _WorkAreaState extends ConsumerState<WorkArea>
     // is enough to work with again.
     final wasTired = _motion.mood == CharacterMood.tired;
     if (_engine.isTired(state) ||
-        wasTired && state.life.energy < 8 * lifePoint) {
+        wasTired && state.life.energy < 12 * lifePoint) {
       return CharacterMood.tired;
     }
     return state.life.happiness < _engine.config.lowHappiness * lifePoint

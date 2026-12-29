@@ -26,9 +26,6 @@ class CharacterPainter extends CustomPainter {
   static const _brown = Color(0xFF5B3426);
   static const _brownLight = Color(0xFF8A5238);
   static const _brownDark = Color(0xFF3F2220);
-  static const _silver = Color(0xFFC9CEDA);
-  static const _silverLight = Color(0xFFF4F6FA);
-  static const _silverDark = Color(0xFF949BAE);
 
   /// Half of the outline's width, around every part.
   static const double _line = 1.7;
@@ -743,23 +740,46 @@ class CharacterPainter extends CustomPainter {
   /// How deep the lines in the face are.
   double get _lined => _by(42, 72);
 
-  /// How grey the hair is; the temples start first.
-  double get _greyed => _by(48, 62);
-  double get _greyTemples => _by(38, 48);
+  /// Brown, from the age of 48 on more and more grey, and at last white.
+  /// Each age with the colour at that age, blended in between.
+  static const _hairColors = [
+    (48, _brown),
+    (53, Color(0xFF8B8286)),
+    (58, Color(0xFFB9B5BB)),
+    (66, Color(0xFFE6E5EA)),
+  ];
+  static const _hairDarkColors = [
+    (48, _brownDark),
+    (53, Color(0xFF6A6268)),
+    (58, Color(0xFF928E98)),
+    (66, Color(0xFFBDBBC6)),
+  ];
+  static const _hairLightColors = [
+    (48, _brownLight),
+    (53, Color(0xFFBDB6BA)),
+    (58, Color(0xFFE4E2E7)),
+    (66, _white),
+  ];
 
-  /// From [young] over a cool slate to [old].
-  Color _greying(Color young, Color old, double amount) {
-    final slate = Color.lerp(const Color(0xFF4A4C5C), old, 0.25)!;
-    return amount < 0.5
-        ? Color.lerp(young, slate, amount * 2)!
-        : Color.lerp(slate, old, amount * 2 - 1)!;
+  /// The brows stay dark for longer, which keeps the face strong.
+  static const _browColors = [
+    (50, _brownDark),
+    (58, Color(0xFF6A6167)),
+    (66, Color(0xFFA5A1A9)),
+  ];
+
+  Color _atThisAge(List<(int, Color)> colors) {
+    var (from, color) = colors.first;
+    for (final (to, next) in colors.skip(1)) {
+      if (look.age <= from) break;
+      color = Color.lerp(color, next, _by(from, to))!;
+      from = to;
+    }
+    return color;
   }
 
-  /// The hairline moves back from 40 on. Then he keeps it cropped, and at
-  /// last the top is bare.
-  static const int _croppedAge = 54;
-  static const int _bareAge = 62;
-  double get _bald => look.age < 40 ? 0 : 0.2 + 0.8 * _by(40, _bareAge);
+  /// How far the hairline has moved back, from 40 on.
+  double get _receded => look.age < 40 ? 0 : 0.2 + 0.8 * _by(40, 62);
 
   // --- head ----------------------------------------------------------------
 
@@ -897,7 +917,7 @@ class CharacterPainter extends CustomPainter {
         ink,
       );
     }
-    if (_lined > 0.4) {
+    if (look.age >= 60) {
       final middle = turn * 8;
       canvas.drawPath(
         Path()
@@ -988,7 +1008,7 @@ class CharacterPainter extends CustomPainter {
         ..quadraticBezierTo(top.dx, top.dy + 3.6, inner.dx, inner.dy + 2)
         ..close(),
       Paint()
-        ..color = _greying(_brownDark, _silverDark, _greyed)
+        ..color = _atThisAge(_browColors)
         ..style = PaintingStyle.fill,
     );
   }
@@ -1084,8 +1104,8 @@ class CharacterPainter extends CustomPainter {
   /// From the right ear to the left one: high at the temples first, with some
   /// hair left in the middle.
   void _hairline(Path path, double f) {
-    final corner = -37 - 6 * _bald;
-    final middle = -31 - 10 * _bald;
+    final corner = -37 - 6 * _receded;
+    final middle = -31 - 10 * _receded;
     path
       ..lineTo(30, -9)
       ..lineTo(29, -23)
@@ -1096,49 +1116,54 @@ class CharacterPainter extends CustomPainter {
       ..lineTo(-30, -9);
   }
 
-  /// Nothing left on top, the sides shaved close to the skull.
-  void _shavedSides(Canvas canvas) {
-    const area = Rect.fromLTRB(-40, -30, 40, 2);
-    final color = _greying(_brownDark, _silverDark, _greyed);
-    final shaved = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [color.withValues(alpha: 0), color.withValues(alpha: 0.8)],
-        stops: const [0, 0.6],
-      ).createShader(area);
-    for (final side in [-1.0, 1.0]) {
-      canvas.drawPath(
-        Path()
-          ..moveTo(side * 32, 1)
-          ..cubicTo(side * 32, -10, side * 32, -20, side * 27.5, -30)
-          ..lineTo(side * 24, -30)
-          ..cubicTo(side * 25, -19, side * 27.5, -8, side * 30, 3)
-          ..close(),
-        shaved,
+  /// The hair by the ears is grey first: a touch from 38 on, then clear silver
+  /// temples, until the rest has caught up.
+  void _temples(Canvas canvas) {
+    const silver = Color(0xFFCFCBD0);
+    final touch = _by(38, 48) * (1 - _by(41, 47));
+    if (touch > 0) {
+      const area = Rect.fromLTRB(-50, -36, 50, 16);
+      canvas.drawRect(
+        area,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              silver.withValues(alpha: 0),
+              silver.withValues(alpha: 0.95 * touch),
+            ],
+            stops: const [0.05, 0.45],
+          ).createShader(area),
       );
     }
-    // The light on the bare head.
-    canvas.drawPath(
-      Path()
-        ..moveTo(-22, -32)
-        ..quadraticBezierTo(-15, -41, -4, -42.5),
-      _stroke(_white.withValues(alpha: 0.6), 3.4),
-    );
+    final clear = 0.85 * _by(41, 47) * (1 - _by(53, 58));
+    if (clear == 0) return;
+    final near = Color.lerp(_atThisAge(_hairColors), silver, clear)!;
+    final far = Color.lerp(_atThisAge(_hairDarkColors), silver, clear * 0.75)!;
+    for (final side in [-1.0, 1.0]) {
+      canvas.drawPath(
+        _polygon([
+          Offset(side * 45, -27),
+          Offset(side * 33, -22),
+          Offset(side * 34, -17),
+          Offset(side * 24, -12),
+          Offset(side * 24, 12),
+          Offset(side * 45, 12),
+        ]),
+        _fill(side > 0 ? far : near),
+      );
+    }
   }
 
   void _hair(Canvas canvas, double turn) {
-    if (look.age >= _bareAge) {
-      _shavedSides(canvas);
-      return;
-    }
     // The fringe moves with the face, the back of the hair does not.
     final f = turn * 4;
     final (
       Path outside,
       void Function(Path) fringe,
       List<Path> shine,
-    ) = switch (look.age >= _croppedAge ? HairCut.crop : look.hair) {
+    ) = switch (look.hair) {
       HairCut.messy => (
         Path()
           ..moveTo(-34, 6)
@@ -1172,34 +1197,6 @@ class CharacterPainter extends CustomPainter {
           Path()
             ..moveTo(3, -46)
             ..quadraticBezierTo(12, -45, 18, -40),
-        ],
-      ),
-      // Short all over, with a choppy fringe.
-      HairCut.crop => (
-        Path()
-          ..moveTo(-34, 2)
-          ..cubicTo(-38, -12, -38, -28, -33, -37)
-          ..cubicTo(-28, -48, -14, -53, 0, -53)
-          ..cubicTo(16, -53, 30, -48, 34, -37)
-          ..cubicTo(38, -26, 38, -12, 34, 1),
-        (path) => path
-          ..lineTo(30.5, -8)
-          ..lineTo(29, -20)
-          ..lineTo(22 + f, -26)
-          ..lineTo(17 + f, -19)
-          ..lineTo(9 + f, -26)
-          ..lineTo(3 + f, -18)
-          ..lineTo(-4 + f, -26)
-          ..lineTo(-10 + f, -19)
-          ..lineTo(-17 + f, -26)
-          ..lineTo(-23 + f, -20)
-          ..lineTo(-29, -22)
-          ..lineTo(-30.5, 2),
-
-        [
-          Path()
-            ..moveTo(-24, -36)
-            ..quadraticBezierTo(-16, -44, -6, -45),
         ],
       ),
       // Flat and neatly combed over from a sharp parting.
@@ -1346,12 +1343,12 @@ class CharacterPainter extends CustomPainter {
       ),
     };
     final Path shape;
-    if (_bald == 0) {
+    if (_receded == 0) {
       shape = outside;
       fringe(shape);
     } else {
       // Thinner on top, with the hairline further and further back.
-      final flat = 1 - 0.14 * _bald;
+      final flat = 1 - 0.14 * _receded;
       shape = outside.transform(
         (Matrix4.identity()
               ..translateByDouble(0, -28 * (1 - flat), 0, 1)
@@ -1365,7 +1362,7 @@ class CharacterPainter extends CustomPainter {
       ..drawPath(shape, _ink)
       ..save()
       ..clipPath(shape)
-      ..drawPath(shape, _fill(_greying(_brown, _silver, _greyed)))
+      ..drawPath(shape, _fill(_atThisAge(_hairColors)))
       // The far side, away from the light.
       ..drawPath(
         Path()
@@ -1374,28 +1371,12 @@ class CharacterPainter extends CustomPainter {
           ..lineTo(50, 10)
           ..lineTo(50, -70)
           ..close(),
-        _fill(_greying(_brownDark, _silverDark, _greyed)),
+        _fill(_atThisAge(_hairDarkColors)),
       );
-    // The hair by the ears: shaved, or grey before the rest.
-    void sides(Color color, double amount) {
-      const area = Rect.fromLTRB(-50, -36, 50, 16);
-      canvas.drawRect(
-        area,
-        Paint()
-          ..shader = LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              color.withValues(alpha: 0),
-              color.withValues(alpha: amount),
-            ],
-            stops: const [0.05, 0.45],
-          ).createShader(area),
-      );
-    }
-
-    if (_greyTemples > 0) sides(_silver, 0.95 * _greyTemples);
-    final light = _greying(_brownLight, _silverLight, _by(40, 56));
+    _temples(canvas);
+    final light = _atThisAge(_hairLightColors);
+    // Once the hairline is back, nothing of the fringe is left at its side.
+    if (_receded > 0) canvas.clipRect(const Rect.fromLTRB(-60, -90, 60, -33));
     for (final path in shine) {
       canvas.drawPath(path, _stroke(light, 3.4));
     }

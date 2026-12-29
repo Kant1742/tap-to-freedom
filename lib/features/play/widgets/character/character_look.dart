@@ -1,8 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
-/// The crop is what every cut becomes in old age.
-enum HairCut { messy, crop, sidePart, quiff, brushUp, waves, swept }
+enum HairCut { messy, sidePart, quiff, brushUp, waves, swept }
 
 /// What the character wears in one career role.
 @immutable
@@ -121,7 +120,7 @@ class CharacterLook {
       top: _white,
       trousers: Color(0xFF5B6478),
       shoes: Color(0xFF5B3522),
-      hair: HairCut.sidePart,
+      hair: HairCut.waves,
       jacket: Color(0xFF6E788E),
       tie: Color(0xFFE11D48),
     ),
@@ -130,7 +129,7 @@ class CharacterLook {
       top: _white,
       trousers: Color(0xFF2F4A46),
       shoes: Color(0xFF4A2A1B),
-      hair: HairCut.quiff,
+      hair: HairCut.sidePart,
       jacket: Color(0xFF38605A),
       tie: Color(0xFFB45309),
       pocketSquare: Color(0xFFFDE68A),
@@ -141,7 +140,7 @@ class CharacterLook {
       top: _white,
       trousers: Color(0xFF223C8F),
       shoes: Color(0xFF3B2216),
-      hair: HairCut.waves,
+      hair: HairCut.quiff,
       jacket: Color(0xFF2A4BB0),
       vest: Color(0xFF3B62D6),
       tie: Color(0xFF8B5CF6),

@@ -43,7 +43,7 @@ void main() {
     }
   });
 
-  testWidgets('hair gets thinner after 40 and is gone in old age', (
+  testWidgets('brown hair goes back after 40 and is all silver in old age', (
     tester,
   ) async {
     await tester.runAsync(() async {

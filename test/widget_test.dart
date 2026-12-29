@@ -25,6 +25,7 @@ import 'package:tap_to_freedom/features/play/panel/life_tab.dart';
 import 'package:tap_to_freedom/features/play/panel/panel_row.dart';
 import 'package:tap_to_freedom/features/play/widgets/character.dart';
 import 'package:tap_to_freedom/features/play/widgets/character/character_look.dart';
+import 'package:tap_to_freedom/features/play/widgets/character/character_motion.dart';
 import 'package:tap_to_freedom/features/play/widgets/confetti.dart';
 import 'package:tap_to_freedom/features/play/widgets/work_area.dart';
 import 'package:tap_to_freedom/features/play/work_feedback.dart';
@@ -1151,6 +1152,34 @@ void main() {
     await tester.tap(find.byKey(const Key('new-life')));
     await tester.pump();
     expect(find.byKey(const Key('game-over')), findsNothing);
+  });
+
+  testWidgets('the character looks tired until energy is back to 12', (
+    tester,
+  ) async {
+    await startApp(
+      tester,
+      saved: funded.copyWith(life: const LifeState(energy: 0)),
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(Character)),
+    );
+    var tired = 0;
+    for (var i = 0; i < 30; i++) {
+      final energy = container.read(gameControllerProvider).life.energy;
+      final mood = tester
+          .widget<Character>(find.byType(Character))
+          .motion!
+          .mood;
+      if (energy >= 12 * lifePoint) {
+        expect(mood, isNot(CharacterMood.tired));
+        break;
+      }
+      expect(mood, CharacterMood.tired);
+      tired++;
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(tired, inInclusiveRange(2, 29));
   });
 
   testWidgets('a birthday makes the character older, without a promotion', (
