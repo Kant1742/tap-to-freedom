@@ -19,6 +19,7 @@ import 'package:tap_to_freedom/domain/life.dart';
 import 'package:tap_to_freedom/domain/life_event.dart';
 import 'package:tap_to_freedom/domain/money.dart';
 import 'package:tap_to_freedom/domain/story_rules.dart';
+import 'package:tap_to_freedom/domain/place_rules.dart';
 import 'package:tap_to_freedom/domain/story_state.dart';
 import 'package:tap_to_freedom/domain/venture.dart';
 import 'package:tap_to_freedom/features/play/widgets/character.dart';
@@ -429,7 +430,11 @@ void main() {
     int work = 0,
   }) => shot(
     name,
-    state,
+    // Without a chosen scenario the game does not ask where to live, which
+    // would be on every picture.
+    _engine.canChoosePlace(state)
+        ? state.copyWith(story: state.story.copyWith(scenario: null))
+        : state,
     taps,
     folder: 'build/store_listing/raw',
     sharpness: 3,
@@ -568,7 +573,11 @@ void main() {
           key: const Key('character'),
           child: Directionality(
             textDirection: TextDirection.ltr,
-            child: Character(role: role.name, size: 100, cheering: i == 6),
+            // With room above, as the hair is a little higher than the size.
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: Character(role: role.name, size: 90, cheering: i == 6),
+            ),
           ),
         ),
       );

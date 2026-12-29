@@ -46,21 +46,21 @@
   document.body.innerHTML = [
     // The whole game in one look: before and after.
     `<section class="shot" id="1-broke-to-rich" style="background:#dccbb5">
-      ${crop('role 0', [180, 664, 620, 580], 0, 0, 1080)}
-      ${crop('start', cash, 50, 690, 700, 'transform:rotate(-3deg);border-radius:46px', 'card')}
-      <div style="position:absolute;inset:0;clip-path:polygon(0 1010px,100% 900px,100% 100%,0 100%)">
-        ${crop('role 6', [370, 662, 620, 586], 0, 899, 1080)}
-        ${crop('executive', cash, 330, 1650, 700, 'transform:rotate(-3deg);border-radius:46px', 'card')}
+      ${crop('role 0', [32, 660, 720, 676], 0, 0, 1080)}
+      ${crop('start', cash, 50, 640, 580, 'transform:rotate(2deg);border-radius:46px', 'card')}
+      <div style="position:absolute;inset:0;clip-path:polygon(0 900px,100% 935px,100% 100%,0 100%)">
+        ${crop('role 6', [403, 662, 654.5, 620], 0, 899, 1080)}
+        ${crop('executive', cash, 470, 1690, 580, 'transform:rotate(2deg);border-radius:46px', 'card')}
       </div>
       <div class="big" style="left:56px;top:64px;color:#14361f">Age 18.<br>Broke.</div>
-      <div class="big" style="right:190px;top:1080px;color:#fff">Age 52.</div>
+      <div class="big" style="left:510px;top:1225px;color:#fff">Age 52.</div>
     </section>`,
 
     shot('2-ask-her-out', '#ff5c8a', '#fff', 'Love costs<br>$2.56K', phone('date') + popUp('date', 765, 1001, 770)),
 
     shot('3-seven-offices', '#ffc62e', '#2b1d00', 'Tap your way<br>upstairs',
       [6, 5, 4, 3, 2, 1, 0].map((role, i) =>
-        crop(`role ${role}`, [0, 850, 1170, 249], 60, 400 + i * 214, 960, 'border-radius:26px'),
+        crop(`role ${role}`, [0, 664, 1170, 322], 40 + (6 - i) * 43, 400 + i * 214, 742, 'border-radius:26px'),
       ).join('')),
 
     shot('4-buy-a-bank', '#1b2a6b', '#fff', 'Too rich?<br>Buy a bank', `
@@ -75,7 +75,7 @@
 
     shot('7-family', '#1f9d53', '#fff', 'Build a life,<br>not just a fortune', `
       ${phone('family')}
-      ${crop('family', [42, 1880, 1086, 350], 30, 1578, 1020, 'transform:rotate(-2deg)', 'card')}`),
+      ${crop('family', [42, 1880, 1086, 350], 10, 1586, 1060, 'transform:rotate(-1deg)', 'card')}`),
 
     shot('8-free', '#f26a12', '#fff', 'Now quit.<br>For good', phone('free')),
 
@@ -84,14 +84,14 @@
       ${['#f0a63a', '#ee8a44', '#e46b55', '#cc4c69', '#a13a7c', '#6d2d84', '#3a1c66'].map((color, i) => {
         const height = 46 + i * 35;
         const left = 30 + i * 134;
-        const size = i === 6 ? 200 : 166;
+        const size = i === 6 ? 210 : 172;
         // The first and the last step run on to the edge.
         const from = i === 0 ? 0 : left;
         const to = i === 6 ? 1024 : left + 135;
         return `<div class="step" style="left:${from}px;width:${to - from}px;height:${height}px;background:${color}"></div>
           <img src="${RAW}character ${i}.png" style="position:absolute;width:${size}px;left:${left + 67 - size / 2}px;bottom:${height - 4}px">`;
       }).join('')}
-      <div style="position:absolute;left:50px;top:44px;font-size:78px;font-weight:1000;letter-spacing:-2px;line-height:.98;color:#3b1a08">Start at $3 a tap.<br>End up here.</div>
+      <div style="position:absolute;left:50px;top:40px;font-size:72px;font-weight:1000;letter-spacing:-2px;line-height:.98;color:#3b1a08">Start at $3 a tap.<br>End up here.</div>
     </section>`,
   ].join('');
 </script>
