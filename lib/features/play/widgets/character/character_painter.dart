@@ -919,7 +919,7 @@ class CharacterPainter extends CustomPainter {
       final lips = Rect.fromCenter(
         center: Offset(x + 5, 25),
         width: 9,
-        height: 8,
+        height: 6,
       );
       canvas
         ..drawOval(lips, _stroke(const Color(0xFF8C3B34), 2.8))

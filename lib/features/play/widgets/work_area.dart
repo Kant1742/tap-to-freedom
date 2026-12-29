@@ -52,6 +52,10 @@ class _WorkAreaState extends ConsumerState<WorkArea>
   );
   late final Ticker _ticker = createTicker(_tick);
   Duration _ticked = Duration.zero;
+  late final AnimationController _bounce = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 180),
+  );
   late final AnimationController _cheer = AnimationController(
     vsync: this,
     duration: WorkArea.celebration,
@@ -112,6 +116,7 @@ class _WorkAreaState extends ConsumerState<WorkArea>
   }
 
   void _onTap() {
+    _bounce.forward(from: 0);
     _motion.tap();
     _wake();
   }
@@ -148,6 +153,7 @@ class _WorkAreaState extends ConsumerState<WorkArea>
     _creep?.cancel();
     _ticker.dispose();
     _motion.dispose();
+    _bounce.dispose();
     _cheer.dispose();
     super.dispose();
   }
@@ -254,13 +260,30 @@ class _WorkAreaState extends ConsumerState<WorkArea>
               children: [
                 RepaintBoundary(
                   child: AnimatedBuilder(
-                    animation: _cheer,
-                    builder: (context, _) => Character(
-                      role: career.role.name,
-                      size: size,
-                      cheering: _cheer.isAnimating && _cheer.value < 0.9,
-                      motion: _motion,
-                    ),
+                    animation: Listenable.merge([_bounce, _cheer]),
+                    builder: (context, _) {
+                      // A small hop on every tap: up a few pixels and a
+                      // touch bigger, without squashing the body.
+                      final t = sin(_bounce.value * pi);
+                      return Transform.translate(
+                        offset: Offset(0, -5 * t),
+                        child: Transform(
+                          key: const Key('tap-bounce'),
+                          alignment: Alignment.bottomCenter,
+                          transform: Matrix4.diagonal3Values(
+                            1 + 0.025 * t,
+                            1 + 0.025 * t,
+                            1,
+                          ),
+                          child: Character(
+                            role: career.role.name,
+                            size: size,
+                            cheering: _cheer.isAnimating && _cheer.value < 0.9,
+                            motion: _motion,
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ),
                 if (_promotion > 0)

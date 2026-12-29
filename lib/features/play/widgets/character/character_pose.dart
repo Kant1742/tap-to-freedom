@@ -153,9 +153,9 @@ class CharacterPose {
   static CharacterPose idleFor(CharacterLook look) =>
       look.coffee ? _withCoffee : idle;
 
-  /// The elbow a little out, below the shoulder, and the cup tipped at the
-  /// lips.
-  static const ArmPose sippingArm = ArmPose(1.22, 2.62, towards: 0.34);
+  /// The elbow a little out, below the shoulder, and the near edge of the
+  /// tipped cup at the lips.
+  static const ArmPose sippingArm = ArmPose(1.1, 2.53, towards: 0.4);
 
   static const CharacterPose _withCoffee = CharacterPose(rightArm: holdingArm);
 

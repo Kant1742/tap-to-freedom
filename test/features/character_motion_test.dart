@@ -17,33 +17,22 @@ void main() {
     }
   }
 
-  test('a tap bounces in the knees and leaves the arms hanging', () {
+  test('a tap moves neither knees nor arms, only the whole figure hops', () {
     final m = motion()..tap();
-    final hanging = m.pose.rightArm.shoulder;
-    var lowest = 0.0;
-    for (var i = 0; i < 30; i++) {
-      m.advance(1 / 60);
-      lowest = max(lowest, m.pose.crouch);
-      expect(m.pose.rightArm.shoulder, closeTo(hanging, 0.05));
-      expect(m.pose.leftArm.shoulder, closeTo(hanging, 0.05));
-    }
-    expect(lowest, inInclusiveRange(1.5, 8));
-    expect(m.pose.lift, 0);
-  });
-
-  test('fast tapping makes it hop', () {
-    final m = motion();
-    var highest = 0.0;
-    for (var i = 0; i < 120; i++) {
+    final before = m.pose;
+    for (var i = 0; i < 60; i++) {
       if (i % 9 == 0) m.tap();
       m.advance(1 / 60);
-      highest = max(highest, m.pose.lift);
+      expect(m.pose.lift, 0);
+      expect(m.pose.crouch, closeTo(before.crouch, 2));
+      expect(m.pose.lean, closeTo(before.lean, 0.02));
+      expect(m.pose.mouthOpen, 0);
+      expect((m.pose.handAt(1) - before.handAt(1)).distance, lessThan(4));
     }
-    expect(highest, inInclusiveRange(3, 12));
   });
 
-  test('comes to rest after a tap when it may not move by itself', () {
-    final m = motion(idle: false)..tap();
+  test('comes to rest after a proud moment when it may not move by itself', () {
+    final m = motion(idle: false)..proud();
     expect(m.isAtRest, isFalse);
     run(m, 4);
     expect(m.isAtRest, isTrue);
@@ -55,7 +44,7 @@ void main() {
       m.tap();
       m.advance(1 / 15);
       expect(m.sparks, isEmpty);
-      expect(m.pose.lift, inInclusiveRange(0, 12));
+      expect(m.pose.lift, 0);
       expect(m.pose.crouch, inInclusiveRange(-3, 30));
       expect(m.pose.lean.abs(), lessThan(0.4));
     }
@@ -95,11 +84,11 @@ void main() {
       final pose = m.pose;
       if (pose.sip < 0.95) continue;
       sips++;
-      expect(pose.cupTilt, greaterThan(0.8));
+      expect(pose.cupTilt, inInclusiveRange(0.6, 1));
       expect(pose.eyesOpen, lessThan(0.1));
       // The hand is next to the mouth, which is about 163 above the floor.
       expect(pose.handAt(1).dx, inInclusiveRange(12, 40));
-      expect(pose.handAt(1).dy, closeTo(-152, 14));
+      expect(pose.handAt(1).dy, closeTo(-155, 14));
     }
     expect(sips, greaterThan(30));
   });

@@ -74,7 +74,7 @@ class _Spring {
 enum _Fidget { sip, watch, tie, scratch }
 
 /// Moves the character: breathing, blinking, looking around, small habits,
-/// bouncing on every tap and celebrating. Plain logic without
+/// and celebrating. Plain logic without
 /// widgets: call [advance] every frame and draw [pose] and [sparks].
 class CharacterMotion extends ChangeNotifier {
   CharacterMotion({required this.look, Random? random})
@@ -112,8 +112,6 @@ class CharacterMotion extends ChangeNotifier {
   CharacterLook? _nextLook;
   double _proud = 0;
 
-  /// 0 for a tap now and then, 1 for tapping as fast as possible.
-  double _heat = 0;
   double _joy = 0;
   double _eyes = 0.9;
   double _smile = 0.6;
@@ -130,10 +128,6 @@ class CharacterMotion extends ChangeNotifier {
   double _nextBreath = 0;
 
   double _lift = 0;
-  double _liftSpeed = 0;
-
-  /// The side the last tap bounced to.
-  int _side = -1;
 
   final _crouch = _Spring(0, speed: 26, damping: 0.42);
   final _lean = _Spring(0, speed: 20, damping: 0.4);
@@ -159,18 +153,11 @@ class CharacterMotion extends ChangeNotifier {
 
   bool get isCheering => _cheer != null;
 
-  /// A tap of work: the knees bounce, once to each side. Fast tapping makes
-  /// small hops of it.
+  /// A tap of work: habits stop and the eyes go to the player. The hop itself
+  /// moves the whole figure, see WorkArea.
   void tap() {
     _rest = 0;
     _fidget = null;
-    _heat = min(1, _heat + 0.13);
-    if (isCheering) return;
-    _side = -_side;
-    _crouch.velocity += 95 + 45 * _heat;
-    _lean.velocity += _side * (0.9 + 0.7 * _heat);
-    _tilt.velocity -= _side * 1.5;
-    if (_heat > 0.45 && _lift == 0) _liftSpeed = 60 + 55 * _heat;
     notifyListeners();
   }
 
@@ -211,7 +198,6 @@ class CharacterMotion extends ChangeNotifier {
     _rest = 0;
     _fidget = null;
     _lift = 0;
-    _liftSpeed = 0;
     notifyListeners();
   }
 
@@ -238,7 +224,6 @@ class CharacterMotion extends ChangeNotifier {
       _lift == 0 &&
       sparks.isEmpty &&
       _joy < 0.01 &&
-      _heat == 0 &&
       [
         _crouch,
         _lean,
@@ -274,17 +259,15 @@ class CharacterMotion extends ChangeNotifier {
   void _advance(double dt) {
     _time += dt;
     _rest += dt;
-    _heat = max(0, _heat - dt * 0.55);
     _proud = max(0, _proud - dt);
     sparks.removeWhere((s) => !s._advance(dt));
 
     _celebrate(dt);
-    if (!isCheering) _hop(dt);
     if (idleMotion) _idle(dt);
     _aim(dt);
 
     final happy = isCheering || _proud > 0;
-    final wanted = happy ? 1.0 : (_rest < 0.45 ? 0.35 + 0.5 * _heat : 0.0);
+    final wanted = happy ? 1.0 : 0.0;
     _joy += (wanted - _joy) * min(1, dt * 14);
     final (eyes, smile) = _face;
     _eyes += (eyes - _eyes) * min(1, dt * 9);
@@ -392,17 +375,6 @@ class CharacterMotion extends ChangeNotifier {
           life: 0.35,
         ),
       );
-    }
-  }
-
-  /// Small hops while tapping fast.
-  void _hop(double dt) {
-    if (_lift <= 0 && _liftSpeed <= 0) return;
-    _lift += _liftSpeed * dt;
-    _liftSpeed -= 900 * dt;
-    if (_lift <= 0) {
-      _lift = 0;
-      _liftSpeed = 0;
     }
   }
 
@@ -547,12 +519,12 @@ class CharacterMotion extends ChangeNotifier {
         _gazeY.target = 0;
         if (_fidgetTime < _sipSeconds) {
           _towards.target = CharacterPose.sippingArm.towards;
-          _cup.target = 1.1;
+          _cup.target = 0.8;
           if (_fidgetTime > 0.35) {
             _sip.target = 1;
             // The head goes back a little further with each of two gulps.
             final gulp = sin((_fidgetTime - 0.35) * 9);
-            _cup.target = 1.15 + 0.07 * gulp;
+            _cup.target = 0.85 + 0.06 * gulp;
             _tilt.target = -0.05 - 0.03 * gulp;
             _drop.target = -1.5 - 1.5 * gulp;
           }
