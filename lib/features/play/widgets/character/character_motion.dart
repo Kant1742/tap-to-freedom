@@ -130,6 +130,10 @@ class CharacterMotion extends ChangeNotifier {
   double _nextBreath = 0;
 
   double _lift = 0;
+  double _liftSpeed = 0;
+
+  /// The side the last tap bounced to.
+  int _side = -1;
 
   final _crouch = _Spring(0, speed: 26, damping: 0.42);
   final _lean = _Spring(0, speed: 20, damping: 0.4);
@@ -137,7 +141,6 @@ class CharacterMotion extends ChangeNotifier {
   final _turn = _Spring(0.55, speed: 9, damping: 0.8);
   final _gazeX = _Spring(0, speed: 24, damping: 1);
   final _gazeY = _Spring(0, speed: 24, damping: 1);
-  final _squash = _Spring(0, speed: 27, damping: 0.32);
   final _drop = _Spring(0, speed: 8, damping: 0.9);
   final _cup = _Spring(0, speed: 12, damping: 0.9);
   final _towards = _Spring(0, speed: 11, damping: 0.9);
@@ -156,13 +159,18 @@ class CharacterMotion extends ChangeNotifier {
 
   bool get isCheering => _cheer != null;
 
-  /// A tap of work: pressed down a little like a button, and back up.
+  /// A tap of work: the knees bounce, once to each side. Fast tapping makes
+  /// small hops of it.
   void tap() {
     _rest = 0;
     _fidget = null;
     _heat = min(1, _heat + 0.13);
     if (isCheering) return;
-    _squash.velocity = 1.7;
+    _side = -_side;
+    _crouch.velocity += 95 + 45 * _heat;
+    _lean.velocity += _side * (0.9 + 0.7 * _heat);
+    _tilt.velocity -= _side * 1.5;
+    if (_heat > 0.45 && _lift == 0) _liftSpeed = 60 + 55 * _heat;
     notifyListeners();
   }
 
@@ -203,6 +211,7 @@ class CharacterMotion extends ChangeNotifier {
     _rest = 0;
     _fidget = null;
     _lift = 0;
+    _liftSpeed = 0;
     notifyListeners();
   }
 
@@ -235,7 +244,6 @@ class CharacterMotion extends ChangeNotifier {
         _lean,
         _tilt,
         _drop,
-        _squash,
         for (final (shoulder, elbow) in _arms.values) ...[shoulder, elbow],
       ].every((s) => s.atRest);
 
@@ -271,6 +279,7 @@ class CharacterMotion extends ChangeNotifier {
     sparks.removeWhere((s) => !s._advance(dt));
 
     _celebrate(dt);
+    if (!isCheering) _hop(dt);
     if (idleMotion) _idle(dt);
     _aim(dt);
 
@@ -290,7 +299,6 @@ class CharacterMotion extends ChangeNotifier {
       _drop,
       _cup,
       _sip,
-      _squash,
       _towards,
     ]) {
       s.advance(dt);
@@ -384,6 +392,17 @@ class CharacterMotion extends ChangeNotifier {
           life: 0.35,
         ),
       );
+    }
+  }
+
+  /// Small hops while tapping fast.
+  void _hop(double dt) {
+    if (_lift <= 0 && _liftSpeed <= 0) return;
+    _lift += _liftSpeed * dt;
+    _liftSpeed -= 900 * dt;
+    if (_lift <= 0) {
+      _lift = 0;
+      _liftSpeed = 0;
     }
   }
 
@@ -613,7 +632,6 @@ class CharacterMotion extends ChangeNotifier {
     final celebrating = isCheering || _proud > 0;
     return CharacterPose(
       lift: _lift,
-      squash: _squash.value.clamp(-0.08, 0.16),
       crouch: max(-3, _crouch.value + breath * (low ? 1.2 : 0.7)),
       sway: sway * 1.6,
       lean: _lean.value + sway * 0.008,

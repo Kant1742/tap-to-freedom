@@ -55,9 +55,7 @@ class CharacterPainter extends CustomPainter {
       ..translate(size.width / 2, size.height - 4 * unit)
       ..scale(unit);
     _shadow(canvas);
-    canvas
-      ..translate(0, -pose.lift)
-      ..scale(1 + 0.7 * pose.squash, 1 - pose.squash);
+    canvas.translate(0, -pose.lift);
 
     final hips = pose.hips;
     if (look.backpack) {
@@ -119,47 +117,66 @@ class CharacterPainter extends CustomPainter {
     return (from + dir * along + Offset(-dir.dy, dir.dx) * out, from + d);
   }
 
-  /// A round segment from [a] to [b] that gets thinner along the way.
-  static void _segment(
-    Canvas canvas,
+  /// The outline of one bent limb, [grow] wider than its [radii].
+  static Path _limbShape(
     Offset a,
+    Offset joint,
     Offset b,
-    double ra,
-    double rb,
-    Paint paint,
+    (double, double, double) radii,
+    double grow,
   ) {
-    final d = b - a;
-    if (d.distance > 0.1) {
+    final (ra, rj, rb) = radii;
+    final path = Path();
+    void segment(Offset from, Offset to, double r1, double r2) {
+      final d = to - from;
+      if (d.distance < 0.1) return;
       final n = Offset(-d.dy, d.dx) / d.distance;
-      canvas.drawPath(
-        Path()
-          ..addPolygon([a + n * ra, b + n * rb, b - n * rb, a - n * ra], true),
-        paint,
-      );
+      // The same way round as the circles, so they add up to one shape.
+      path.addPolygon([
+        from - n * r1,
+        to - n * r2,
+        to + n * r2,
+        from + n * r1,
+      ], true);
     }
-    canvas
-      ..drawCircle(a, ra, paint)
-      ..drawCircle(b, rb, paint);
+
+    segment(a, joint, ra + grow, rj + grow);
+    segment(joint, b, rj + grow, rb + grow);
+    for (final (at, r) in [(a, ra), (joint, rj), (b, rb)]) {
+      path.addOval(Rect.fromCircle(center: at, radius: r + grow));
+    }
+    return path;
   }
 
-  /// One bent limb: outline, shaded side and lit side.
+  /// How far the lit side of a limb is moved towards the light.
+  static const Offset _toLight = Offset(-3.4, -1.2);
+
+  /// How much smaller than its radii a limb is inside its outline.
+  static const double _inside = 0.85;
+
+  /// One bent limb: outline, shaded side and lit side. [outlined] is where it
+  /// has an outline, if not everywhere.
   static void _limb(
     Canvas canvas,
     Offset a,
     Offset joint,
     Offset b,
     (double, double, double) radii,
-    Color color,
-  ) {
-    final (ra, rj, rb) = radii;
-    void draw(double grow, Offset move, Paint paint) {
-      _segment(canvas, a + move, joint + move, ra + grow, rj + grow, paint);
-      _segment(canvas, joint + move, b + move, rj + grow, rb + grow, paint);
-    }
-
-    draw(_line, Offset.zero, _fill(_outline));
-    draw(-_line * 0.5, Offset.zero, _fill(_dark(color)));
-    draw(-_line * 0.5 - 1.7, const Offset(-1.7, -0.6), _fill(color));
+    Color color, {
+    Path? outlined,
+  }) {
+    canvas.save();
+    if (outlined != null) canvas.clipPath(outlined);
+    canvas
+      ..drawPath(_limbShape(a, joint, b, radii, _line), _fill(_outline))
+      ..restore();
+    final shape = _limbShape(a, joint, b, radii, -_inside);
+    canvas
+      ..drawPath(shape, _fill(color))
+      ..drawPath(
+        Path.combine(PathOperation.difference, shape, shape.shift(_toLight)),
+        _fill(_dark(color)),
+      );
   }
 
   void _leg(Canvas canvas, Offset hip, Offset foot, double side) {
@@ -225,14 +242,29 @@ class CharacterPainter extends CustomPainter {
     );
     final (elbow, wrist) = pose.armAt(side);
     final sleeve = look.jacket ?? look.top;
-    final radius = look.rolledSleeves ? 10.8 : 11.2;
+    final shoulder = _Shoulder(
+      side: side,
+      from: from,
+      elbow: elbow,
+      body: _body,
+      angle: (side < 0 ? pose.leftArm : pose.rightArm).shoulder,
+    );
+    const radius = _Shoulder.radius;
 
     final along = (wrist - elbow) / max((wrist - elbow).distance, 1);
     final end = elbow + (wrist - elbow) * 0.86;
     if (look.rolledSleeves) {
       _limb(canvas, from, elbow, wrist, (8, 7, 5.8), _skin);
       final cuff = elbow + (wrist - elbow) * 0.12;
-      _limb(canvas, from, elbow, cuff, (radius, 9.6, 9), sleeve);
+      _limb(
+        canvas,
+        from,
+        elbow,
+        cuff,
+        (radius, 9.6, 9),
+        sleeve,
+        outlined: shoulder.outlined,
+      );
       final across = Offset(-along.dy, along.dx) * 8;
       canvas.drawLine(
         cuff - across,
@@ -240,7 +272,15 @@ class CharacterPainter extends CustomPainter {
         _stroke(_light(sleeve, 0.35), 3.4),
       );
     } else {
-      _limb(canvas, from, elbow, end, (radius, 9.6, 8), sleeve);
+      _limb(
+        canvas,
+        from,
+        elbow,
+        end,
+        (radius, 9.6, 8),
+        sleeve,
+        outlined: shoulder.outlined,
+      );
       if (look.jacket != null) {
         // A strip of the shirt's cuff.
         final across = Offset(-along.dy, along.dx) * 6.4;
@@ -250,7 +290,12 @@ class CharacterPainter extends CustomPainter {
           ..drawLine(at - across, at + across, _stroke(look.top, 3.8));
       }
     }
-    _shoulder(canvas, side, from, elbow, radius, sleeve);
+    _joinShoulder(
+      canvas,
+      shoulder,
+      _limbShape(from, elbow, elbow, (radius, 9.6, 9.6), 0),
+      sleeve,
+    );
     final watch = look.watch;
     if (watch != null && side < 0) {
       final at = end + along * 5;
@@ -267,68 +312,32 @@ class CharacterPainter extends CustomPainter {
     _hand(canvas, wrist + along * 5, along, side * 1.0, gripping: holding);
   }
 
-  /// Joins the sleeve to the body, without an outline between them.
-  void _shoulder(
+  /// Lets the sleeve grow out of the body as one piece of cloth.
+  void _joinShoulder(
     Canvas canvas,
-    int side,
-    Offset from,
-    Offset elbow,
-    double radius,
+    _Shoulder shoulder,
+    Path arm,
     Color sleeve,
   ) {
-    final root = Path()
-      ..addOval(Rect.fromCircle(center: from, radius: radius + 2.8));
+    final round = Path()
+      ..addOval(
+        Rect.fromCircle(center: shoulder.from, radius: _Shoulder.radius + 0.6),
+      );
     canvas
       ..save()
       ..clipPath(_body)
-      ..drawPath(root, _fill(sleeve));
-    _fold(canvas, side, from, elbow, radius);
-    // What lies over the shoulder.
-    canvas.clipPath(root, doAntiAlias: false);
-    if (look.jacket != null) _lapel(canvas, look.jacket!, side * 1.0);
-    if (look.backpack) _strap(canvas, side * 1.0);
-    canvas.restore();
-  }
-
-  /// Under a raised arm the cloth folds: the arm's lower edge runs a little
-  /// into the chest, and the chest below it looks as if there was no arm.
-  void _fold(
-    Canvas canvas,
-    int side,
-    Offset from,
-    Offset elbow,
-    double radius,
-  ) {
-    final angle = side < 0 ? pose.leftArm.shoulder : pose.rightArm.shoulder;
-    final raised = ((angle - 0.45) / 0.65).clamp(0.0, 1.0);
-    if (raised == 0) return;
-    final along = (elbow - from) / max((elbow - from).distance, 1);
-    final under = Offset(-along.dy, along.dx) * side.toDouble();
-    Offset at(double far, double down) => from + along * far + under * down;
-    final edge = radius + 0.4;
-    final end = 12 - 16 * raised;
-    canvas
+      // The arm's shaded side runs out before it reaches the chest.
       ..save()
-      ..clipPath(
-        Path()..addPolygon([
-          at(end, edge),
-          at(16, edge - 0.6),
-          at(16, 30),
-          at(end, 30),
-        ], true),
-        // A soft edge would let the outline under the body shine through.
-        doAntiAlias: false,
-      );
-    _torso(canvas);
-    canvas
+      ..clipPath(arm)
+      ..drawPath(shoulder.lit, _fill(sleeve))
       ..restore()
-      ..drawPath(
-        Path()
-          ..moveTo(at(16, edge - 0.6).dx, at(16, edge - 0.6).dy)
-          ..lineTo(at(max(end, 2), edge).dx, at(max(end, 2), edge).dy)
-          ..lineTo(at(end, edge - 1).dx, at(end, edge - 1).dy),
-        _stroke(_outline, 2.5),
-      );
+      // The fold under the arm ends in a point.
+      ..drawPath(shoulder.crease, _fill(_outline))
+      // What lies over the shoulder.
+      ..clipPath(round, doAntiAlias: false);
+    if (look.jacket != null) _lapel(canvas, look.jacket!, shoulder.side * 1.0);
+    if (look.backpack) _strap(canvas, shoulder.side * 1.0);
+    canvas.restore();
   }
 
   /// A loose fist with a thumb; [along] is the way the forearm points.
@@ -416,15 +425,29 @@ class CharacterPainter extends CustomPainter {
       ..drawRect(const Rect.fromLTRB(-10, -86, 10, -56), _fill(_skinShade));
   }
 
-  static final Path _body = Path()
-    ..moveTo(-13, -69)
-    ..cubicTo(-26, -67, -38, -64, -38, -50)
-    ..cubicTo(-36, -30, -29, -14, -28, 8)
-    ..quadraticBezierTo(0, 13, 28, 8)
-    ..cubicTo(29, -14, 36, -30, 38, -50)
-    ..cubicTo(38, -64, 26, -67, 13, -69)
-    ..quadraticBezierTo(0, -62, -13, -69)
-    ..close();
+  /// The top corners are exactly as round as the sleeves, so a shoulder and
+  /// the arm in it are one line.
+  static final Path _body = () {
+    const from = CharacterPose.shoulderAt;
+    const r = _Shoulder.radius - _inside;
+    // Where the line from the collar touches the round shoulder.
+    const collar = Offset(13, -69);
+    final away = collar - from;
+    final touch = away.direction + acos(r / away.distance);
+    Rect corner(double side) =>
+        Rect.fromCircle(center: Offset(from.dx * side, from.dy), radius: r);
+    return Path()
+      ..moveTo(collar.dx, collar.dy)
+      ..arcTo(corner(1), touch, -touch, false)
+      ..cubicTo(37, -34, 29, -14, 28, 8)
+      ..quadraticBezierTo(0, 13, -28, 8)
+      ..cubicTo(-29, -14, -37, -34, -from.dx - r, from.dy)
+      ..arcTo(corner(-1), pi, -touch, false)
+      ..lineTo(-collar.dx, collar.dy)
+      ..quadraticBezierTo(0, -62, collar.dx, collar.dy)
+      ..close();
+  }();
+  static final Paint _bodyInk = _stroke(_outline, 2 * (_line + _inside));
 
   static Path _polygon(List<Offset> points) => Path()..addPolygon(points, true);
 
@@ -443,16 +466,16 @@ class CharacterPainter extends CustomPainter {
         ..drawRect(const Rect.fromLTRB(-9, -84, 9, -58), _fill(_skinShade));
     }
     canvas
-      ..drawPath(_body, _ink)
+      ..drawPath(_body, _bodyInk)
       ..save()
       ..clipPath(_body)
       ..drawPath(_body, _fill(outer))
       // The side away from the light.
       ..drawPath(
         Path()
-          ..moveTo(40, -72)
-          ..lineTo(24, -66)
-          ..cubicTo(26, -40, 14, -18, 15, 16)
+          ..moveTo(40, -46)
+          ..lineTo(36, -43.5)
+          ..cubicTo(24, -37, 15, -18, 15, 16)
           ..lineTo(40, 16)
           ..close(),
         _fill(_dark(outer)),
@@ -1114,4 +1137,98 @@ class CharacterPainter extends CustomPainter {
   @override
   bool shouldRepaint(CharacterPainter old) =>
       old.look != look || old.pose != pose;
+}
+
+/// How an arm meets the body, for its angle of the moment.
+class _Shoulder {
+  _Shoulder({
+    required this.side,
+    required this.from,
+    required this.body,
+    required Offset elbow,
+    required double angle,
+  }) : _along = (elbow - from) / max((elbow - from).distance, 1),
+       // Hanging, the sleeve and the chest are one piece at the top. Raised,
+       // the lower edge of the arm begins right at the shoulder.
+       _start = 12 - 12 * ((angle - 0.45) / 0.65).clamp(0.0, 1.0);
+
+  /// Of the sleeve at the top.
+  static const double radius = 11.2;
+
+  /// -1 for the left arm, 1 for the right one.
+  final int side;
+  final Offset from;
+  final Path body;
+  final Offset _along;
+
+  /// Where along the arm its lower edge begins.
+  final double _start;
+
+  /// A place [far] along the arm and [down] towards its lower edge.
+  Offset _at(double far, double down) =>
+      from +
+      _along * far +
+      Offset(-_along.dy, _along.dx) * (down * side.toDouble());
+
+  /// How thick the arm is [far] along it; it gets thinner to the elbow.
+  static double _edge(double far) => radius - 0.045 * max(0, far);
+
+  /// Everywhere but where the sleeve and the chest are one.
+  Path get outlined {
+    // The upper edge only shows outside the body.
+    final above = Path()
+      ..addPolygon([
+        _at(-20, -30),
+        _at(-20, 0),
+        _at(60, 0),
+        _at(60, -30),
+      ], true);
+    final below = Path()
+      ..addPolygon([
+        _at(-20, -0.5),
+        _at(-20, 30),
+        _at(_start, 30),
+        _at(_start, -0.5),
+      ], true);
+    return Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(const Rect.fromLTRB(-300, -400, 300, 300))
+      ..addPath(
+        Path.combine(
+          PathOperation.union,
+          Path.combine(PathOperation.intersect, body, above),
+          below,
+        ),
+        Offset.zero,
+      );
+  }
+
+  /// The part of the sleeve without a shaded side.
+  Path get lit => Path()
+    ..addPolygon([
+      _at(-12, side < 0 ? -12 : 0),
+      if (side < 0) ...[_at(0, -12), _at(13, -7)],
+      _at(side < 0 ? 13 : 0, 0),
+      _at(_start + 18, 0),
+      _at(_start + 18, _edge(_start + 18) - 5.2),
+      _at(_start, _edge(_start) - 0.85),
+      _at(_start - 6, 12),
+      _at(-12, 12),
+    ], true);
+
+  /// The end of the lower edge, running out to a point in the chest.
+  Path get crease {
+    final edge = _edge(_start);
+    final (a, tip, b) = (
+      _at(_start + 0.5, edge - 0.85),
+      _at(_start - 7, edge - 0.6),
+      _at(_start + 0.5, edge + 1.7),
+    );
+    final bend = _at(_start - 3, edge + 1.3);
+    return Path()
+      ..moveTo(a.dx, a.dy)
+      ..lineTo(tip.dx, tip.dy)
+      ..quadraticBezierTo(bend.dx, bend.dy, b.dx, b.dy)
+      ..close();
+  }
 }

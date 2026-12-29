@@ -17,18 +17,29 @@ void main() {
     }
   }
 
-  test('a tap presses the character down a little and it springs back', () {
+  test('a tap bounces in the knees and leaves the arms hanging', () {
     final m = motion()..tap();
-    final hands = m.pose.handAt(1);
+    final hanging = m.pose.rightArm.shoulder;
     var lowest = 0.0;
     for (var i = 0; i < 30; i++) {
       m.advance(1 / 60);
-      lowest = max(lowest, m.pose.squash);
-      expect((m.pose.handAt(1) - hands).distance, lessThan(3));
+      lowest = max(lowest, m.pose.crouch);
+      expect(m.pose.rightArm.shoulder, closeTo(hanging, 0.05));
+      expect(m.pose.leftArm.shoulder, closeTo(hanging, 0.05));
     }
-    expect(lowest, inInclusiveRange(0.02, 0.06));
-    run(m, 1);
-    expect(m.pose.squash.abs(), lessThan(0.002));
+    expect(lowest, inInclusiveRange(1.5, 8));
+    expect(m.pose.lift, 0);
+  });
+
+  test('fast tapping makes it hop', () {
+    final m = motion();
+    var highest = 0.0;
+    for (var i = 0; i < 120; i++) {
+      if (i % 9 == 0) m.tap();
+      m.advance(1 / 60);
+      highest = max(highest, m.pose.lift);
+    }
+    expect(highest, inInclusiveRange(3, 12));
   });
 
   test('comes to rest after a tap when it may not move by itself', () {
@@ -44,8 +55,7 @@ void main() {
       m.tap();
       m.advance(1 / 15);
       expect(m.sparks, isEmpty);
-      expect(m.pose.lift, 0);
-      expect(m.pose.squash.abs(), lessThan(0.09));
+      expect(m.pose.lift, inInclusiveRange(0, 12));
       expect(m.pose.crouch, inInclusiveRange(-3, 30));
       expect(m.pose.lean.abs(), lessThan(0.4));
     }
