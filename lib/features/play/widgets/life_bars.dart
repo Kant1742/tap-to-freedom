@@ -45,7 +45,7 @@ class LifeBars extends ConsumerWidget {
           value: life.energy,
           max: engine.maxEnergy(state),
           // Achievements raise the most, so it can be over 100.
-          label: '${points(life.energy)} / ${points(engine.maxEnergy(state))}',
+          showMax: true,
         ),
         const SizedBox(width: 8),
         _Bar(
@@ -209,7 +209,7 @@ class _Bar extends StatelessWidget {
     required this.color,
     required this.value,
     required this.max,
-    this.label,
+    this.showMax = false,
     this.trendPerDay,
     super.key,
   });
@@ -219,8 +219,8 @@ class _Bar extends StatelessWidget {
   final int value;
   final int max;
 
-  /// Shown instead of the plain value.
-  final String? label;
+  /// Whether [max] is written after the value, small.
+  final bool showMax;
 
   /// Where it is heading, in life points a day; shown per week.
   final int? trendPerDay;
@@ -234,7 +234,7 @@ class _Bar extends StatelessWidget {
         child: LayoutBuilder(
           builder: (context, box) => Row(
             children: [
-              Icon(icon, color: color, size: 16),
+              Icon(icon, color: color, size: 14),
               const SizedBox(width: 3),
               Expanded(
                 child: ClipRRect(
@@ -252,29 +252,39 @@ class _Bar extends StatelessWidget {
               // large text.
               ConstrainedBox(
                 constraints: BoxConstraints(
-                  maxWidth: math.max(0, box.maxWidth - 37),
+                  maxWidth: math.max(0, box.maxWidth - 35),
                 ),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Row(
                     children: [
-                      Text(
-                        label ?? points(value),
+                      Text.rich(
+                        TextSpan(
+                          text: points(value),
+                          children: [
+                            if (showMax)
+                              TextSpan(
+                                text: ' / ${points(max)}',
+                                style: const TextStyle(fontSize: 9),
+                              ),
+                          ],
+                        ),
                         style: const TextStyle(
-                          fontSize: 12,
+                          fontSize: 11,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
                       if (trendPerDay case final trend?) ...[
                         const SizedBox(width: 3),
-                        // A fixed width, so the bar does not jump as the number changes.
+                        // A fixed width, so the bar does not jump as the
+                        // number changes.
                         SizedBox(
-                          width: 29,
+                          width: 24,
                           child: Text(
                             signedPerWeek(trend),
                             maxLines: 1,
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: 9,
                               fontWeight: FontWeight.w800,
                               color: trend < 0 ? AppTheme.loss : AppTheme.gain,
                             ),
