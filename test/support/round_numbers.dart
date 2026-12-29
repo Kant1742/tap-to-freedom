@@ -14,6 +14,8 @@ const roundNumbers = GameConfig(
   baseRatePerClick: Money.cents(10),
   freeLivingDays: 7,
   halfLivingDays: 0,
+  lifestyleCreepPercents: [20, 20, 20, 20, 20, 20],
+  debtPrisonDays: 60,
   gigCooldownDays: 7,
   minGigPay: Money.dollars(30),
   dividendsPerYear: 6,

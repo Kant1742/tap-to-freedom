@@ -57,9 +57,11 @@ void main() {
   });
 
   test('a goal is missed on the birthday that limits it', () {
-    var s = atAge(engine.newGame(scenario: 'first_million'), 28);
+    var s = atAge(engine.newGame(scenario: 'first_million'), 24);
+    expect(engine.goalDaysLeft(s), 0);
     s = engine.withGoalChecked(s);
     expect(s.story.goalStatus, GoalStatus.missed);
+    expect(s.isOver, isTrue);
     s = engine.withGoalChecked(
       s.copyWith(balance: const Money.dollars(9000000)),
     );
@@ -225,7 +227,9 @@ void main() {
     });
 
     test('hyperinflation melts prices and leaves pay behind', () {
-      var s = engine.newGame(scenario: 'hyperinflation');
+      var s = engine
+          .newGame(scenario: 'hyperinflation')
+          .copyWith(balance: const Money.dollars(1000000));
       s = engine.advance(s, 364 * GameConfig.minutesPerDay);
       expect(s.economy.priceFactor, greaterThan(1.3));
       expect(s.economy.wageFactor, 1);
@@ -242,14 +246,21 @@ void main() {
 
   // The ranges are tuned for the app's random numbers, not JavaScript's.
   for (final spec in defaultScenarios.where((s) => s.hasGoal)) {
-    test('an unhurried player can reach the goal of ${spec.name}', () {
-      final p = SimulatedPlayer(scenario: spec.id);
+    test('a busy player can reach the goal of ${spec.name}', () {
+      final p = SimulatedPlayer(scenario: spec.id, tapsPerSecond: 2);
       while (p.state.story.goalStatus == GoalStatus.open && !p.state.isOver) {
         p.playUntil((p.seconds + 60) / 3600);
       }
       expect(p.state.story.goalStatus, GoalStatus.reached);
       // Not too easy either.
-      expect(p.minute, greaterThan(60));
+      expect(p.minute, greaterThan(50));
     }, testOn: '!js');
   }
+
+  test('a slow player misses a goal, and that ends the life', () {
+    final p = SimulatedPlayer(scenario: 'first_million', tapsPerSecond: 0.8)
+      ..playUntil(4);
+    expect(p.state.story.goalStatus, GoalStatus.missed);
+    expect(p.state.isOver, isTrue);
+  }, testOn: '!js');
 }

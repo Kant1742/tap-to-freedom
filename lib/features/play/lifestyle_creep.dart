@@ -44,8 +44,10 @@ class _LifestyleCreepDialog extends ConsumerWidget {
     final engine = ref.watch(gameEngineProvider);
     final state = ref.watch(gameControllerProvider);
     final promotion = role != null;
-    final percent = wealthPercent ?? engine.config.lifestyleCreepPercent;
     final index = engine.roleIndex(state);
+    final percent =
+        wealthPercent ??
+        (index == 0 ? 0 : engine.config.lifestyleCreepPercents[index - 1]);
     final unlocked = [
       if (promotion)
         for (final u in engine.config.upgrades)
@@ -103,7 +105,7 @@ class _LifestyleCreepDialog extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              'Living costs after the free week: '
+              '${engine.halfPaidDaysLeft(state) > 0 ? 'Living costs once your parents stop helping: ' : 'Your living costs: '}'
               '${engine.regularSpendingPerDay(state).format()} a day',
               textAlign: TextAlign.center,
               style: TextStyle(

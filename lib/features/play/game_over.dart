@@ -11,7 +11,7 @@ import '../../domain/story_rules.dart';
 import 'panel/profile_tab.dart';
 import 'welcome.dart';
 
-/// Covers the game when health runs out or the player retires: a short look back at this life,
+/// Covers the game when the life is over, and says why: a short look back,
 /// every stat one swipe away, and a way to start a new life.
 class GameOverOverlay extends ConsumerStatefulWidget {
   const GameOverOverlay({super.key});
@@ -36,7 +36,35 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
     final engine = ref.watch(gameEngineProvider);
     final text = Theme.of(context).textTheme;
     final retired = state.story.retired;
-    final fallen = state.story.flags.contains(fallenFlag);
+    final flags = state.story.flags;
+    final (icon, title, reason) = switch (null) {
+      _ when retired => (
+        Icons.beach_access_rounded,
+        'You are free',
+        'You retired on your own terms.',
+      ),
+      _ when flags.contains(prisonFlag) => (
+        Icons.gavel_rounded,
+        'You went to prison',
+        'You were in debt for too long.',
+      ),
+      _ when flags.contains(outOfTimeFlag) => (
+        Icons.hourglass_bottom_rounded,
+        'Out of time',
+        'You did not reach your goal before '
+            '${engine.scenarioOf(state).beforeAge}.',
+      ),
+      _ when flags.contains(fallenFlag) => (
+        Icons.local_florist_rounded,
+        'Your life has ended',
+        'You did not come back from the front.',
+      ),
+      _ => (
+        Icons.local_florist_rounded,
+        'Your life has ended',
+        'Your health ran out.',
+      ),
+    };
     final stars = engine.starsEarned(state);
     final years = state.elapsedMinutes ~/ GameConfig.minutesPerYear;
     final scenario = engine.scenarioOf(state);
@@ -125,16 +153,10 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      retired
-                          ? Icons.beach_access_rounded
-                          : Icons.local_florist_rounded,
-                      size: 44,
-                      color: AppTheme.gold,
-                    ),
+                    Icon(icon, size: 44, color: AppTheme.gold),
                     const SizedBox(height: 6),
                     Text(
-                      retired ? 'You are free' : 'Your life has ended',
+                      title,
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontSize: 24,
@@ -143,12 +165,7 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${retired
-                          ? 'You retired on your own terms.'
-                          : fallen
-                          ? 'You did not come back from the front.'
-                          : 'Your health ran out.'} '
-                      'Swipe to see how this life went.',
+                      '$reason Swipe to see how this life went.',
                       textAlign: TextAlign.center,
                       style: text.bodyMedium,
                     ),

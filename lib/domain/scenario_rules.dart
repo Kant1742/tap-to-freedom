@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'game_config.dart';
 import 'game_engine.dart';
 import 'game_state.dart';
@@ -127,15 +129,31 @@ extension ScenarioRules on GameEngine {
         GoalKind.venture => s.story.ventures.contains(scenario.goalVenture),
       };
 
-  /// Records the goal as reached, or as missed once the player is too old
-  /// for it. Either way life goes on. Returns the same state when nothing
-  /// changed.
+  /// Days left to reach the scenario's goal; null when there is no hurry.
+  int? goalDaysLeft(GameState s) {
+    final limit = scenarioOf(s).beforeAge;
+    if (limit == null || s.story.goalStatus != GoalStatus.open) return null;
+    return max(
+      0,
+      (limit - startingAge(s)) * GameConfig.daysPerYear -
+          s.elapsedMinutes ~/ GameConfig.minutesPerDay,
+    );
+  }
+
+  /// Records the goal as reached, after which life goes on, or as missed
+  /// once the player is too old for it, which ends the life. Returns the
+  /// same state when nothing changed.
   GameState withGoalChecked(GameState s) {
     final scenario = scenarioOf(s);
     if (!scenario.hasGoal || s.story.goalStatus != GoalStatus.open) return s;
     final limit = scenario.beforeAge;
     if (limit != null && ageYears(s) >= limit) {
-      return s.copyWith(story: s.story.copyWith(goalStatus: GoalStatus.missed));
+      return s.copyWith(
+        story: s.story.copyWith(
+          goalStatus: GoalStatus.missed,
+          flags: {...s.story.flags, outOfTimeFlag},
+        ),
+      );
     }
     if (!_isGoalMet(s, scenario)) return s;
     return s.copyWith(

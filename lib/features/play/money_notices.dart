@@ -2,7 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../application/game_controller.dart';
+import '../../domain/game_config.dart';
 import '../../domain/money.dart';
+import '../../domain/scenario_rules.dart';
+import 'danger_warning.dart';
 import 'lifestyle_creep.dart';
 import 'panel/game_panel.dart';
 
@@ -89,9 +92,36 @@ class _MoneyNoticesState extends ConsumerState<MoneyNotices> {
       );
   }
 
+  /// Shows a warning; time waits until it is closed.
+  Future<void> _warn(Widget warning) async {
+    final game = ref.read(gameControllerProvider.notifier);
+    if (game.waitingToStart) return;
+    game.pause();
+    await showDialog<void>(context: context, builder: (_) => warning);
+    game.resume();
+  }
+
   @override
   Widget build(BuildContext context) {
     final engine = ref.watch(gameEngineProvider);
+    ref.listen(
+      gameControllerProvider.select(
+        (s) => s.life.debtDays >= engine.config.debtWarningDays && !s.isOver,
+      ),
+      (before, after) {
+        if (before == false && after) _warn(const DebtWarning());
+      },
+    );
+    ref.listen(
+      gameControllerProvider.select(
+        (s) =>
+            (engine.goalDaysLeft(s) ?? 9999) <= GameConfig.daysPerYear &&
+            !s.isOver,
+      ),
+      (before, after) {
+        if (before == false && after) _warn(const GoalWarning());
+      },
+    );
     ref.listen(gameControllerProvider.select((s) => s.wealthMilestones), (
       before,
       after,
