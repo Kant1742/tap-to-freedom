@@ -239,11 +239,17 @@ class _Bar extends StatelessWidget {
               Expanded(
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: share,
-                    minHeight: 7,
-                    color: color,
-                    backgroundColor: color.withValues(alpha: 0.18),
+                  // Glides to a new value instead of jumping there.
+                  child: TweenAnimationBuilder(
+                    tween: Tween(end: share),
+                    duration: const Duration(milliseconds: 350),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, shown, _) => LinearProgressIndicator(
+                      value: shown,
+                      minHeight: 7,
+                      color: color,
+                      backgroundColor: color.withValues(alpha: 0.18),
+                    ),
                   ),
                 ),
               ),

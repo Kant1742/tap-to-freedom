@@ -1,9 +1,6 @@
-import 'package:tap_to_freedom/domain/game_engine.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tap_to_freedom/features/play/widgets/confetti.dart';
-import 'package:tap_to_freedom/domain/scenario.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:tap_to_freedom/app/app.dart';
@@ -11,20 +8,24 @@ import 'package:tap_to_freedom/app/phone_frame.dart';
 import 'package:tap_to_freedom/application/ads.dart';
 import 'package:tap_to_freedom/application/game_controller.dart';
 import 'package:tap_to_freedom/application/game_sounds.dart';
-import 'package:tap_to_freedom/application/tap_sound.dart';
-import 'package:tap_to_freedom/application/platform.dart';
 import 'package:tap_to_freedom/application/links.dart';
+import 'package:tap_to_freedom/application/platform.dart';
 import 'package:tap_to_freedom/application/settings.dart';
-import 'package:tap_to_freedom/domain/game_config.dart';
-import 'package:tap_to_freedom/domain/game_state.dart';
-import 'package:tap_to_freedom/domain/story_state.dart';
+import 'package:tap_to_freedom/application/tap_sound.dart';
 import 'package:tap_to_freedom/domain/conditions.dart';
+import 'package:tap_to_freedom/domain/game_config.dart';
+import 'package:tap_to_freedom/domain/game_engine.dart';
+import 'package:tap_to_freedom/domain/game_state.dart';
 import 'package:tap_to_freedom/domain/life.dart';
 import 'package:tap_to_freedom/domain/life_event.dart';
 import 'package:tap_to_freedom/domain/money.dart';
+import 'package:tap_to_freedom/domain/scenario.dart';
+import 'package:tap_to_freedom/domain/story_state.dart';
 import 'package:tap_to_freedom/features/play/panel/life_tab.dart';
 import 'package:tap_to_freedom/features/play/panel/panel_row.dart';
 import 'package:tap_to_freedom/features/play/widgets/character.dart';
+import 'package:tap_to_freedom/features/play/widgets/confetti.dart';
+import 'package:tap_to_freedom/features/play/widgets/work_area.dart';
 import 'package:tap_to_freedom/features/play/work_feedback.dart';
 
 import 'support/round_numbers.dart';
@@ -167,6 +168,7 @@ void main() {
           replacedGameProvider.overrideWithValue(replaced),
           welcomeEnabledProvider.overrideWithValue(welcome),
           newGameSeedProvider.overrideWithValue(1),
+          idleMotionProvider.overrideWithValue(false),
           adGatewayProvider.overrideWithValue(ads),
           webVersionProvider.overrideWithValue(web),
           storeProvider.overrideWithValue(store),
@@ -889,6 +891,61 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
 
     expect(find.byKey(const Key('welcome')), findsNothing);
+  });
+
+  testWidgets('every tap makes the whole character hop and come down', (
+    tester,
+  ) async {
+    await startApp(tester);
+    double feet() =>
+        tester.getBottomLeft(find.byKey(const Key('tap-bounce'))).dy;
+    // The very first tap also changes what is on the screen.
+    await tester.tap(find.byKey(const Key('tap-bounce')));
+    await tester.pumpAndSettle();
+    final standing = feet();
+
+    await tester.tap(find.byKey(const Key('tap-bounce')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 90));
+    expect(feet(), closeTo(standing - 5, 0.1));
+
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(feet(), standing);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('an achievement waits until the promotion was celebrated', (
+    tester,
+  ) async {
+    await startApp(
+      tester,
+      saved: const GameState(
+        balance: Money.dollars(1000),
+        deposit: Money.zero,
+        elapsedMinutes: 365 * 24 * 60,
+        upgradeLevels: {'microjob': 7},
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    while (find.text('Awesome!').evaluate().isNotEmpty) {
+      await tester.tap(find.text('Awesome!'));
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    await tester.tap(find.byKey(const Key('buy-microjob')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1500));
+    expect(find.text('Achievement reached!'), findsNothing);
+
+    // Then the window about the new role, and only then the achievement.
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+    expect(find.text('Got it'), findsOneWidget);
+    expect(find.text('Achievement reached!'), findsNothing);
+
+    await tester.tap(find.text('Got it'));
+    await tester.pumpAndSettle();
+    expect(find.text('Achievement reached!'), findsOneWidget);
   });
 
   testWidgets('a new role is celebrated with a banner and a fanfare', (

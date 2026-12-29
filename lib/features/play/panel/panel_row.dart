@@ -137,7 +137,7 @@ class PriceButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final button = _button();
+    final button = PressScale(enabled: onPressed != null, child: _button());
     if (onPressed != null || !worksWhenOff) return button;
     return Consumer(
       builder: (context, ref, child) => GestureDetector(
@@ -167,6 +167,41 @@ class PriceButton extends StatelessWidget {
       onPressed: onPressed,
       icon: Icon(icon, size: 18),
       label: Text(label),
+    );
+  }
+}
+
+/// Shrinks [child] a little while a finger is on it, and springs back.
+class PressScale extends StatefulWidget {
+  const PressScale({required this.child, this.enabled = true, super.key});
+
+  final Widget child;
+  final bool enabled;
+
+  @override
+  State<PressScale> createState() => _PressScaleState();
+}
+
+class _PressScaleState extends State<PressScale> {
+  bool _pressed = false;
+
+  void _press(bool pressed) {
+    if (_pressed != pressed) setState(() => _pressed = pressed);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pressed = _pressed && widget.enabled;
+    return Listener(
+      onPointerDown: (_) => _press(true),
+      onPointerUp: (_) => _press(false),
+      onPointerCancel: (_) => _press(false),
+      child: AnimatedScale(
+        scale: pressed ? 0.9 : 1,
+        duration: Duration(milliseconds: pressed ? 70 : 260),
+        curve: pressed ? Curves.easeOut : Curves.easeOutBack,
+        child: widget.child,
+      ),
     );
   }
 }

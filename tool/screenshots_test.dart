@@ -22,6 +22,7 @@ import 'package:tap_to_freedom/domain/story_rules.dart';
 import 'package:tap_to_freedom/domain/story_state.dart';
 import 'package:tap_to_freedom/domain/venture.dart';
 import 'package:tap_to_freedom/features/play/widgets/character.dart';
+import 'package:tap_to_freedom/features/play/widgets/work_area.dart';
 
 const _engine = GameEngine();
 const _tools = {'chair', 'laptop', 'headphones', 'internet'};
@@ -136,6 +137,7 @@ void main() {
             overrides: [
               initialGameProvider.overrideWithValue(state),
               welcomeEnabledProvider.overrideWithValue(choosing),
+              idleMotionProvider.overrideWithValue(false),
             ],
             child: const TapToFreedomApp(),
           ),

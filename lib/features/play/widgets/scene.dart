@@ -357,29 +357,103 @@ void _person(
   double height,
   Color clothes, {
   Color hair = const Color(0xFF4A2F22),
-  Color skin = const Color(0xFFF2C094),
+  Color skin = const Color(0xFFFFC79C),
 }) {
-  final head = height * 0.2;
+  const ink = Color(0xFF2B1B2C);
+  final line = height * 0.045;
+  final outline = Paint()
+    ..color = ink
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = line;
+  final head = height * 0.21;
   final center = feet - Offset(0, height - head);
-  _box(
-    canvas,
-    feet.dx - height * 0.24,
-    feet.dy - height * 0.62,
-    height * 0.48,
-    height * 0.62,
-    clothes,
-    height * 0.16,
+  final body = RRect.fromRectAndCorners(
+    Rect.fromLTWH(
+      feet.dx - height * 0.22,
+      feet.dy - height * 0.6,
+      height * 0.44,
+      height * 0.6,
+    ),
+    topLeft: Radius.circular(height * 0.17),
+    topRight: Radius.circular(height * 0.17),
+    bottomLeft: Radius.circular(height * 0.06),
+    bottomRight: Radius.circular(height * 0.06),
   );
   canvas
-    ..drawCircle(center - Offset(0, head * 0.18), head * 1.08, _fill(hair))
-    ..drawCircle(center + Offset(0, head * 0.2), head * 0.92, _fill(skin));
+    ..drawRRect(body, outline)
+    ..drawRRect(body, _fill(clothes))
+    ..save()
+    ..clipRRect(body)
+    // The side away from the light.
+    ..drawRect(
+      Rect.fromLTRB(feet.dx + height * 0.1, body.top, body.right, body.bottom),
+      _fill(Color.lerp(clothes, const Color(0xFF241345), 0.22)!),
+    )
+    ..restore();
   for (final side in const [-1, 1]) {
-    canvas.drawCircle(
-      center + Offset(side * head * 0.34, head * 0.2),
-      head * 0.11,
-      _fill(const Color(0xFF2B2B2B)),
+    final ear = center + Offset(side * head * 0.98, head * 0.2);
+    canvas
+      ..drawCircle(ear, head * 0.2, outline)
+      ..drawCircle(ear, head * 0.2, _fill(skin));
+  }
+  final face = Rect.fromCenter(
+    center: center + Offset(0, head * 0.08),
+    width: head * 1.96,
+    height: head * 2,
+  );
+  final fringe = Path()
+    ..moveTo(face.left - head * 0.06, center.dy + head * 0.12)
+    ..cubicTo(
+      face.left - head * 0.2,
+      center.dy - head * 1.5,
+      face.right + head * 0.2,
+      center.dy - head * 1.5,
+      face.right + head * 0.06,
+      center.dy + head * 0.12,
+    )
+    ..quadraticBezierTo(
+      center.dx + head * 0.8,
+      center.dy - head * 0.4,
+      center.dx + head * 0.35,
+      center.dy - head * 0.46,
+    )
+    ..quadraticBezierTo(
+      center.dx - head * 0.5,
+      center.dy - head * 0.3,
+      face.left - head * 0.06,
+      center.dy + head * 0.12,
+    )
+    ..close();
+  canvas
+    ..drawOval(face, outline)
+    ..drawOval(face, _fill(skin))
+    ..drawPath(fringe, outline..strokeJoin = StrokeJoin.round)
+    ..drawPath(fringe, _fill(hair));
+  for (final side in const [-1, 1]) {
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: center + Offset(side * head * 0.38, head * 0.24),
+        width: head * 0.24,
+        height: head * 0.34,
+      ),
+      _fill(ink),
     );
   }
+  canvas.drawArc(
+    Rect.fromCenter(
+      center: center + Offset(0, head * 0.52),
+      width: head * 0.5,
+      height: head * 0.34,
+    ),
+    0.3,
+    pi - 0.6,
+    false,
+    Paint()
+      ..color = const Color(0xFF8C3B34)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = line * 0.7
+      ..strokeCap = StrokeCap.round,
+  );
 }
 
 void _plant(Canvas canvas, Offset base, double size) {
@@ -408,6 +482,30 @@ void _plant(Canvas canvas, Offset base, double size) {
     const Color(0xFFD97745),
     size * 0.06,
   );
+}
+
+/// A swivel chair turned towards the player, with its wheels at [base].
+void _officeChair(Canvas canvas, Offset base) {
+  const cloth = Color(0xFF7C3AED);
+  const clothDark = Color(0xFF5B21B6);
+  const metal = Color(0xFF334155);
+  final x = base.dx;
+  final y = base.dy;
+  final leg = Paint()
+    ..color = metal
+    ..strokeWidth = 4
+    ..strokeCap = StrokeCap.round;
+  canvas
+    ..drawLine(Offset(x, y - 26), Offset(x, y - 8), leg)
+    ..drawLine(Offset(x - 16, y - 4), Offset(x, y - 9), leg)
+    ..drawLine(Offset(x + 16, y - 4), Offset(x, y - 9), leg);
+  for (final dx in const [-16.0, 0.0, 16.0]) {
+    canvas.drawCircle(Offset(x + dx, y - 2.5), 3.5, _fill(metal));
+  }
+  _box(canvas, x - 19, y - 80, 38, 48, clothDark, 12);
+  _box(canvas, x - 19, y - 80, 34, 46, cloth, 12);
+  _box(canvas, x - 23, y - 36, 46, 12, clothDark, 6);
+  _box(canvas, x - 23, y - 36, 46, 8, cloth, 4);
 }
 
 void _desk(Canvas canvas, double left, double top, double width, double floor) {
@@ -771,15 +869,7 @@ class _WorkPainter extends CustomPainter {
   void _items(Canvas canvas, double w, double horizon) {
     final center = w / 2;
     if (items.contains('chair')) {
-      _box(
-        canvas,
-        center - 40,
-        horizon - 84,
-        80,
-        90,
-        const Color(0xFF6D28D9),
-        18,
-      );
+      _officeChair(canvas, Offset(center - 78, horizon + 16));
     }
     if (items.contains('internet')) {
       final c = Offset(center + 74, 26);
