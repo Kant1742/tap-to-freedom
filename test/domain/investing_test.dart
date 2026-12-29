@@ -20,6 +20,42 @@ void main() {
       .newGame(seed: 42)
       .copyWith(balance: Money.dollars(dollars), skills: skills);
 
+  group('before the Skills and Passive tabs open', () {
+    const real = GameEngine();
+    final rich = real.newGame().copyWith(balance: const Money.dollars(9000));
+
+    test('nothing can be learned or put in the bank', () {
+      expect(real.moneyTabsOpen(rich), isFalse);
+      expect(real.canLearnSkill(rich, 'etf'), isFalse);
+      expect(
+        () => real.learnSkill(rich, 'etf'),
+        throwsA(isA<GameRuleException>()),
+      );
+      expect(
+        () => real.depositToBank(rich, const Money.dollars(10)),
+        throwsA(isA<GameRuleException>()),
+      );
+    });
+
+    test('a save that already uses them keeps them open', () {
+      expect(real.moneyTabsOpen(rich.copyWith(skills: {'etf': 1})), isTrue);
+      expect(
+        real.moneyTabsOpen(rich.copyWith(deposit: const Money.dollars(1))),
+        isTrue,
+      );
+    });
+
+    test('frozen investments and old age open them', () {
+      expect(real.moneyTabsOpen(real.newGame(scenario: 'war')), isTrue);
+      expect(
+        real.moneyTabsOpen(
+          rich.copyWith(elapsedMinutes: 47 * GameConfig.minutesPerYear),
+        ),
+        isTrue,
+      );
+    });
+  });
+
   group('skills', () {
     test('cost money, rise in price and stop at level 10', () {
       var s = player();

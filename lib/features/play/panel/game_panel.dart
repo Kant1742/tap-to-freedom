@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../application/game_controller.dart';
 import '../../../application/platform.dart';
 import 'achievements_tab.dart';
 import 'career_tab.dart';
 import 'life_tab.dart';
+import 'locked_tab.dart';
 import 'one_time_tab.dart';
 import 'panel_row.dart';
 import 'passive_tab.dart';
@@ -28,6 +30,9 @@ enum PanelTab {
   final String title;
   final String label;
   final IconData icon;
+
+  /// Whether this tab stays locked until a certain career level.
+  bool get opensLater => this == skills || this == passive;
 
   Widget build() => switch (this) {
     career => const CareerTab(),
@@ -133,7 +138,12 @@ class _GamePanelState extends State<GamePanel> {
               ),
             ),
             Expanded(
-              child: KeyedSubtree(key: ValueKey(_tab), child: _tab.build()),
+              child: KeyedSubtree(
+                key: ValueKey(_tab),
+                child: _tab.opensLater
+                    ? LockedUntilLevel(tab: _tab)
+                    : _tab.build(),
+              ),
             ),
             _TabBar(selected: _tab, onSelect: _select),
           ],
@@ -152,6 +162,8 @@ class _TabBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final store = ref.watch(storeProvider);
+    final engine = ref.watch(gameEngineProvider);
+    final open = ref.watch(gameControllerProvider.select(engine.moneyTabsOpen));
     final colors = Theme.of(context).colorScheme;
     return Container(
       height: GamePanel.tabBarHeight,
@@ -168,6 +180,7 @@ class _TabBar extends ConsumerWidget {
                 child: _TabButton(
                   tab: tab,
                   selected: tab == selected,
+                  locked: tab.opensLater && !open,
                   onTap: () => onSelect(tab),
                 ),
               ),
@@ -181,11 +194,16 @@ class _TabButton extends StatelessWidget {
   const _TabButton({
     required this.tab,
     required this.selected,
+    required this.locked,
     required this.onTap,
   });
 
   final PanelTab tab;
   final bool selected;
+
+  /// Shows a lock instead of the icon. The tab still opens, to say what
+  /// unlocks it.
+  final bool locked;
   final VoidCallback onTap;
 
   @override
@@ -193,11 +211,13 @@ class _TabButton extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final color = selected
         ? colors.onPrimaryContainer
+        : locked
+        ? colors.outline
         : colors.onSurfaceVariant;
     return Semantics(
       selected: selected,
       button: true,
-      label: tab.title,
+      label: locked ? '${tab.title}, locked' : tab.title,
       child: InkWell(
         key: Key('tab-${tab.name}'),
         borderRadius: BorderRadius.circular(14),
@@ -212,7 +232,11 @@ class _TabButton extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(tab.icon, color: color, size: 24),
+              Icon(
+                locked ? Icons.lock_rounded : tab.icon,
+                color: color,
+                size: 24,
+              ),
               const SizedBox(height: 2),
               FittedBox(
                 fit: BoxFit.scaleDown,
