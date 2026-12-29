@@ -105,7 +105,7 @@ class _LifestyleCreepDialog extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              'Living costs after the free week: '
+              '${engine.halfPaidDaysLeft(state) > 0 ? 'Living costs once your parents stop helping: ' : 'Your living costs: '}'
               '${engine.regularSpendingPerDay(state).format()} a day',
               textAlign: TextAlign.center,
               style: TextStyle(

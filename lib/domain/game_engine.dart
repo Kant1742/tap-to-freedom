@@ -532,6 +532,15 @@ final class GameEngine {
     return decline.round();
   }
 
+  /// Health lost per day lately: [healthDeclinePerDay] plus what energy
+  /// drinks and the like took.
+  int healthLossPerDay(GameState state) =>
+      healthDeclinePerDay(state) +
+      _recentUses(state).entries.fold(0, (sum, e) {
+        final spec = boosterById(e.key);
+        return sum + spec.healthCost * e.value.length ~/ max(1, spec.limitDays);
+      });
+
   /// Happiness gained (or lost) per day from life choices, family, dreams
   /// and bonuses, in
   /// life points.

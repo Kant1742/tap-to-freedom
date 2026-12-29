@@ -63,7 +63,7 @@ class LifeBars extends ConsumerWidget {
           color: healthColor,
           value: life.health,
           max: 100 * lifePoint,
-          trendPerDay: -engine.healthDeclinePerDay(state),
+          trendPerDay: -engine.healthLossPerDay(state),
         ),
       ],
     );
@@ -167,7 +167,7 @@ DetailsCard healthDetails(BuildContext context, WidgetRef ref) {
   final state = ref.watch(gameControllerProvider);
   final engine = ref.watch(gameEngineProvider);
   final yearly =
-      engine.healthDeclinePerDay(state) * GameConfig.daysPerYear / lifePoint;
+      engine.healthLossPerDay(state) * GameConfig.daysPerYear / lifePoint;
   return DetailsCard(
     icon: Icons.favorite_rounded,
     color: healthColor,
@@ -179,7 +179,7 @@ DetailsCard healthDetails(BuildContext context, WidgetRef ref) {
       ('Health', '${points(state.life.health)} / 100'),
       (
         'Moving now',
-        '${signedPerWeek(-engine.healthDeclinePerDay(state))} a week',
+        '${signedPerWeek(-engine.healthLossPerDay(state))} a week',
       ),
       ('Falling now', '${yearly.toStringAsFixed(1)} a year'),
       ('Age', '${engine.ageYears(state)}'),

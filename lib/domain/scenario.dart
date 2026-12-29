@@ -165,7 +165,8 @@ const List<ScenarioSpec> defaultScenarios = [
     intro:
         'University is over. You start as a Junior, and you owe {debt}. '
         'While you are in debt you cannot buy anything, and it hurts your '
-        'health and happiness.',
+        'health and happiness. Pay it back within 180 days, or you go to '
+        'prison.',
     startingAgeYears: 22,
     startingBalance: Money.dollars(-4000),
     startingRoleIndex: 1,

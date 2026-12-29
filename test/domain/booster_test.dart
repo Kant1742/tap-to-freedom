@@ -151,6 +151,16 @@ void main() {
     expect(engine.boosterEnergyCost(gym, 'gym'), 15 * p);
   });
 
+  test('an energy drink a week counts in where health is heading', () {
+    final before = game();
+    final after = engine.useBooster(before, 'energy_drink');
+    final drink = engine.boosterById('energy_drink').healthCost;
+    expect(
+      engine.healthLossPerDay(after) - engine.healthLossPerDay(before),
+      closeTo(drink / 7, 1),
+    );
+  });
+
   test('happiness drifts back toward 50', () {
     final high = game(happiness: 90).copyWith(
       life: game(happiness: 90).life.copyWith(
