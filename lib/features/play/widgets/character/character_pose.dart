@@ -45,6 +45,7 @@ class ArmPose {
 class CharacterPose {
   const CharacterPose({
     this.lift = 0,
+    this.squash = 0,
     this.crouch = 0,
     this.sway = 0,
     this.lean = 0,
@@ -67,6 +68,10 @@ class CharacterPose {
 
   /// Height above the floor, feet included: a jump.
   final double lift;
+
+  /// The whole figure pressed flat a little, like a button: 0.1 is a tenth
+  /// lower and wider. Below 0 it is stretched.
+  final double squash;
 
   /// How far the hips sink while the feet stay in place.
   final double crouch;
@@ -177,6 +182,7 @@ class CharacterPose {
   bool operator ==(Object other) =>
       other is CharacterPose &&
       other.lift == lift &&
+      other.squash == squash &&
       other.crouch == crouch &&
       other.sway == sway &&
       other.lean == lean &&
@@ -198,7 +204,7 @@ class CharacterPose {
 
   @override
   int get hashCode => Object.hash(
-    lift,
+    Object.hash(lift, squash),
     crouch,
     sway,
     lean,

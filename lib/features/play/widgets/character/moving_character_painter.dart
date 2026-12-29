@@ -69,23 +69,6 @@ class MovingCharacterPainter extends CustomPainter {
       ..save()
       ..translate(spark.position.dx, spark.position.dy);
     switch (spark.kind) {
-      case SparkKind.bill:
-        // Tumbling: it also turns away from the player and back.
-        canvas
-          ..rotate(spark.angle)
-          ..scale(1, 0.35 + 0.65 * cos(spark.age * 9).abs());
-        final note = RRect.fromLTRBR(
-          -13,
-          -7.5,
-          13,
-          7.5,
-          const Radius.circular(2.5),
-        );
-        canvas
-          ..drawRRect(note, line(_outline, 3.4))
-          ..drawRRect(note, fill(const Color(0xFF34D27B)))
-          ..drawRRect(note.deflate(2.4), line(const Color(0xFFB9F6D0), 1.4))
-          ..drawCircle(Offset.zero, 3.4, fill(const Color(0xFFB9F6D0)));
       case SparkKind.star:
         canvas
           ..rotate(spark.angle)

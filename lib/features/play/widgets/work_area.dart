@@ -29,7 +29,7 @@ import 'scene.dart';
 final idleMotionProvider = Provider<bool>((ref) => true);
 
 /// The character with its career title. Tapping here, like anywhere empty,
-/// is working; the character throws a banknote on every tap and celebrates
+/// is working; the character bounces on every tap and celebrates
 /// each promotion to a new role with jumps in its new clothes, confetti, a
 /// banner and a fanfare.
 class WorkArea extends ConsumerStatefulWidget {

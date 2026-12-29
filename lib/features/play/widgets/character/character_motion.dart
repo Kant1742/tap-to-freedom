@@ -10,7 +10,7 @@ import 'character_pose.dart';
 enum CharacterMood { fine, unhappy, tired, asleep }
 
 /// What flies off the character.
-enum SparkKind { bill, star, dust, cloud, sleep, sweat }
+enum SparkKind { star, dust, cloud, sleep, sweat }
 
 /// One small thing in the air, in the drawing's units from the feet.
 class Spark {
@@ -74,7 +74,7 @@ class _Spring {
 enum _Fidget { sip, watch, tie, scratch }
 
 /// Moves the character: breathing, blinking, looking around, small habits,
-/// throwing banknotes on every tap and celebrating. Plain logic without
+/// bouncing on every tap and celebrating. Plain logic without
 /// widgets: call [advance] every frame and draw [pose] and [sparks].
 class CharacterMotion extends ChangeNotifier {
   CharacterMotion({required this.look, Random? random})
@@ -102,7 +102,6 @@ class CharacterMotion extends ChangeNotifier {
     (0.42, 20),
     (0.36, 12),
   ];
-  static const int _maxBills = 14;
 
   /// Longer steps than this would make the springs unstable.
   static const double _step = 1 / 120;
@@ -118,13 +117,7 @@ class CharacterMotion extends ChangeNotifier {
   double _joy = 0;
   double _eyes = 0.9;
   double _smile = 0.6;
-  int _side = -1;
 
-  /// Seconds each hand still stays up for a throw.
-  final Map<int, double> _throwing = {-1: 0, 1: 0};
-
-  /// Whether each hand still has to let go of its banknote.
-  final Map<int, bool> _holding = {-1: false, 1: false};
   bool _hidden = false;
   bool _changed = false;
 
@@ -137,7 +130,6 @@ class CharacterMotion extends ChangeNotifier {
   double _nextBreath = 0;
 
   double _lift = 0;
-  double _liftSpeed = 0;
 
   final _crouch = _Spring(0, speed: 26, damping: 0.42);
   final _lean = _Spring(0, speed: 20, damping: 0.4);
@@ -145,6 +137,7 @@ class CharacterMotion extends ChangeNotifier {
   final _turn = _Spring(0.55, speed: 9, damping: 0.8);
   final _gazeX = _Spring(0, speed: 24, damping: 1);
   final _gazeY = _Spring(0, speed: 24, damping: 1);
+  final _squash = _Spring(0, speed: 27, damping: 0.32);
   final _drop = _Spring(0, speed: 8, damping: 0.9);
   final _cup = _Spring(0, speed: 12, damping: 0.9);
   final _towards = _Spring(0, speed: 11, damping: 0.9);
@@ -163,53 +156,14 @@ class CharacterMotion extends ChangeNotifier {
 
   bool get isCheering => _cheer != null;
 
-  /// A tap of work: a hand goes up and throws a banknote in the air.
+  /// A tap of work: pressed down a little like a button, and back up.
   void tap() {
     _rest = 0;
     _fidget = null;
     _heat = min(1, _heat + 0.13);
     if (isCheering) return;
-    // A cup stays in its hand; the other one does the work.
-    _side = look.coffee ? -1 : -_side;
-    if (_holding[_side]!) _throwBill(_side);
-    _throwing[_side] = 0.18;
-    _holding[_side] = true;
-    // Already up from the tap before: swing back for the next throw.
-    final (shoulder, elbow) = _arms[_side]!;
-    if (shoulder.value > _releaseAngle) {
-      shoulder.velocity = -20;
-      elbow.velocity = 12;
-    }
-    _crouch.velocity += 80 + 40 * _heat;
-    _lean.velocity += _side * (0.7 + 0.5 * _heat);
-    _tilt.velocity -= _side * 1.2;
-    if (_heat > 0.45 && _lift == 0) _liftSpeed = 60 + 55 * _heat;
+    _squash.velocity = 1.7;
     notifyListeners();
-  }
-
-  /// The upper arm's angle at which the hand lets go.
-  static const double _releaseAngle = 1.6;
-
-  /// Lets a banknote fly from where the hand on [side] is now.
-  void _throwBill(int side) {
-    _holding[side] = false;
-    if (sparks.where((s) => s.kind == SparkKind.bill).length >= _maxBills) {
-      return;
-    }
-    sparks.add(
-      Spark(
-        SparkKind.bill,
-        pose.handAt(side) + const Offset(0, -8),
-        Offset(
-          side * (25 + 95 * _random.nextDouble()),
-          -150 - 70 * _random.nextDouble(),
-        ),
-        gravity: 420,
-        life: 0.95,
-        spin: side * (2 + 4 * _random.nextDouble()),
-        angle: side * 0.4,
-      ),
-    );
   }
 
   /// Something was bought: a short proud moment.
@@ -246,12 +200,9 @@ class CharacterMotion extends ChangeNotifier {
     _cheer = 0;
     _hidden = false;
     _changed = false;
-    _throwing.updateAll((_, _) => 0);
-    _holding.updateAll((_, _) => false);
     _rest = 0;
     _fidget = null;
     _lift = 0;
-    _liftSpeed = 0;
     notifyListeners();
   }
 
@@ -279,12 +230,12 @@ class CharacterMotion extends ChangeNotifier {
       sparks.isEmpty &&
       _joy < 0.01 &&
       _heat == 0 &&
-      _throwing.values.every((t) => t <= 0) &&
       [
         _crouch,
         _lean,
         _tilt,
         _drop,
+        _squash,
         for (final (shoulder, elbow) in _arms.values) ...[shoulder, elbow],
       ].every((s) => s.atRest);
 
@@ -320,7 +271,6 @@ class CharacterMotion extends ChangeNotifier {
     sparks.removeWhere((s) => !s._advance(dt));
 
     _celebrate(dt);
-    if (!isCheering) _hop(dt);
     if (idleMotion) _idle(dt);
     _aim(dt);
 
@@ -340,21 +290,17 @@ class CharacterMotion extends ChangeNotifier {
       _drop,
       _cup,
       _sip,
+      _squash,
       _towards,
     ]) {
       s.advance(dt);
     }
-    for (final MapEntry(key: side, value: (shoulder, elbow)) in _arms.entries) {
+    for (final (shoulder, elbow) in _arms.values) {
       shoulder.advance(dt);
       elbow
         ..advance(dt)
-        // No arm unfolds faster, for example from the tie into a throw.
+        // No arm unfolds faster, for example from the tie into a jump.
         ..velocity = elbow.velocity.clamp(-26.0, 26.0);
-      if (_holding[side]! &&
-          (shoulder.value > _releaseAngle && shoulder.velocity > 0 ||
-              _throwing[side]! <= 0)) {
-        _throwBill(side);
-      }
     }
   }
 
@@ -438,17 +384,6 @@ class CharacterMotion extends ChangeNotifier {
           life: 0.35,
         ),
       );
-    }
-  }
-
-  /// Small jumps while tapping fast.
-  void _hop(double dt) {
-    if (_lift <= 0 && _liftSpeed <= 0) return;
-    _lift += _liftSpeed * dt;
-    _liftSpeed -= 900 * dt;
-    if (_lift <= 0) {
-      _lift = 0;
-      _liftSpeed = 0;
     }
   }
 
@@ -555,7 +490,6 @@ class CharacterMotion extends ChangeNotifier {
       var arm = _restingArm(side);
       var speed = 15.0;
       var damping = 0.75;
-      final throwing = _throwing[side]!;
       final cheering = _cheer;
       if (cheering != null && cheering < _crouchSeconds) {
         // Swinging back before the jump.
@@ -570,21 +504,12 @@ class CharacterMotion extends ChangeNotifier {
           CharacterPose.cheeringArm.elbow,
         );
         speed = 22;
-      } else if (throwing > 0) {
-        arm = tired ? const ArmPose(1.7, 0.95) : ArmPose(2 + 0.15 * _heat, 0.9);
-        speed = 26;
-        damping = 0.8;
-        _throwing[side] = throwing - dt;
       } else {
         final habit = _habitArm(side);
         if (habit != null) {
           arm = habit;
           speed = 11;
           damping = 0.9;
-        } else if (_heat > 0.25 && !tired && !(look.coffee && side > 0)) {
-          // Fists up, ready for the next throw.
-          arm = const ArmPose(0.95, 1.6);
-          speed = 22;
         }
       }
       shoulder
@@ -688,6 +613,7 @@ class CharacterMotion extends ChangeNotifier {
     final celebrating = isCheering || _proud > 0;
     return CharacterPose(
       lift: _lift,
+      squash: _squash.value.clamp(-0.08, 0.16),
       crouch: max(-3, _crouch.value + breath * (low ? 1.2 : 0.7)),
       sway: sway * 1.6,
       lean: _lean.value + sway * 0.008,

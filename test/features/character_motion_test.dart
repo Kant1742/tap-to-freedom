@@ -17,22 +17,18 @@ void main() {
     }
   }
 
-  int bills(CharacterMotion m) =>
-      m.sparks.where((s) => s.kind == SparkKind.bill).length;
-
-  test('a tap throws a banknote with one hand, the next with the other', () {
+  test('a tap presses the character down a little and it springs back', () {
     final m = motion()..tap();
-    final resting = m.pose.handAt(1).dy;
-    expect(bills(m), 0, reason: 'the hand is not up yet');
-    run(m, 0.12);
-    expect(bills(m), 1);
-    expect(m.pose.handAt(1).dy, lessThan(resting - 40));
-    expect(m.pose.handAt(-1).dy, closeTo(resting, 12));
-
+    final hands = m.pose.handAt(1);
+    var lowest = 0.0;
+    for (var i = 0; i < 30; i++) {
+      m.advance(1 / 60);
+      lowest = max(lowest, m.pose.squash);
+      expect((m.pose.handAt(1) - hands).distance, lessThan(3));
+    }
+    expect(lowest, inInclusiveRange(0.02, 0.06));
     run(m, 1);
-    m.tap();
-    run(m, 0.12);
-    expect(m.pose.handAt(-1).dy, lessThan(resting - 40));
+    expect(m.pose.squash.abs(), lessThan(0.002));
   });
 
   test('comes to rest after a tap when it may not move by itself', () {
@@ -47,8 +43,9 @@ void main() {
     for (var i = 0; i < 60 * 15; i++) {
       m.tap();
       m.advance(1 / 15);
-      expect(bills(m), lessThanOrEqualTo(14));
-      expect(m.pose.lift, inInclusiveRange(0, 20));
+      expect(m.sparks, isEmpty);
+      expect(m.pose.lift, 0);
+      expect(m.pose.squash.abs(), lessThan(0.09));
       expect(m.pose.crouch, inInclusiveRange(-3, 30));
       expect(m.pose.lean.abs(), lessThan(0.4));
     }
@@ -75,29 +72,6 @@ void main() {
     m.cheer(CharacterLook.of('Middle'));
     run(m, 3);
     expect(m.look, CharacterLook.of('Middle'));
-  });
-
-  test('a banknote starts at the hand that throws it', () {
-    final m = motion()..tap();
-    while (bills(m) == 0) {
-      m.advance(1 / 60);
-    }
-    final bill = m.sparks.singleWhere((s) => s.kind == SparkKind.bill);
-    expect((bill.position - m.pose.handAt(1)).distance, lessThan(20));
-  });
-
-  test('the hand with the coffee never throws money', () {
-    final m = CharacterMotion(
-      look: CharacterLook.of('Middle'),
-      random: Random(1),
-    );
-    for (var i = 0; i < 20; i++) {
-      m.tap();
-      run(m, 0.2);
-      for (final s in m.sparks) {
-        expect(s.position.dx, lessThan(0));
-      }
-    }
   });
 
   test('drinks its coffee with the cup at the mouth and closed eyes', () {

@@ -55,7 +55,9 @@ class CharacterPainter extends CustomPainter {
       ..translate(size.width / 2, size.height - 4 * unit)
       ..scale(unit);
     _shadow(canvas);
-    canvas.translate(0, -pose.lift);
+    canvas
+      ..translate(0, -pose.lift)
+      ..scale(1 + 0.7 * pose.squash, 1 - pose.squash);
 
     final hips = pose.hips;
     if (look.backpack) {
@@ -223,12 +225,14 @@ class CharacterPainter extends CustomPainter {
     );
     final (elbow, wrist) = pose.armAt(side);
     final sleeve = look.jacket ?? look.top;
+    final radius = look.rolledSleeves ? 10.8 : 11.2;
+
     final along = (wrist - elbow) / max((wrist - elbow).distance, 1);
     final end = elbow + (wrist - elbow) * 0.86;
     if (look.rolledSleeves) {
       _limb(canvas, from, elbow, wrist, (8, 7, 5.8), _skin);
       final cuff = elbow + (wrist - elbow) * 0.12;
-      _limb(canvas, from, elbow, cuff, (10.8, 9.6, 9), sleeve);
+      _limb(canvas, from, elbow, cuff, (radius, 9.6, 9), sleeve);
       final across = Offset(-along.dy, along.dx) * 8;
       canvas.drawLine(
         cuff - across,
@@ -236,7 +240,7 @@ class CharacterPainter extends CustomPainter {
         _stroke(_light(sleeve, 0.35), 3.4),
       );
     } else {
-      _limb(canvas, from, elbow, end, (11.2, 9.6, 8), sleeve);
+      _limb(canvas, from, elbow, end, (radius, 9.6, 8), sleeve);
       if (look.jacket != null) {
         // A strip of the shirt's cuff.
         final across = Offset(-along.dy, along.dx) * 6.4;
@@ -246,12 +250,7 @@ class CharacterPainter extends CustomPainter {
           ..drawLine(at - across, at + across, _stroke(look.top, 3.8));
       }
     }
-    // The sleeve grows out of the shoulder, without an outline between them.
-    canvas
-      ..save()
-      ..clipPath(_body)
-      ..drawCircle(from, look.rolledSleeves ? 13.6 : 14, _fill(sleeve))
-      ..restore();
+    _shoulder(canvas, side, from, elbow, radius, sleeve);
     final watch = look.watch;
     if (watch != null && side < 0) {
       final at = end + along * 5;
@@ -266,6 +265,70 @@ class CharacterPainter extends CustomPainter {
     final holding = look.coffee && side > 0;
     if (holding) _coffee(canvas, wrist);
     _hand(canvas, wrist + along * 5, along, side * 1.0, gripping: holding);
+  }
+
+  /// Joins the sleeve to the body, without an outline between them.
+  void _shoulder(
+    Canvas canvas,
+    int side,
+    Offset from,
+    Offset elbow,
+    double radius,
+    Color sleeve,
+  ) {
+    final root = Path()
+      ..addOval(Rect.fromCircle(center: from, radius: radius + 2.8));
+    canvas
+      ..save()
+      ..clipPath(_body)
+      ..drawPath(root, _fill(sleeve));
+    _fold(canvas, side, from, elbow, radius);
+    // What lies over the shoulder.
+    canvas.clipPath(root, doAntiAlias: false);
+    if (look.jacket != null) _lapel(canvas, look.jacket!, side * 1.0);
+    if (look.backpack) _strap(canvas, side * 1.0);
+    canvas.restore();
+  }
+
+  /// Under a raised arm the cloth folds: the arm's lower edge runs a little
+  /// into the chest, and the chest below it looks as if there was no arm.
+  void _fold(
+    Canvas canvas,
+    int side,
+    Offset from,
+    Offset elbow,
+    double radius,
+  ) {
+    final angle = side < 0 ? pose.leftArm.shoulder : pose.rightArm.shoulder;
+    final raised = ((angle - 0.45) / 0.65).clamp(0.0, 1.0);
+    if (raised == 0) return;
+    final along = (elbow - from) / max((elbow - from).distance, 1);
+    final under = Offset(-along.dy, along.dx) * side.toDouble();
+    Offset at(double far, double down) => from + along * far + under * down;
+    final edge = radius + 0.4;
+    final end = 12 - 16 * raised;
+    canvas
+      ..save()
+      ..clipPath(
+        Path()..addPolygon([
+          at(end, edge),
+          at(16, edge - 0.6),
+          at(16, 30),
+          at(end, 30),
+        ], true),
+        // A soft edge would let the outline under the body shine through.
+        doAntiAlias: false,
+      );
+    _torso(canvas);
+    canvas
+      ..restore()
+      ..drawPath(
+        Path()
+          ..moveTo(at(16, edge - 0.6).dx, at(16, edge - 0.6).dy)
+          ..lineTo(at(max(end, 2), edge).dx, at(max(end, 2), edge).dy)
+          ..lineTo(at(end, edge - 1).dx, at(end, edge - 1).dy),
+        _stroke(_outline, 2.5),
+      );
   }
 
   /// A loose fist with a thumb; [along] is the way the forearm points.
@@ -404,14 +467,8 @@ class CharacterPainter extends CustomPainter {
     canvas.restore();
     if (look.jacket == null && !look.hoodie) _collar(canvas);
     if (look.backpack) {
-      for (final side in [-1.0, 1.0]) {
-        final strap = Path()
-          ..moveTo(21 * side, -66)
-          ..quadraticBezierTo(24 * side, -40, 25 * side, -8);
-        canvas
-          ..drawPath(strap, _stroke(_outline, 10))
-          ..drawPath(strap, _stroke(const Color(0xFFF59E0B), 6.6));
-      }
+      _strap(canvas, -1);
+      _strap(canvas, 1);
     }
     if (look.lanyard) {
       final cord = _stroke(const Color(0xFFF43F5E), 2.6);
@@ -427,6 +484,15 @@ class CharacterPainter extends CustomPainter {
     if (look.badge) {
       _badge(canvas, const Offset(16, -34), const Color(0xFF2563EB));
     }
+  }
+
+  void _strap(Canvas canvas, double side) {
+    final strap = Path()
+      ..moveTo(17 * side, -67)
+      ..quadraticBezierTo(16.5 * side, -36, 24 * side, -8);
+    canvas
+      ..drawPath(strap, _stroke(_outline, 10))
+      ..drawPath(strap, _stroke(const Color(0xFFF59E0B), 6.6));
   }
 
   void _badge(Canvas canvas, Offset at, Color band) {
@@ -468,8 +534,8 @@ class CharacterPainter extends CustomPainter {
       );
     final string = _stroke(_white, 2.4);
     canvas
-      ..drawLine(const Offset(-12, -62), const Offset(-13, -44), string)
-      ..drawLine(const Offset(12, -62), const Offset(13, -46), string);
+      ..drawLine(const Offset(-8, -62), const Offset(-8.5, -46), string)
+      ..drawLine(const Offset(8, -62), const Offset(8.5, -48), string);
   }
 
   void _shirt(Canvas canvas) {
@@ -533,6 +599,23 @@ class CharacterPainter extends CustomPainter {
       ..drawPath(knot, _fill(_light(color, 0.15)));
   }
 
+  void _lapel(Canvas canvas, Color jacket, double side) {
+    final lapel = _polygon([
+      Offset(14 * side, -72),
+      const Offset(1, -6),
+      Offset(21 * side, -40),
+      Offset(16.5 * side, -45),
+      Offset(25 * side, -52),
+      Offset(20 * side, -70),
+    ]);
+    canvas
+      ..drawPath(lapel, _stroke(_outline, 2.4))
+      ..drawPath(
+        lapel,
+        _fill(side < 0 ? _light(jacket, 0.14) : _dark(jacket, 0.12)),
+      );
+  }
+
   void _suit(Canvas canvas, Color jacket) {
     final vest = look.vest;
     final opening = _polygon(const [
@@ -561,22 +644,8 @@ class CharacterPainter extends CustomPainter {
     canvas.restore();
     _tie(canvas, look.tie!, vest == null ? -14 : -29);
     _collar(canvas);
-    for (final side in [-1.0, 1.0]) {
-      final lapel = _polygon([
-        Offset(14 * side, -72),
-        const Offset(1, -6),
-        Offset(21 * side, -40),
-        Offset(16.5 * side, -45),
-        Offset(25 * side, -52),
-        Offset(20 * side, -70),
-      ]);
-      canvas
-        ..drawPath(lapel, _stroke(_outline, 2.4))
-        ..drawPath(
-          lapel,
-          _fill(side < 0 ? _light(jacket, 0.14) : _dark(jacket, 0.12)),
-        );
-    }
+    _lapel(canvas, jacket, -1);
+    _lapel(canvas, jacket, 1);
     final edge = _stroke(_dark(jacket, 0.62), 2);
     canvas
       ..drawPath(
