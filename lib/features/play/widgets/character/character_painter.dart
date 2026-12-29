@@ -154,8 +154,11 @@ class CharacterPainter extends CustomPainter {
   /// How much smaller than its radii a limb is inside its outline.
   static const double _inside = 0.85;
 
-  /// One bent limb: outline, shaded side and lit side. [outlined] is where it
-  /// has an outline, if not everywhere.
+  /// One bent limb: outline, shaded side and lit side. [outlined] are the
+  /// places that have an outline, if not everywhere.
+  ///
+  /// Runs for every limb in every frame, so it only clips: combining paths
+  /// made drawing the character four times slower.
   static void _limb(
     Canvas canvas,
     Offset a,
@@ -163,20 +166,27 @@ class CharacterPainter extends CustomPainter {
     Offset b,
     (double, double, double) radii,
     Color color, {
-    Path? outlined,
+    List<Path>? outlined,
   }) {
-    canvas.save();
-    if (outlined != null) canvas.clipPath(outlined);
-    canvas
-      ..drawPath(_limbShape(a, joint, b, radii, _line), _fill(_outline))
-      ..restore();
+    final outline = _limbShape(a, joint, b, radii, _line);
+    if (outlined == null) {
+      canvas.drawPath(outline, _fill(_outline));
+    } else {
+      for (final place in outlined) {
+        canvas
+          ..save()
+          ..clipPath(place)
+          ..drawPath(outline, _fill(_outline))
+          ..restore();
+      }
+    }
     final shape = _limbShape(a, joint, b, radii, -_inside);
     canvas
-      ..drawPath(shape, _fill(color))
-      ..drawPath(
-        Path.combine(PathOperation.difference, shape, shape.shift(_toLight)),
-        _fill(_dark(color)),
-      );
+      ..drawPath(shape, _fill(_dark(color)))
+      ..save()
+      ..clipPath(shape)
+      ..drawPath(shape.shift(_toLight), _fill(color))
+      ..restore();
   }
 
   void _leg(Canvas canvas, Offset hip, Offset foot, double side) {
@@ -330,6 +340,23 @@ class CharacterPainter extends CustomPainter {
       ..save()
       ..clipPath(arm)
       ..drawPath(shoulder.lit, _fill(sleeve))
+      ..restore()
+      // The round end of the sleeve leaves a hairline in the chest.
+      ..save()
+      ..clipRect(
+        Rect.fromLTRB(
+          shoulder.side < 0 ? shoulder.from.dx : shoulder.from.dx - 20,
+          shoulder.from.dy - 20,
+          shoulder.side < 0 ? shoulder.from.dx + 20 : shoulder.from.dx,
+          shoulder.from.dy + 20,
+        ),
+      )
+      ..clipPath(shoulder.end)
+      ..drawCircle(
+        shoulder.from,
+        _Shoulder.radius - _inside,
+        _stroke(sleeve, 1.2),
+      )
       ..restore()
       // The fold under the arm ends in a point.
       ..drawPath(shoulder.crease, _fill(_outline))
@@ -1173,35 +1200,37 @@ class _Shoulder {
   /// How thick the arm is [far] along it; it gets thinner to the elbow.
   static double _edge(double far) => radius - 0.045 * max(0, far);
 
-  /// Everywhere but where the sleeve and the chest are one.
-  Path get outlined {
-    // The upper edge only shows outside the body.
-    final above = Path()
-      ..addPolygon([
-        _at(-20, -30),
-        _at(-20, 0),
-        _at(60, 0),
-        _at(60, -30),
-      ], true);
-    final below = Path()
-      ..addPolygon([
-        _at(-20, -0.5),
-        _at(-20, 30),
-        _at(_start, 30),
-        _at(_start, -0.5),
-      ], true);
-    return Path()
-      ..fillType = PathFillType.evenOdd
-      ..addRect(const Rect.fromLTRB(-300, -400, 300, 300))
-      ..addPath(
-        Path.combine(
-          PathOperation.union,
-          Path.combine(PathOperation.intersect, body, above),
-          below,
-        ),
-        Offset.zero,
-      );
+  /// The places where the arm has an outline: everywhere but where the
+  /// sleeve and the chest are one.
+  List<Path> get outlined {
+    Path butNot(void Function(Path) add) {
+      final path = Path()
+        ..fillType = PathFillType.evenOdd
+        ..addRect(const Rect.fromLTRB(-300, -400, 300, 300));
+      add(path);
+      return path;
+    }
+
+    return [
+      // The upper edge only shows outside the body,
+      butNot((path) => path.addPath(body, Offset.zero)),
+      // the lower one also on it.
+      butNot(
+        (path) => path.addPolygon([
+          _at(-20, -30),
+          _at(-20, 30),
+          _at(_start, 30),
+          _at(_start, 0),
+          _at(60, 0),
+          _at(60, -30),
+        ], true),
+      ),
+    ];
   }
+
+  /// Behind the arm's first point, where the sleeve ends in the chest.
+  Path get end => Path()
+    ..addPolygon([_at(-20, -20), _at(0, -20), _at(0, 20), _at(-20, 20)], true);
 
   /// The part of the sleeve without a shaded side.
   Path get lit => Path()
