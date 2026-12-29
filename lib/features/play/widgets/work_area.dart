@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,6 +9,9 @@ import '../../../application/game_controller.dart';
 import '../../../application/game_sounds.dart';
 import '../../../application/settings.dart';
 import '../../../domain/career.dart';
+import '../../../domain/game_engine.dart';
+import '../../../domain/game_state.dart';
+import '../../../domain/life.dart';
 import '../../../domain/story_rules.dart';
 import '../../../domain/venture.dart';
 import '../life_event_dialog.dart';
@@ -15,12 +19,19 @@ import '../place_dialog.dart';
 import '../lifestyle_creep.dart';
 import '../work_feedback.dart';
 import 'character.dart';
+import 'character/character_look.dart';
+import 'character/character_motion.dart';
 import 'confetti.dart';
 import 'scene.dart';
 
+/// Whether the character breathes, blinks and looks around by itself. Off in
+/// tests, which wait for the screen to come to rest.
+final idleMotionProvider = Provider<bool>((ref) => true);
+
 /// The character with its career title. Tapping here, like anywhere empty,
-/// is working; the character bounces on every tap and celebrates each
-/// promotion to a new role with a jump, confetti, a banner and a fanfare.
+/// is working; the character bounces on every tap and celebrates
+/// each promotion to a new role with jumps in its new clothes, confetti, a
+/// banner and a fanfare.
 class WorkArea extends ConsumerStatefulWidget {
   const WorkArea({super.key});
 
@@ -28,7 +39,7 @@ class WorkArea extends ConsumerStatefulWidget {
   static const Duration celebration = Duration(milliseconds: 2200);
 
   /// When the "Lifestyle creep" notice follows a promotion.
-  static const Duration lifestyleNoticeDelay = Duration(milliseconds: 1600);
+  static const Duration lifestyleNoticeDelay = Duration(milliseconds: 2000);
 
   @override
   ConsumerState<WorkArea> createState() => _WorkAreaState();
@@ -36,6 +47,11 @@ class WorkArea extends ConsumerStatefulWidget {
 
 class _WorkAreaState extends ConsumerState<WorkArea>
     with TickerProviderStateMixin {
+  late final CharacterMotion _motion = CharacterMotion(
+    look: CharacterLook.of(_role(ref.read(gameControllerProvider))),
+  );
+  late final Ticker _ticker = createTicker(_tick);
+  Duration _ticked = Duration.zero;
   late final AnimationController _bounce = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 180),
@@ -55,11 +71,68 @@ class _WorkAreaState extends ConsumerState<WorkArea>
   void initState() {
     super.initState();
     _taps.addListener(_onTap);
+    _motion.feel(_mood(ref.read(gameControllerProvider)));
   }
 
-  void _onTap() => _bounce.forward(from: 0);
+  GameEngine get _engine => ref.read(gameEngineProvider);
+
+  String _role(GameState state) => _engine.career(state).role.name;
+
+  CharacterMood _mood(GameState state) {
+    if (_engine.isNapping(state)) return CharacterMood.asleep;
+    // Energy comes back a little between taps, so it stays tired until there
+    // is enough to work with again.
+    final wasTired = _motion.mood == CharacterMood.tired;
+    if (_engine.isTired(state) ||
+        wasTired && state.life.energy < 8 * lifePoint) {
+      return CharacterMood.tired;
+    }
+    return state.life.happiness < _engine.config.lowHappiness * lifePoint
+        ? CharacterMood.unhappy
+        : CharacterMood.fine;
+  }
+
+  /// Everything bought for good; it only grows within one life.
+  static int _owned(GameState state) =>
+      state.upgradeLevels.values.fold<int>(0, (sum, level) => sum + level) +
+      state.skills.values.fold<int>(0, (sum, level) => sum + level) +
+      state.items.length +
+      state.life.upgrades.length +
+      state.story.ventures.length;
+
+  void _tick(Duration elapsed) {
+    final seconds = (elapsed - _ticked).inMicroseconds / 1e6;
+    // Just breathing needs no more than 30 pictures a second.
+    if (_motion.isCalm && seconds < 1 / 32) return;
+    _ticked = elapsed;
+    _motion.advance(seconds);
+    if (_motion.isAtRest) _ticker.stop();
+  }
+
+  void _wake() {
+    if (_ticker.isActive) return;
+    _ticked = Duration.zero;
+    _ticker.start();
+  }
+
+  void _onTap() {
+    _bounce.forward(from: 0);
+    _motion.tap();
+    _wake();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _motion.idleMotion =
+        ref.read(idleMotionProvider) &&
+        !MediaQuery.disableAnimationsOf(context);
+    _wake();
+  }
 
   void _celebrate(String role) {
+    _motion.cheer(CharacterLook.of(role));
+    _wake();
     setState(() {
       _promotion++;
       _newRole = role;
@@ -78,6 +151,8 @@ class _WorkAreaState extends ConsumerState<WorkArea>
   void dispose() {
     _taps.removeListener(_onTap);
     _creep?.cancel();
+    _ticker.dispose();
+    _motion.dispose();
     _bounce.dispose();
     _cheer.dispose();
     super.dispose();
@@ -93,10 +168,24 @@ class _WorkAreaState extends ConsumerState<WorkArea>
       before,
       after,
     ) {
-      if (before == null || after <= before) return;
       // The role a scenario starts in is not a promotion.
-      if (ref.read(gameControllerProvider.notifier).waitingToStart) return;
+      if (before == null ||
+          after <= before ||
+          ref.read(gameControllerProvider.notifier).waitingToStart) {
+        _motion.dress(CharacterLook.of(careerLadder[after].name));
+        return;
+      }
       _celebrate(careerLadder[after].name);
+    });
+    ref.listen(gameControllerProvider.select(_owned), (before, after) {
+      if (before == null || after <= before) return;
+      if (ref.read(gameControllerProvider.notifier).waitingToStart) return;
+      _motion.proud();
+      _wake();
+    });
+    ref.listen(gameControllerProvider.select(_mood), (_, mood) {
+      _motion.feel(mood);
+      _wake();
     });
     final colors = Theme.of(context).colorScheme;
 
@@ -107,7 +196,7 @@ class _WorkAreaState extends ConsumerState<WorkArea>
             ? constraints.maxHeight
             : double.infinity;
         final showHint = height >= 150;
-        final size = (height - (showHint ? 84 : 52)).clamp(36.0, 150.0);
+        final size = (height - (showHint ? 84 : 52)).clamp(36.0, 184.0);
         final person = _build(
           context,
           career,
@@ -118,7 +207,7 @@ class _WorkAreaState extends ConsumerState<WorkArea>
         if (!constraints.hasBoundedHeight) return person;
         // The floor starts just above the character's feet, wherever the
         // free space puts them.
-        final below = size * 0.12 + (showHint ? 72 : 46);
+        final below = size * 0.09 + (showHint ? 72 : 46);
         final spare = max(0.0, height - size - (showHint ? 84 : 52));
         return Stack(
           fit: StackFit.expand,
@@ -129,9 +218,13 @@ class _WorkAreaState extends ConsumerState<WorkArea>
               right: -16,
               top: 6,
               bottom: -20,
-              child: _Scene(floorInset: below + spare / 2 + 20),
+              child: _Scene(floorInset: below + spare * 0.7 + 20),
             ),
-            person,
+            // A little above the middle, clear of the pills at the bottom.
+            Padding(
+              padding: EdgeInsets.only(bottom: spare * 0.4),
+              child: person,
+            ),
             const Positioned(
               bottom: 2,
               left: 0,
@@ -172,13 +265,10 @@ class _WorkAreaState extends ConsumerState<WorkArea>
                       // A small hop on every tap: up a few pixels and a
                       // touch bigger, without squashing the body.
                       final t = sin(_bounce.value * pi);
-                      // Two happy jumps when promoted.
-                      final c = _cheer.value;
-                      final cheering = _cheer.isAnimating && c < 0.9;
-                      final jump = cheering ? -28 * sin(c * 2 * pi).abs() : 0.0;
                       return Transform.translate(
-                        offset: Offset(0, jump - 5 * t),
+                        offset: Offset(0, -5 * t),
                         child: Transform(
+                          key: const Key('tap-bounce'),
                           alignment: Alignment.bottomCenter,
                           transform: Matrix4.diagonal3Values(
                             1 + 0.025 * t,
@@ -188,7 +278,8 @@ class _WorkAreaState extends ConsumerState<WorkArea>
                           child: Character(
                             role: career.role.name,
                             size: size,
-                            cheering: cheering,
+                            cheering: _cheer.isAnimating && _cheer.value < 0.9,
+                            motion: _motion,
                           ),
                         ),
                       );

@@ -5,6 +5,7 @@ import '../../../app/theme.dart';
 import '../../../application/game_controller.dart';
 import '../../../domain/money.dart';
 import '../../../domain/story_rules.dart';
+import '../work_feedback.dart';
 import 'life_bars.dart';
 
 /// Cash and age on a bright banner, then per tap, income, spending and the daily
@@ -68,14 +69,16 @@ class MoneySummary extends ConsumerWidget {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: Text(
-                  state.balance.format(),
-                  key: const Key('balance'),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 34,
-                    fontWeight: FontWeight.w900,
-                    height: 1.15,
+                child: _TapPulse(
+                  child: Text(
+                    state.balance.format(),
+                    key: const Key('balance'),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 34,
+                      fontWeight: FontWeight.w900,
+                      height: 1.15,
+                    ),
                   ),
                 ),
               ),
@@ -118,6 +121,63 @@ class MoneySummary extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// Makes [child] swell for a moment on every tap of work.
+class _TapPulse extends ConsumerStatefulWidget {
+  const _TapPulse({required this.child});
+
+  final Widget child;
+
+  @override
+  ConsumerState<_TapPulse> createState() => _TapPulseState();
+}
+
+class _TapPulseState extends ConsumerState<_TapPulse>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 220),
+  );
+  late final Animation<double> _scale = TweenSequence([
+    TweenSequenceItem(
+      tween: Tween(
+        begin: 1.0,
+        end: 1.07,
+      ).chain(CurveTween(curve: Curves.easeOut)),
+      weight: 1,
+    ),
+    TweenSequenceItem(
+      tween: Tween(
+        begin: 1.07,
+        end: 1.0,
+      ).chain(CurveTween(curve: Curves.easeInOut)),
+      weight: 3,
+    ),
+  ]).animate(_pulse);
+  late final ValueNotifier<int> _taps = ref.read(workFeedbackProvider).taps;
+
+  @override
+  void initState() {
+    super.initState();
+    _taps.addListener(_onTap);
+  }
+
+  void _onTap() => _pulse.forward(from: 0);
+
+  @override
+  void dispose() {
+    _taps.removeListener(_onTap);
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ScaleTransition(
+    scale: _scale,
+    alignment: Alignment.centerLeft,
+    child: widget.child,
+  );
 }
 
 class _Tile extends StatelessWidget {

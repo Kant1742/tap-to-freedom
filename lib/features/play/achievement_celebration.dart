@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,6 +9,7 @@ import '../../application/game_sounds.dart';
 import '../../application/settings.dart';
 import '../../domain/achievement.dart';
 import 'widgets/confetti.dart';
+import 'widgets/work_area.dart';
 
 /// Shows a window with confetti and a sparkle sound for every achievement
 /// reached, one after another. Each stays until the player closes it;
@@ -23,13 +26,21 @@ class _AchievementCelebrationState extends ConsumerState<AchievementCelebration>
     with SingleTickerProviderStateMixin {
   final List<AchievementSpec> _queue = [];
   AchievementSpec? _current;
+  Timer? _promotionTimer;
+
+  /// Whether the promotion still has the screen: first its celebration, then
+  /// the window about what changed.
+  bool _afterPromotion = false;
   late final AnimationController _intro = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 600),
   );
 
-  void _reached(Set<String>? before, Set<String> after) {
-    if (before == null) return;
+  void _reached(
+    Set<String> before,
+    Set<String> after, {
+    required bool promoted,
+  }) {
     // What a scenario starts with is not news.
     if (ref.read(gameControllerProvider.notifier).waitingToStart) return;
     final engine = ref.read(gameEngineProvider);
@@ -37,7 +48,33 @@ class _AchievementCelebrationState extends ConsumerState<AchievementCelebration>
       final spec = engine.achievementById(id);
       if (spec != null) _queue.add(spec);
     }
-    if (_current == null) _showNext();
+    if (_current != null || _afterPromotion) return;
+    if (promoted && _queue.isNotEmpty) {
+      // The promotion's own celebration comes first, in full view, and then
+      // its window. Two windows at once would cover each other.
+      _afterPromotion = true;
+      _promotionTimer = Timer(
+        WorkArea.lifestyleNoticeDelay + const Duration(milliseconds: 100),
+        _promotionSeen,
+      );
+    } else {
+      _showNext();
+    }
+  }
+
+  void _promotionSeen() {
+    if (!_afterPromotion || (_promotionTimer?.isActive ?? false)) return;
+    if (!(ModalRoute.isCurrentOf(context) ?? true)) return;
+    _afterPromotion = false;
+    _showNext();
+  }
+
+  /// Also called when a window on top of the game closes.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    ModalRoute.isCurrentOf(context);
+    _promotionSeen();
   }
 
   void _showNext() {
@@ -53,13 +90,23 @@ class _AchievementCelebrationState extends ConsumerState<AchievementCelebration>
 
   @override
   void dispose() {
+    _promotionTimer?.cancel();
     _intro.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(gameControllerProvider.select((s) => s.achievements), _reached);
+    final engine = ref.watch(gameEngineProvider);
+    ref.listen(
+      gameControllerProvider.select(
+        (s) => (s.achievements, engine.roleIndex(s)),
+      ),
+      (before, after) {
+        if (before == null) return;
+        _reached(before.$1, after.$1, promoted: after.$2 > before.$2);
+      },
+    );
     final current = _current;
     if (current == null) return const SizedBox.shrink();
 

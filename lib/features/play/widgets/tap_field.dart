@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
@@ -130,6 +131,9 @@ class _FloatersState extends ConsumerState<_Floaters>
     fontWeight: FontWeight.w900,
   );
 
+  /// Width of the white edge around the letters.
+  static const double _edge = 2.5;
+
   static const TextStyle _tiredStyle = TextStyle(
     fontFamily: AppTheme.fontFamily,
     color: Color(0xFFF97316),
@@ -183,15 +187,35 @@ class _FloatersState extends ConsumerState<_Floaters>
     if (cached != null) return cached;
     if (_sprites.length > 32) _clearSprites();
     final dpr = MediaQuery.devicePixelRatioOf(context);
-    final painter = TextPainter(
-      text: TextSpan(text: text, style: tired ? _tiredStyle : _style),
+    final style = tired ? _tiredStyle : _style;
+    TextPainter layOut(TextStyle style) => TextPainter(
+      text: TextSpan(text: text, style: style),
       textDirection: TextDirection.ltr,
     )..layout();
-    final size = painter.size;
+    final painter = layOut(style);
+    // A white edge keeps the amount readable on every background.
+    final edge = layOut(
+      TextStyle(
+        fontFamily: style.fontFamily,
+        fontSize: style.fontSize,
+        fontWeight: style.fontWeight,
+        foreground: Paint()
+          ..color = Colors.white
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2 * _edge
+          ..strokeJoin = StrokeJoin.round,
+      ),
+    );
+    final size = painter.size + const Offset(2 * _edge, 2 * _edge);
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder)..scale(dpr);
-    painter.paint(canvas, Offset.zero);
-    painter.dispose();
+    const inset = Offset(_edge, _edge);
+    edge
+      ..paint(canvas, inset)
+      ..dispose();
+    painter
+      ..paint(canvas, inset)
+      ..dispose();
     final picture = recorder.endRecording();
     final image = picture.toImageSync(
       (size.width * dpr).ceil(),
@@ -257,12 +281,24 @@ class _FloaterPainter extends CustomPainter {
       final topLeft =
           box.globalToLocal(f.position) -
           Offset(size.width / 2, size.height / 2 + 20 + rise * t);
+      // Pops in a little too big, then settles.
+      final pop =
+          0.55 + 0.45 * Curves.easeOutBack.transform(min(1, linear * 5));
+      // Quick taps in one place fan out instead of covering each other.
+      final center =
+          topLeft +
+          size.center(Offset.zero) +
+          Offset((f.id * 7 % 5 - 2) * 7 * t, 0);
       // Fading through the paint's alpha needs no extra layer.
       canvas.drawImageRect(
         sprite.image,
         Offset.zero &
             Size(sprite.image.width.toDouble(), sprite.image.height.toDouble()),
-        topLeft & size,
+        Rect.fromCenter(
+          center: center,
+          width: size.width * pop,
+          height: size.height * pop,
+        ),
         Paint()
           ..color = Color.fromRGBO(0, 0, 0, alpha)
           ..filterQuality = FilterQuality.medium,
