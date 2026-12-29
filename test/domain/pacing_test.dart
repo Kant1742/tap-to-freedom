@@ -4,6 +4,7 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tap_to_freedom/domain/life_event.dart';
 import 'package:tap_to_freedom/domain/place.dart';
 
 import '../support/simulated_player.dart';
@@ -56,8 +57,18 @@ void main() {
   });
 
   test('a player who never buys anything is safe at first, then loses', () {
-    final p = SimulatedPlayer(buys: false)..playUntil(1);
+    final p = SimulatedPlayer(buys: false)..playUntil(1.5);
     expect(p.debtAt, inInclusiveRange(12, 60));
+    expect(p.state.story.flags, contains(prisonFlag));
+  });
+
+  test('someone who stops working ends up in prison', () {
+    final p = SimulatedPlayer(tapsPerSecond: 4, menuSeconds: 2)..playUntil(0.5);
+    final later = p.engine.advance(
+      p.state,
+      20 * 60 * p.engine.config.gameMinutesPerTick,
+    );
+    expect(later.story.flags, contains(prisonFlag));
   });
 
   test('the middle of the game keeps bringing new things', () {

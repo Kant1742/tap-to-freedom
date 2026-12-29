@@ -51,7 +51,11 @@ class MoneySummary extends ConsumerWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      inDebt ? 'In debt: work to pay it off' : 'Cash',
+                      inDebt
+                          ? 'In debt: prison in ${engine.daysToPrison(state)} '
+                                '${engine.daysToPrison(state) == 1 ? 'day' : 'days'}'
+                          : 'Cash',
+                      key: const Key('cash-label'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: _smallStyle,

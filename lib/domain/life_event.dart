@@ -9,6 +9,17 @@ const String generatorFlag = 'generator';
 /// Set when the player died at the front. It ends the life.
 const String fallenFlag = 'fallen';
 
+/// Set when the player was in debt for too long and went to prison. It ends
+/// the life.
+const String prisonFlag = 'prison';
+
+/// Set when the scenario's goal was not reached in time. It ends the life.
+/// Lives that missed their goal before this rule do not have it and go on.
+const String outOfTimeFlag = 'out_of_time';
+
+/// The facts that end a life.
+const Set<String> endingFlags = {fallenFlag, prisonFlag, outOfTimeFlag};
+
 /// The event that sends the player to the front.
 const String deployedEventId = 'deployed';
 

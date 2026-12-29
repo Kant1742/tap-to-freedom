@@ -13,7 +13,13 @@ import '../support/round_numbers.dart';
 void main() {
   const engine = GameEngine(roundNumbers);
   // Pays living costs from day one, to test costs without the free week.
-  const payer = GameEngine(GameConfig(freeLivingDays: 0, halfLivingDays: 0));
+  const payer = GameEngine(
+    GameConfig(
+      freeLivingDays: 0,
+      halfLivingDays: 0,
+      lifestyleCreepPercents: [20, 20],
+    ),
+  );
   const day = GameConfig.minutesPerDay;
   const year = GameConfig.minutesPerYear;
 
@@ -92,7 +98,7 @@ void main() {
     });
 
     test('ages the character one year per 365 in-game days', () {
-      final s = engine.advance(engine.newGame(), year + 2 * day);
+      final s = engine.advance(withCash(100000), year + 2 * day);
       expect(engine.ageYears(s), 19);
       expect(engine.dayOfYear(s), 3);
     });
@@ -271,7 +277,7 @@ void main() {
       }
     });
 
-    test('each promotion raises living costs by 20%', () {
+    test('each promotion raises living costs by its percentage', () {
       final trainee = withCash(0);
       expect(payer.spendingPerDay(trainee), const Money.dollars(16));
       final junior = trainee.copyWith(upgradeLevels: levelsFor(1));

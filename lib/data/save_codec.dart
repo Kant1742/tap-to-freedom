@@ -16,7 +16,7 @@ import '../domain/venture.dart';
 /// bump [currentVersion] and add an upgrade step in [decode], so old saves
 /// keep loading.
 abstract final class SaveCodec {
-  static const int currentVersion = 12;
+  static const int currentVersion = 13;
 
   /// The first format of the game's current rules (time, prices and career
   /// ladder). Lives saved before it cannot go on: their money and age mean
@@ -86,6 +86,7 @@ abstract final class SaveCodec {
       'happyDays': state.life.happyDays,
       'freeDays': state.life.freeDays,
       'debtFreeDays': state.life.debtFreeDays,
+      'debtDays': state.life.debtDays,
       'boosterUses': state.life.boosterUses,
       'effects': [
         for (final e in state.life.effects)
@@ -373,6 +374,8 @@ abstract final class SaveCodec {
       happyDays: _int(raw, 'happyDays'),
       freeDays: _int(raw, 'freeDays'),
       debtFreeDays: _int(raw, 'debtFreeDays'),
+      // Format 13 added prison for debt.
+      debtDays: version < 13 ? 0 : _int(raw, 'debtDays'),
       // Format 9 added boosters.
       boosterUses: version < 9 ? const {} : _uses(raw),
       effects: version < 9 ? const [] : _effects(raw),

@@ -9,8 +9,8 @@ import '../../domain/scenario_rules.dart';
 import 'scenario_picker.dart';
 import 'widgets/confetti.dart';
 
-/// Tells the player when the scenario's goal is reached, or when its age
-/// limit has passed. Stays until closed; tapping around it keeps working.
+/// Tells the player when the scenario's goal is reached (missing it ends
+/// the life instead). Stays until closed; tapping around it keeps working.
 class ScenarioGoalWindow extends ConsumerStatefulWidget {
   const ScenarioGoalWindow({super.key});
 
@@ -19,12 +19,12 @@ class ScenarioGoalWindow extends ConsumerStatefulWidget {
 }
 
 class _ScenarioGoalWindowState extends ConsumerState<ScenarioGoalWindow> {
-  GoalStatus _shown = GoalStatus.open;
+  bool _shown = false;
 
   void _changed(GoalStatus? before, GoalStatus after) {
     if (before == null || before == after) return;
-    setState(() => _shown = after);
-    if (after == GoalStatus.reached) {
+    setState(() => _shown = after == GoalStatus.reached);
+    if (_shown) {
       ref.read(gameSoundsProvider).achievement();
       ref.read(gameHapticsProvider).medium();
     }
@@ -36,13 +36,11 @@ class _ScenarioGoalWindowState extends ConsumerState<ScenarioGoalWindow> {
       gameControllerProvider.select((s) => s.story.goalStatus),
       _changed,
     );
-    if (_shown == GoalStatus.open) return const SizedBox.shrink();
+    if (!_shown) return const SizedBox.shrink();
     final scenario = ref
         .watch(gameEngineProvider)
         .scenarioOf(ref.read(gameControllerProvider));
-    final reached = _shown == GoalStatus.reached;
     final (icon, color) = scenarioLook(scenario.id);
-    final colors = Theme.of(context).colorScheme;
     return Material(
       type: MaterialType.transparency,
       child: Stack(
@@ -62,13 +60,13 @@ class _ScenarioGoalWindowState extends ConsumerState<ScenarioGoalWindow> {
                     children: [
                       CircleAvatar(
                         radius: 38,
-                        backgroundColor: reached ? color : colors.outline,
+                        backgroundColor: color,
                         child: Icon(icon, size: 42, color: Colors.white),
                       ),
                       const SizedBox(height: 12),
-                      Text(
-                        reached ? 'Goal reached!' : 'Out of time',
-                        style: const TextStyle(
+                      const Text(
+                        'Goal reached!',
+                        style: TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.w900,
                         ),
@@ -77,22 +75,17 @@ class _ScenarioGoalWindowState extends ConsumerState<ScenarioGoalWindow> {
                       GoalLine(scenario: scenario, large: true),
                       const SizedBox(height: 8),
                       Text(
-                        reached
-                            ? 'You take ${scenario.stars} stars into your next '
-                                  'life when this one ends. Until then, enjoy '
-                                  'the rest of it.'
-                            : 'You are ${scenario.beforeAge} now. This goal '
-                                  'is gone, but your life goes on, and you '
-                                  'can try again in the next one.',
+                        'You take ${scenario.stars} stars into your next life '
+                        'when this one ends. Until then, enjoy the rest of '
+                        'it.',
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.bodyMedium,
                       ),
                       const SizedBox(height: 14),
                       FilledButton(
                         key: const Key('goal-close'),
-                        onPressed: () =>
-                            setState(() => _shown = GoalStatus.open),
-                        child: Text(reached ? 'Awesome!' : 'Carry on'),
+                        onPressed: () => setState(() => _shown = false),
+                        child: const Text('Awesome!'),
                       ),
                     ],
                   ),
@@ -100,10 +93,9 @@ class _ScenarioGoalWindowState extends ConsumerState<ScenarioGoalWindow> {
               ),
             ),
           ),
-          if (reached)
-            const Positioned.fill(
-              child: IgnorePointer(child: ConfettiBurst(pieces: 60)),
-            ),
+          const Positioned.fill(
+            child: IgnorePointer(child: ConfettiBurst(pieces: 60)),
+          ),
         ],
       ),
     );

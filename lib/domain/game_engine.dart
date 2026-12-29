@@ -9,6 +9,7 @@ import 'game_state.dart';
 import 'money.dart';
 import 'investment.dart';
 import 'life.dart';
+import 'life_event.dart';
 import 'market_data.dart' as data;
 import 'one_time_item.dart';
 import 'random.dart';
@@ -76,6 +77,8 @@ final class GameEngine {
         dayStartWorthCents: start.startingHoldings.values
             .fold(balance, (sum, m) => sum + m)
             .cents,
+        // A loan the life starts with has more time.
+        debtDays: balance.isNegative ? -config.startingLoanExtraDays : 0,
         health: switch (start.startingHealth) {
           final points? => points * lifePoint,
           null => fresh.health,
@@ -243,8 +246,9 @@ final class GameEngine {
 
   /// How much more the player spends than a Trainee: costs rise with every
   /// promotion ("lifestyle creep").
-  double lifestyleFactor(GameState state) =>
-      pow(1 + config.lifestyleCreepPercent / 100, roleIndex(state)).toDouble();
+  double lifestyleFactor(GameState state) => config.lifestyleCreepPercents
+      .take(roleIndex(state))
+      .fold(1, (factor, percent) => factor * (1 + percent / 100));
 
   /// Career upgrades still needed to open the Skills and Passive tabs.
   int upgradesToMoneyTabs(GameState state) {
@@ -374,6 +378,10 @@ final class GameEngine {
     final day = state.elapsedMinutes ~/ GameConfig.minutesPerDay;
     return max(0, config.freeLivingDays - day);
   }
+
+  /// Days in debt left before prison.
+  int daysToPrison(GameState state) =>
+      max(0, config.debtPrisonDays - state.life.debtDays);
 
   /// Days left of the parents paying at least half of the living costs.
   int halfPaidDaysLeft(GameState state) {
@@ -793,7 +801,11 @@ final class GameEngine {
     final free =
         spending > Money.zero && passiveIncomePerDay(state) >= spending;
     final day = state.elapsedMinutes ~/ GameConfig.minutesPerDay;
+    final debtDays = inDebt ? life.debtDays + 1 : max(0, life.debtDays - 2);
     final next = state.copyWith(
+      story: debtDays >= config.debtPrisonDays
+          ? state.story.copyWith(flags: {...state.story.flags, prisonFlag})
+          : null,
       life: life.copyWith(
         happiness: happiness.clamp(0, maxHappiness(state)),
         health: health.clamp(0, 100 * lifePoint),
@@ -804,6 +816,7 @@ final class GameEngine {
             : 0,
         freeDays: free ? life.freeDays + 1 : 0,
         debtFreeDays: inDebt ? 0 : life.debtFreeDays + 1,
+        debtDays: debtDays,
         effects: [
           for (final e in life.effects)
             if (e.untilMinute > state.elapsedMinutes) e,

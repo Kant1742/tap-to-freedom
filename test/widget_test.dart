@@ -818,6 +818,62 @@ void main() {
     expect(find.byKey(const Key('goal-window')), findsNothing);
   });
 
+  testWidgets('debt is warned about, then ends in prison', (tester) async {
+    final life = const GameEngine(roundNumbers).newGame();
+    await startApp(
+      tester,
+      saved: life.copyWith(
+        balance: const Money.dollars(-1000000),
+        life: life.life.copyWith(debtDays: roundNumbers.debtWarningDays - 1),
+      ),
+    );
+    expect(find.byKey(const Key('debt-warning')), findsNothing);
+    // One tick is a game hour here.
+    for (var i = 0; i < 24; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('debt-warning')), findsOneWidget);
+    expect(find.textContaining('within 50 days'), findsOneWidget);
+    // Time waits while it is open.
+    final minutes = _elapsedMinutes(tester);
+    await tester.pump(const Duration(seconds: 3));
+    expect(_elapsedMinutes(tester), minutes);
+    await tester.tap(find.text('I will pay'));
+    await tester.pumpAndSettle();
+    expect(_text(tester, 'cash-label'), 'In debt: prison in 50 days');
+
+    for (var i = 0; i < 50 * 24; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('game-over')), findsOneWidget);
+    expect(find.text('You went to prison'), findsOneWidget);
+  });
+
+  testWidgets('the last year of a goal is announced, then it is over', (
+    tester,
+  ) async {
+    const engine = GameEngine(roundNumbers);
+    final life = engine.newGame(scenario: 'first_million');
+    const limit = (24 - 18) * GameConfig.minutesPerYear;
+    await startApp(
+      tester,
+      saved: life.copyWith(
+        balance: const Money.dollars(900000),
+        elapsedMinutes: limit - GameConfig.minutesPerYear - 60,
+        wealthMilestones: roundNumbers.wealthMilestones.length,
+      ),
+    );
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('goal-warning')), findsOneWidget);
+    expect(
+      find.text('Be worth \$1 million before 24, or this life is over.'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('a saved game skips the welcome', (tester) async {
     await startApp(
       tester,

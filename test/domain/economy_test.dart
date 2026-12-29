@@ -68,6 +68,7 @@ void main() {
 
     test('after a run ends, history jumps to a random year', () {
       final start = engine.newGame().copyWith(
+        balance: const Money.dollars(100000),
         economy: const Economy(historyYear: 2001, runYearsLeft: 0),
       );
       final s = engine.advance(start, year);

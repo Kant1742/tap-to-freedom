@@ -140,6 +140,12 @@ void main() {
     expect(SaveCodec.decode(json).story.scenario, classicScenarioId);
   });
 
+  test('a life saved before prison for debt starts with a clean record', () {
+    final json = SaveCodec.encode(state)..['v'] = 12;
+    (json['life']! as Map<String, Object?>).remove('debtDays');
+    expect(SaveCodec.decode(json).life.debtDays, 0);
+  });
+
   test('round-trips every field', () {
     expect(SaveCodec.decode(SaveCodec.encode(state)), state);
   });

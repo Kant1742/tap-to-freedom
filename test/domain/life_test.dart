@@ -3,6 +3,7 @@ import 'package:tap_to_freedom/domain/game_config.dart';
 import 'package:tap_to_freedom/domain/game_engine.dart';
 import 'package:tap_to_freedom/domain/game_state.dart';
 import 'package:tap_to_freedom/domain/life.dart';
+import 'package:tap_to_freedom/domain/life_event.dart';
 import 'package:tap_to_freedom/domain/money.dart';
 
 import '../support/career.dart';
@@ -113,6 +114,31 @@ void main() {
       const moved = 60 * p - 3 * p ~/ 60 - p ~/ 60 - 15 * p ~/ 600;
       // Then 2% of the way back toward 50.
       expect(s.life.happiness, moved + (50 * p - moved) * 2 ~/ 100);
+    });
+
+    test('too long in debt ends in prison; a day without takes two back', () {
+      const start = GameEngine(roundNumbers);
+      final broke = start.newGame().copyWith(
+        balance: const Money.dollars(-1000000),
+      );
+      final limit = roundNumbers.debtPrisonDays;
+      var s = start.advance(broke, (limit - 1) * GameConfig.minutesPerDay);
+      expect(start.daysToPrison(s), 1);
+      expect(s.isOver, isFalse);
+      final paid = start.advance(
+        s.copyWith(balance: const Money.dollars(1000000)),
+        GameConfig.minutesPerDay,
+      );
+      expect(start.daysToPrison(paid), 3);
+      s = start.advance(s, GameConfig.minutesPerDay);
+      expect(s.story.flags, contains(prisonFlag));
+      expect(s.isOver, isTrue);
+    });
+
+    test('a loan the life starts with has more time', () {
+      const real = GameEngine();
+      final s = real.newGame(scenario: 'student_debt');
+      expect(real.daysToPrison(s), 180);
     });
 
     test('debt costs happiness', () {

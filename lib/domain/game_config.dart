@@ -35,7 +35,7 @@ final class GameConfig {
     this.wealthMilestones = defaultWealthMilestones,
     this.minGigPay = const Money.dollars(60),
     this.depositSharePercent = 10,
-    this.lifestyleCreepPercent = 20,
+    this.lifestyleCreepPercents = const [90, 90, 80, 40, 20, 10],
     this.itemPriceGrowthPercent = 300,
     this.moneyTabsRole = 2,
     this.moneyTabsLevel = 8,
@@ -79,6 +79,9 @@ final class GameConfig {
     this.exhaustionHealth = 0,
     this.unhappyHealthPercent = 150,
     this.debtHealthPercent = 200,
+    this.debtPrisonDays = 60,
+    this.debtWarningDays = 10,
+    this.startingLoanExtraDays = 120,
     this.holidayEveryDays = 180,
     this.boosters = defaultBoosters,
     this.happinessDriftBp = 33,
@@ -168,8 +171,10 @@ final class GameConfig {
   final int depositSharePercent;
 
   /// How much living costs rise with each promotion to a new role, in
-  /// percent. Rises add up: two promotions mean 1.2 x 1.2.
-  final int lifestyleCreepPercent;
+  /// percent, first promotion first. Rises add up: two promotions mean
+  /// 1.9 x 1.9. Steep at first, so bills stay a real part of an active
+  /// player's income, then gentle, so financial freedom stays in reach.
+  final List<int> lifestyleCreepPercents;
 
   /// Each one-time item bought multiplies the price of the others by this
   /// percentage (300 = triple).
@@ -265,6 +270,14 @@ final class GameConfig {
   /// How much faster health declines while unhappy or in debt, in percent.
   final int unhappyHealthPercent;
   final int debtHealthPercent;
+
+  /// Days in debt that end in prison (60 are four minutes of play), and
+  /// after how many the player is warned. A day without debt takes two back.
+  final int debtPrisonDays;
+  final int debtWarningDays;
+
+  /// Extra days to pay back a loan the life starts with.
+  final int startingLoanExtraDays;
 
   /// The holiday trip comes every this many days and refills energy.
   final int holidayEveryDays;

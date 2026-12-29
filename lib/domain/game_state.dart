@@ -136,10 +136,13 @@ final class GameState {
   /// Team, businesses, projects, family and events.
   final StoryState story;
 
-  /// Whether the life is over: health ran out, the player
-  /// retired, or did not come back from the front.
+  /// Whether the life is over: health ran out, the player retired, did not
+  /// come back from the front, went to prison for debt, or missed the
+  /// scenario's goal.
   bool get isOver =>
-      life.health <= 0 || story.retired || story.flags.contains(fallenFlag);
+      life.health <= 0 ||
+      story.retired ||
+      story.flags.any(endingFlags.contains);
 
   static const Object _keep = Object();
 

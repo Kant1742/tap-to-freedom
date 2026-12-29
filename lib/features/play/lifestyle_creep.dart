@@ -44,8 +44,10 @@ class _LifestyleCreepDialog extends ConsumerWidget {
     final engine = ref.watch(gameEngineProvider);
     final state = ref.watch(gameControllerProvider);
     final promotion = role != null;
-    final percent = wealthPercent ?? engine.config.lifestyleCreepPercent;
     final index = engine.roleIndex(state);
+    final percent =
+        wealthPercent ??
+        (index == 0 ? 0 : engine.config.lifestyleCreepPercents[index - 1]);
     final unlocked = [
       if (promotion)
         for (final u in engine.config.upgrades)

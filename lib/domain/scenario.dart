@@ -119,9 +119,10 @@ final class ScenarioSpec {
 /// The usual life, and what saves from before scenarios continue as.
 const String classicScenarioId = 'classic';
 
-/// Every scenario, in the order shown. The age limits come from the
-/// simulated player (`dart run tool/balance_sim.dart scenarios`), with some
-/// room to spare.
+/// Every scenario, in the order shown. Missing the age limit
+/// ends the life, so the limits are tight: about a year after a steady player
+/// with 2 taps a second (`dart run tool/balance_sim.dart scenarios 2`) gets
+/// there. Slower ones can lose.
 const List<ScenarioSpec> defaultScenarios = [
   ScenarioSpec(
     id: classicScenarioId,
@@ -141,7 +142,7 @@ const List<ScenarioSpec> defaultScenarios = [
     goalKind: GoalKind.passiveIncome,
     goal: 'Earn \$1,000 a day without working',
     goalAmount: 1000,
-    beforeAge: 33,
+    beforeAge: 27,
     stars: 3,
   ),
   ScenarioSpec(
@@ -154,7 +155,7 @@ const List<ScenarioSpec> defaultScenarios = [
     goalKind: GoalKind.netWorth,
     goal: 'Be worth \$1 million',
     goalAmount: 1000000,
-    beforeAge: 28,
+    beforeAge: 24,
     stars: 3,
   ),
   ScenarioSpec(
@@ -171,7 +172,7 @@ const List<ScenarioSpec> defaultScenarios = [
     goalKind: GoalKind.netWorth,
     goal: 'Be worth \$100,000',
     goalAmount: 100000,
-    beforeAge: 28,
+    beforeAge: 26,
     stars: 3,
   ),
   ScenarioSpec(
@@ -187,7 +188,7 @@ const List<ScenarioSpec> defaultScenarios = [
     goalKind: GoalKind.venture,
     goal: 'Buy the cabin in the woods',
     goalVenture: 'cabin',
-    beforeAge: 30,
+    beforeAge: 26,
     stars: 3,
   ),
   ScenarioSpec(
@@ -201,7 +202,7 @@ const List<ScenarioSpec> defaultScenarios = [
     goalKind: GoalKind.happyDays,
     goal: 'Collect 10 happy years',
     goalAmount: 3650,
-    beforeAge: 32,
+    beforeAge: 30,
     stars: 2,
   ),
   ScenarioSpec(
@@ -218,7 +219,7 @@ const List<ScenarioSpec> defaultScenarios = [
     goalKind: GoalKind.passiveIncome,
     goal: 'Earn \$1,000 a day without working',
     goalAmount: 1000,
-    beforeAge: 60,
+    beforeAge: 54,
     stars: 4,
   ),
   // Hard times.
@@ -241,7 +242,7 @@ const List<ScenarioSpec> defaultScenarios = [
     goalKind: GoalKind.netWorth,
     goal: 'Save \$300,000 to start again abroad',
     goalAmount: 300000,
-    beforeAge: 32,
+    beforeAge: 29,
     stars: 4,
   ),
   ScenarioSpec(
@@ -262,7 +263,7 @@ const List<ScenarioSpec> defaultScenarios = [
     goalKind: GoalKind.venture,
     goal: 'Open your own company',
     goalVenture: 'company',
-    beforeAge: 36,
+    beforeAge: 30,
     stars: 4,
   ),
   ScenarioSpec(
@@ -284,7 +285,7 @@ const List<ScenarioSpec> defaultScenarios = [
     goalKind: GoalKind.netWorth,
     goal: 'Be worth \$500,000',
     goalAmount: 500000,
-    beforeAge: 42,
+    beforeAge: 39,
     stars: 3,
   ),
   ScenarioSpec(
@@ -304,7 +305,7 @@ const List<ScenarioSpec> defaultScenarios = [
     goalKind: GoalKind.netWorth,
     goal: 'Be worth \$250,000',
     goalAmount: 250000,
-    beforeAge: 30,
+    beforeAge: 27,
     stars: 3,
   ),
   ScenarioSpec(
@@ -323,7 +324,7 @@ const List<ScenarioSpec> defaultScenarios = [
     goalKind: GoalKind.venture,
     goal: 'Open your own company',
     goalVenture: 'company',
-    beforeAge: 31,
+    beforeAge: 26,
     stars: 3,
   ),
   ScenarioSpec(
@@ -344,7 +345,7 @@ const List<ScenarioSpec> defaultScenarios = [
     goalKind: GoalKind.passiveIncome,
     goal: 'Earn \$1,000 a day without working',
     goalAmount: 1000,
-    beforeAge: 46,
+    beforeAge: 39,
     stars: 3,
   ),
   ScenarioSpec(

@@ -257,6 +257,7 @@ final class LifeState {
     this.happyDays = 0,
     this.freeDays = 0,
     this.debtFreeDays = 0,
+    this.debtDays = 0,
     this.boosterUses = const {},
     this.effects = const [],
     this.upgrades = const {},
@@ -284,6 +285,10 @@ final class LifeState {
   final int freeDays;
   final int debtFreeDays;
 
+  /// Days in debt that count toward prison. Days without debt take them
+  /// back. Below zero while there is extra time for a starting loan.
+  final int debtDays;
+
   /// When each booster was used, in game minutes, by id; only uses that
   /// still count toward a limit are kept.
   final Map<String, List<int>> boosterUses;
@@ -308,6 +313,7 @@ final class LifeState {
     int? happyDays,
     int? freeDays,
     int? debtFreeDays,
+    int? debtDays,
     Map<String, List<int>>? boosterUses,
     List<TimedEffect>? effects,
     Set<String>? upgrades,
@@ -323,6 +329,7 @@ final class LifeState {
     happyDays: happyDays ?? this.happyDays,
     freeDays: freeDays ?? this.freeDays,
     debtFreeDays: debtFreeDays ?? this.debtFreeDays,
+    debtDays: debtDays ?? this.debtDays,
     boosterUses: boosterUses != null
         ? Map.unmodifiable({
             for (final e in boosterUses.entries)
@@ -350,6 +357,7 @@ final class LifeState {
       other.happyDays == happyDays &&
       other.freeDays == freeDays &&
       other.debtFreeDays == debtFreeDays &&
+      other.debtDays == debtDays &&
       _sameUses(other.boosterUses, boosterUses) &&
       _sameList(other.effects, effects) &&
       other.upgrades.length == upgrades.length &&
@@ -383,6 +391,7 @@ final class LifeState {
     happyDays,
     freeDays,
     debtFreeDays,
+    debtDays,
     Object.hashAllUnordered(
       boosterUses.entries.map(
         (e) => Object.hash(e.key, Object.hashAll(e.value)),
