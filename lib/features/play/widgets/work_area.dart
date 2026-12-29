@@ -195,7 +195,10 @@ class _WorkAreaState extends ConsumerState<WorkArea>
         final height = constraints.hasBoundedHeight
             ? constraints.maxHeight
             : double.infinity;
-        final showHint = height >= 150;
+        // From Middle up, everyone knows how to work.
+        final showHint =
+            height >= 150 &&
+            roleIndexOf(career.role.name) < roleIndexOf('Middle');
         final size = (height - (showHint ? 84 : 52)).clamp(36.0, 184.0);
         final person = _build(
           context,
