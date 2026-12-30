@@ -524,7 +524,7 @@ const List<LifeEventSpec> defaultEvents = [
   LifeEventSpec(
     id: 'meet_dance',
     title: 'Two left feet',
-    text: 'Your friends signed you up for a dance class. She needs a partner.',
+    text: 'Your friends signed you up for a dance class. She has nobody to dance with.',
     minRole: 1,
     without: [partnerFlag],
     choices: [
