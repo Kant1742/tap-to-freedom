@@ -57,7 +57,7 @@ class ScenarioPicker extends ConsumerWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              'Reach its goal in time to gain experience for your next life. '
+              'Reach the goal in time to gain experience for your next life. '
               'Miss it, and this life is over.',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
