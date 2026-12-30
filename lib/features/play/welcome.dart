@@ -45,10 +45,18 @@ const String newRulesNote =
     'This update changes how time, prices and promotions work, so you start '
     'a new life. Everything you bought is still yours.';
 
+/// What the experience worth [stars] gives per tap.
+String experiencePerTap(int stars, GameConfig config) =>
+    '+${stars * config.tapPercentPerStar}% per tap';
+
+/// All that the experience worth [stars] gives to a new life.
+String experienceBonus(int stars, GameConfig config) =>
+    '${experiencePerTap(stars, config)} and an extra '
+    '${config.cashPerStar.times(stars).formatCompact()}';
+
 /// What the [stars] from earlier lives bring to a new one.
 String legacyNote(int stars, GameConfig config) =>
-    'Your $stars ${stars == 1 ? 'star' : 'stars'} from earlier lives: '
-    '+${stars * config.tapPercentPerStar}% per tap and a bigger start.';
+    'Experience from past lives: ${experienceBonus(stars, config)}.';
 
 /// What a new life opens with: first the choice of scenario, then its
 /// story.
@@ -180,7 +188,7 @@ class _WelcomeStoryState extends ConsumerState<WelcomeStory>
                               if (stars > 0) ...[
                                 Text(
                                   legacyNote(stars, config),
-                                  key: const Key('legacy-stars'),
+                                  key: const Key('past-experience'),
                                   textAlign: TextAlign.center,
                                   style: const TextStyle(
                                     fontSize: 15,

@@ -75,9 +75,8 @@ class _ScenarioGoalWindowState extends ConsumerState<ScenarioGoalWindow> {
                       GoalLine(scenario: scenario, large: true),
                       const SizedBox(height: 8),
                       Text(
-                        'You take ${scenario.stars} stars into your next life '
-                        'when this one ends. Until then, enjoy the rest of '
-                        'it.',
+                        'You take this experience into your next life when '
+                        'this one ends. Until then, enjoy the rest of it.',
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.bodyMedium,
                       ),

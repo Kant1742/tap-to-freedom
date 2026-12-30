@@ -15,6 +15,7 @@ import '../../../domain/venture.dart';
 import '../../settings/settings_screen.dart';
 import '../scenario_picker.dart';
 import '../tips.dart';
+import '../welcome.dart';
 import 'details_dialog.dart';
 import 'panel_row.dart';
 
@@ -54,7 +55,8 @@ class ProfileTab extends ConsumerWidget {
                 if (scenario.hasGoal) ('Goal', engine.goalProgress(s)),
                 if (engine.goalDaysLeft(s) case final days?)
                   ('Time left', '$days days'),
-                if (scenario.hasGoal) ('Reward', '${scenario.stars} stars'),
+                if (scenario.hasGoal)
+                  ('Reward', experiencePerTap(scenario.stars, engine.config)),
               ],
               note: hard.notes.isNotEmpty
                   ? hard.notes.join('\n')
@@ -240,7 +242,11 @@ List<(String, List<Widget>)> profileSections(
             null,
           ),
           if (story.legacyStars > 0)
-            ('Stars from before', count(story.legacyStars), null),
+            (
+              'Past-life experience',
+              experiencePerTap(story.legacyStars, engine.config),
+              null,
+            ),
         ]),
       ],
     ),
