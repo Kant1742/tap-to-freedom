@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/close_window.dart';
 import '../../../app/theme.dart';
 import '../../../application/game_controller.dart';
 import '../../../domain/achievement.dart';
@@ -208,70 +209,77 @@ class _AchievementDialog extends ConsumerWidget {
       key: const Key('achievement-details'),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: done
-                    ? const LinearGradient(
-                        colors: [Color(0xFFFDE68A), Color(0xFFF59E0B)],
-                      )
-                    : null,
-                color: done ? null : colors.surfaceContainerHighest,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: done
+                      ? const LinearGradient(
+                          colors: [Color(0xFFFDE68A), Color(0xFFF59E0B)],
+                        )
+                      : null,
+                  color: done ? null : colors.surfaceContainerHighest,
+                ),
+                child: Icon(
+                  done
+                      ? Icons.emoji_events_rounded
+                      : Icons.lock_outline_rounded,
+                  size: 34,
+                  color: done ? Colors.white : colors.outline,
+                ),
               ),
-              child: Icon(
-                done ? Icons.emoji_events_rounded : Icons.lock_outline_rounded,
-                size: 34,
-                color: done ? Colors.white : colors.outline,
+              const SizedBox(height: 12),
+              Text(
+                spec.title,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w900,
+                ),
               ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              spec.title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              spec.description,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyLarge,
-            ),
-            const SizedBox(height: 10),
-            Text(
-              '${difficultyLabel(spec.difficulty)} · '
-              'Reward: ${spec.bonus.describe()}',
-              key: const Key('achievement-reward'),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontWeight: FontWeight.w700,
-                color: done ? AppTheme.gain : colors.onSurfaceVariant,
+              const SizedBox(height: 6),
+              Text(
+                spec.description,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyLarge,
               ),
-            ),
-            const SizedBox(height: 12),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(5),
-              child: LinearProgressIndicator(
-                value: done ? 1 : spec.progress(state, engine),
-                minHeight: 10,
-                color: done ? AppTheme.gain : AppTheme.gold,
+              const SizedBox(height: 10),
+              Text(
+                '${difficultyLabel(spec.difficulty)} · '
+                'Reward: ${spec.bonus.describe()}',
+                key: const Key('achievement-reward'),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: done ? AppTheme.gain : colors.onSurfaceVariant,
+                ),
               ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              done ? 'Reached!' : progressLabel(spec, value),
-              style: const TextStyle(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 4),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Close'),
-            ),
-          ],
+              const SizedBox(height: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(5),
+                child: LinearProgressIndicator(
+                  value: done ? 1 : spec.progress(state, engine),
+                  minHeight: 10,
+                  color: done ? AppTheme.gain : AppTheme.gold,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                done ? 'Reached!' : progressLabel(spec, value),
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 4),
+              TextButton(
+                onPressed: () => closeWindow(context),
+                child: const Text('Close'),
+              ),
+            ],
+          ),
         ),
       ),
     );

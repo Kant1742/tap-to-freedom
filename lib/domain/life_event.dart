@@ -89,6 +89,7 @@ final class LifeEventSpec {
     this.once = false,
     this.soon = false,
     this.urgent = false,
+    this.schoolAge = false,
     this.onlyCalled = false,
   });
 
@@ -115,6 +116,9 @@ final class LifeEventSpec {
 
   /// Comes before all others whenever it can happen, and again each time.
   final bool urgent;
+
+  /// Needs a child who is no longer a baby.
+  final bool schoolAge;
 
   /// Never comes by chance; the rules bring it.
   final bool onlyCalled;
@@ -604,6 +608,7 @@ const List<LifeEventSpec> defaultEvents = [
     id: 'school',
     title: 'Which school?',
     text: 'One is around the corner. The other has a robotics lab.',
+    schoolAge: true,
     needs: [kidsFlag],
     without: [kidsGrownFlag],
     once: true,
@@ -620,6 +625,7 @@ const List<LifeEventSpec> defaultEvents = [
     id: 'school_play',
     title: 'The school play',
     text: 'Your child is Tree Number Two. It clashes with a meeting.',
+    schoolAge: true,
     needs: [kidsFlag],
     without: [kidsGrownFlag],
     choices: [
@@ -758,7 +764,7 @@ const List<LifeEventSpec> defaultEvents = [
   // Later in life.
   LifeEventSpec(
     id: 'grey_hair',
-    title: 'The first grey hair',
+    title: 'The first gray hair',
     text: 'There it is, right in the middle, waving at you.',
     minAge: 40,
     once: true,

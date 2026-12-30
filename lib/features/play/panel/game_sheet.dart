@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/close_window.dart';
+
 /// Opens a tall sheet from the bottom with a fixed top bar: a handle to
 /// swipe it down, a title and a close button. The content scrolls under
 /// the bar; swiping down at the top of the content closes the sheet.
@@ -84,7 +86,7 @@ class _GameSheet extends StatelessWidget {
                   IconButton(
                     key: const Key('sheet-close'),
                     tooltip: 'Close',
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: () => closeWindow(context),
                     icon: const Icon(Icons.close_rounded),
                   ),
                 ],

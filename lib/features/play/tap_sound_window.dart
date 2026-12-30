@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/close_window.dart';
 import '../../application/game_controller.dart';
 import '../../application/game_sounds.dart';
 import '../../application/settings.dart';
@@ -61,7 +62,7 @@ Future<void> showTapSoundDialog(BuildContext context) => showDialog<void>(
   context: context,
   builder: (context) => Dialog(
     insetPadding: const EdgeInsets.all(20),
-    child: _TapSoundChooser(onChosen: () => Navigator.of(context).pop()),
+    child: _TapSoundChooser(onChosen: () => closeWindow(context)),
   ),
 );
 

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/close_window.dart';
 import '../../../app/theme.dart';
 import '../../../application/game_controller.dart';
 import '../../../application/game_sounds.dart';
@@ -8,7 +9,6 @@ import '../../../domain/career.dart';
 import '../../../domain/game_config.dart';
 import '../../../domain/game_engine.dart';
 import '../../../domain/game_state.dart';
-import '../../../domain/scenario_rules.dart';
 import '../../../domain/story_rules.dart';
 import '../../../domain/venture.dart';
 import '../welcome.dart';
@@ -113,14 +113,12 @@ class VentureSection extends ConsumerWidget {
         role >= v.unlockRoleIndex &&
         (v.requires == null || mine.contains(v.requires));
     final all = engine.config.ventures.where((v) => v.group == group);
-    final blocked = ref.watch(
-      gameControllerProvider.select(
-        (s) => engine.conditionsOf(s).blockedVentures,
-      ),
-    );
+    final game = ref.read(gameControllerProvider);
+    // Read again when hard times begin or end, or something is bought.
+    ref.watch(gameControllerProvider.select((s) => s.story.flags));
     // What hard times took away is not on the list.
     final wanted = all.where(
-      (v) => !mine.contains(v.id) && !blocked.contains(v.id),
+      (v) => !mine.contains(v.id) && !engine.isVentureBlocked(game, v),
     );
     final locked = wanted.where((v) => !open(v)).firstOrNull;
     final rows = [
@@ -174,9 +172,17 @@ class VentureRow extends ConsumerWidget {
     );
     final icon = _icons[v.id] ?? Icons.star_rounded;
     final color = _colors[v.group]!;
-    final waitsFor = v.requires == null
-        ? careerLadder[v.unlockRoleIndex].name
-        : engine.ventureById(v.requires!).name;
+    // The business it grows from comes first, then the rank.
+    final needsFirst =
+        v.requires != null &&
+        !ref.watch(
+          gameControllerProvider.select(
+            (s) => s.story.ventures.contains(v.requires),
+          ),
+        );
+    final waitsFor = needsFirst
+        ? engine.ventureById(v.requires!).name
+        : careerLadder[v.unlockRoleIndex].name;
 
     void buy() {
       ref.read(gameControllerProvider.notifier).buyVenture(v.id);
@@ -194,9 +200,7 @@ class VentureRow extends ConsumerWidget {
           ? DoneBadge(v.group == VentureGroup.team ? 'Hired' : 'Yours')
           : !open
           ? LockBadge(
-              v.requires == null
-                  ? careerLadder[v.unlockRoleIndex].name
-                  : 'Later',
+              needsFirst ? 'Later' : careerLadder[v.unlockRoleIndex].name,
             )
           : PriceButton.price(
               key: Key('buy-${v.id}'),
@@ -242,7 +246,7 @@ class VentureRow extends ConsumerWidget {
                                 ref
                                     .read(gameControllerProvider.notifier)
                                     .sellVenture(v.id);
-                                Navigator.of(context).pop();
+                                closeWindow(context);
                               }
                             : null,
                         child: const Text('Sell'),
@@ -378,7 +382,7 @@ class DealSection extends ConsumerWidget {
           color: _color,
           dimmed: true,
           title: 'Deals',
-          subtitle: "Put money into other people's ideas",
+          subtitle: "Back other people's ideas",
           trailing: LockBadge(careerLadder[dealsRoleIndex].name),
         ),
       ];
@@ -477,12 +481,12 @@ class RetireRow extends ConsumerWidget {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
+            onPressed: () => closeWindow(context, false),
             child: const Text('Keep working'),
           ),
           FilledButton(
             key: const Key('confirm-retire'),
-            onPressed: () => Navigator.of(context).pop(true),
+            onPressed: () => closeWindow(context, true),
             child: const Text('Retire'),
           ),
         ],

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/close_window.dart';
 import '../../application/game_controller.dart';
 import '../../domain/game_engine.dart';
 import '../../domain/scenario_rules.dart';
@@ -107,6 +108,7 @@ class _DangerDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return AlertDialog(
+      scrollable: true,
       icon: CircleAvatar(
         radius: 32,
         backgroundColor: colors.error,
@@ -132,7 +134,7 @@ class _DangerDialog extends StatelessWidget {
       actionsAlignment: MainAxisAlignment.center,
       actions: [
         FilledButton(
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () => closeWindow(context),
           child: Text(button),
         ),
       ],

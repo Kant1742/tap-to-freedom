@@ -12,6 +12,7 @@ import 'random.dart';
 import 'money.dart';
 import 'scenario.dart';
 import 'story_rules.dart';
+import 'venture.dart';
 
 /// The rules of scenarios: how a life starts, and whether its goal is
 /// reached.
@@ -177,19 +178,22 @@ extension ScenarioRules on GameEngine {
   bool isScenarioOpen(GameState s, String id) =>
       scenarioById(id).level <= openLevel(s.story.goalsReached);
 
-  /// The level that opened when this life reached its goal; null if none did.
-  int? levelJustOpened(GameState s) {
-    if (s.story.goalStatus != GoalStatus.reached) return null;
-    final now = openLevel(s.story.goalsReached);
-    final before = openLevel(
-      {...s.story.goalsReached}..remove(s.story.scenario),
-    );
-    return now > before ? now : null;
+  /// The level that opened when the goals reached grew from [before] to
+  /// [after]; null if none did.
+  int? levelJustOpened(Set<String> before, Set<String> after) {
+    final now = openLevel(after);
+    return now > openLevel(before) ? now : null;
   }
 
   /// The stars the goal adds to this life.
   int goalStars(GameState s) =>
       s.story.goalStatus == GoalStatus.reached ? scenarioOf(s).stars : 0;
+
+  /// Money alone does not buy what [v] is before its rank.
+  String _goalRankHint(GameState s, VentureSpec v) =>
+      roleIndex(s) >= v.unlockRoleIndex
+      ? ''
+      : ', opens at ${careerLadder[v.unlockRoleIndex].name}';
 
   /// How far along the goal is, in words.
   String goalProgress(GameState s) {
@@ -215,7 +219,8 @@ extension ScenarioRules on GameEngine {
         '${s.story.goalDays} of ${scenario.goalAmount} days',
       GoalKind.venture =>
         '${s.balance.formatCompact()} of '
-            '${venturePrice(s, scenario.goalVenture!).formatCompact()}',
+            '${venturePrice(s, scenario.goalVenture!).formatCompact()}'
+            '${_goalRankHint(s, ventureById(scenario.goalVenture!))}',
     };
   }
 }

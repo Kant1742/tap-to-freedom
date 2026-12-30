@@ -164,6 +164,7 @@ class BoosterRow extends ConsumerWidget {
     ];
 
     return PanelRow(
+      subtitleLines: 3,
       key: Key('booster-$id'),
       icon: icon,
       color: color,

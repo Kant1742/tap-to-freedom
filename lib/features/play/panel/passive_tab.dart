@@ -8,8 +8,8 @@ import 'investment_sheet.dart';
 import 'venture_rows.dart';
 
 /// Ways money earns money: investments that open as the player learns the
-/// matching skill, in the order of the Skills tab, then the bank, open from
-/// the start. Tapping a row opens its window with graphs and buttons.
+/// matching skill, in the order of the Skills tab, then the bank, which needs
+/// none. Tapping a row opens its window with graphs and buttons.
 /// Businesses and deals follow, and retiring once it is in sight.
 class PassiveTab extends ConsumerWidget {
   const PassiveTab({this.section = 0, super.key});

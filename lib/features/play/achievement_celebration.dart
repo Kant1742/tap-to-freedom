@@ -62,6 +62,13 @@ class _AchievementCelebrationState extends ConsumerState<AchievementCelebration>
     }
   }
 
+  void _clear() {
+    _queue.clear();
+    _promotionTimer?.cancel();
+    _afterPromotion = false;
+    if (_current != null) setState(() => _current = null);
+  }
+
   void _promotionSeen() {
     if (!_afterPromotion || (_promotionTimer?.isActive ?? false)) return;
     if (!(ModalRoute.isCurrentOf(context) ?? true)) return;
@@ -104,6 +111,9 @@ class _AchievementCelebrationState extends ConsumerState<AchievementCelebration>
       ),
       (before, after) {
         if (before == null) return;
+        // Awards are never lost, so this is a new life. What the last one
+        // still had to show is over.
+        if (!after.$1.containsAll(before.$1)) return _clear();
         _reached(before.$1, after.$1, promoted: after.$2 > before.$2);
       },
     );

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/close_window.dart';
 import '../../app/theme.dart';
 import '../../application/game_controller.dart';
 
@@ -94,7 +95,7 @@ class _AwayDialog extends StatelessWidget {
       ),
       actions: [
         FilledButton(
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () => closeWindow(context),
           child: const Text('Nice!'),
         ),
       ],

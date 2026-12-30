@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tap_to_freedom/domain/career.dart';
 import 'package:tap_to_freedom/domain/game_config.dart';
 import 'package:tap_to_freedom/domain/game_engine.dart';
 import 'package:tap_to_freedom/domain/game_state.dart';
@@ -10,6 +11,7 @@ import 'package:tap_to_freedom/domain/scenario_rules.dart';
 import 'package:tap_to_freedom/domain/story_rules.dart';
 import 'package:tap_to_freedom/domain/venture.dart';
 
+import '../support/career.dart';
 import '../support/simulated_player.dart';
 
 void main() {
@@ -74,15 +76,53 @@ void main() {
           .newGame(scenario: 'first_million')
           .copyWith(balance: const Money.dollars(1000000)),
     );
-    expect(engine.levelJustOpened(won), 2);
+    expect(engine.levelJustOpened({}, won.story.goalsReached), 2);
     final next = engine.nextLife(won, seed: 2, scenario: null);
     expect(engine.isScenarioOpen(next, 'laid_off'), isTrue);
     expect(engine.isScenarioOpen(next, 'war'), isFalse);
     // A second goal of the same level opens nothing new.
-    final again = won.copyWith(
-      story: won.story.copyWith(goalsReached: {'first_million', 'classic'}),
+    expect(
+      engine.levelJustOpened({'classic'}, {'classic', 'first_million'}),
+      isNull,
     );
-    expect(engine.levelJustOpened(again), isNull);
+    // Neither does the same goal in a later life.
+    expect(
+      engine.levelJustOpened({'first_million'}, {'first_million'}),
+      isNull,
+    );
+  });
+
+  test('a goal to buy something says which rank opens it', () {
+    final spec = defaultScenarios.firstWhere((s) => s.goalVenture != null);
+    final v = engine.ventureById(spec.goalVenture!);
+    final rank = careerLadder[v.unlockRoleIndex].name;
+    final s = engine.newGame(scenario: spec.id);
+    expect(engine.goalProgress(s), endsWith(', opens at $rank'));
+    final there = s.copyWith(
+      upgradeLevels: levelsFor(v.unlockRoleIndex, engine.config.upgrades),
+    );
+    expect(engine.goalProgress(there), isNot(contains('opens at')));
+  });
+
+  test('hard times also block what grows from a blocked business', () {
+    final s = engine.newGame(scenario: 'war');
+    final blocked = engine.conditionsOf(s).blockedVentures;
+    final next = engine.config.ventures.firstWhere(
+      (v) => blocked.contains(v.requires) && !blocked.contains(v.id),
+    );
+    expect(engine.isVentureBlocked(s, next), isTrue);
+    final owner = s.copyWith(
+      story: s.story.copyWith(ventures: {next.requires!}),
+    );
+    expect(engine.isVentureBlocked(owner, next), isFalse);
+    expect(engine.isVentureBlocked(engine.newGame(), next), isFalse);
+  });
+
+  test('investments from the start are not earned on the first day', () {
+    final first = engine.newGame(scenario: 'war');
+    expect(first.holdings, isNotEmpty);
+    final next = engine.nextLife(engine.newGame(), seed: 2, scenario: 'war');
+    expect(next.life.dayStartWorthCents, engine.netWorth(next).cents);
   });
 
   test('a goal is missed on the birthday that limits it', () {
