@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../application/game_controller.dart';
 import '../../../domain/investment.dart';
-import '../../../domain/story_rules.dart';
 import '../../../domain/venture.dart';
 import 'investment_sheet.dart';
 import 'venture_rows.dart';
@@ -13,7 +12,9 @@ import 'venture_rows.dart';
 /// the start. Tapping a row opens its window with graphs and buttons.
 /// Businesses and deals follow, and retiring once it is in sight.
 class PassiveTab extends ConsumerWidget {
-  const PassiveTab({super.key});
+  const PassiveTab({this.section = 0, super.key});
+
+  final int section;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -29,27 +30,18 @@ class PassiveTab extends ConsumerWidget {
 
     final investments = [...config.investments]
       ..sort((a, b) => rank(a).compareTo(rank(b)));
-    // Businesses lead once the first one can be bought.
-    final engine = ref.watch(gameEngineProvider);
-    final started = ref.watch(
-      gameControllerProvider.select(
-        (s) => config.ventures.any(
-          (v) =>
-              v.group == VentureGroup.business &&
-              engine.isVentureUnlocked(s, v),
-        ),
-      ),
-    );
     const business = [VentureSection(VentureGroup.business), DealSection()];
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       children: [
-        const RetireRow(),
-        if (started) ...business,
-        for (final spec in investments) InvestmentRow(spec: spec),
-        const BankRow(),
-        if (!started) ...business,
-        const VentureSection(VentureGroup.business, owned: true),
+        if (section == 0) ...[
+          const RetireRow(),
+          for (final spec in investments) InvestmentRow(spec: spec),
+          const BankRow(),
+        ] else ...[
+          ...business,
+          const VentureSection(VentureGroup.business, owned: true),
+        ],
       ],
     );
   }

@@ -17,6 +17,7 @@ import '../../../domain/venture.dart';
 import '../life_event_dialog.dart';
 import '../place_dialog.dart';
 import '../lifestyle_creep.dart';
+import '../panel/one_time_tab.dart';
 import '../work_feedback.dart';
 import 'character.dart';
 import 'character/character_look.dart';
@@ -229,6 +230,7 @@ class _WorkAreaState extends ConsumerState<WorkArea>
               bottom: -20,
               child: _Scene(floorInset: below + spare * 0.7 + 20),
             ),
+            const Positioned(left: -6, top: 16, child: _ToolBadges()),
             // A little above the middle, clear of the pills at the bottom.
             Padding(
               padding: EdgeInsets.only(bottom: spare * 0.4),
@@ -383,6 +385,49 @@ class _Scene extends ConsumerWidget {
         floorInset: floorInset,
         place: place,
         asleep: asleep,
+      ),
+    );
+  }
+}
+
+/// The tools that are no furniture, as small badges in the corner of the
+/// office. Tapping them is working, like everywhere else.
+class _ToolBadges extends ConsumerWidget {
+  const _ToolBadges();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final items = ref.watch(gameControllerProvider.select((s) => s.items));
+    final colors = Theme.of(context).colorScheme;
+    return IgnorePointer(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final id in const ['headphones', 'internet'])
+            if (items.contains(id))
+              Container(
+                key: Key('tool-badge-$id'),
+                width: 28,
+                height: 28,
+                margin: const EdgeInsets.only(right: 6),
+                decoration: BoxDecoration(
+                  color: colors.surface.withValues(alpha: 0.92),
+                  shape: BoxShape.circle,
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x26000000),
+                      blurRadius: 3,
+                      offset: Offset(0, 1),
+                    ),
+                  ],
+                ),
+                child: Icon(
+                  TeamToolsTab.looks[id]!.$1,
+                  size: 17,
+                  color: TeamToolsTab.looks[id]!.$2,
+                ),
+              ),
+        ],
       ),
     );
   }

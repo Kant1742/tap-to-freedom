@@ -22,6 +22,22 @@ const Map<String, IconData> _icons = {
   'sales_lead': Icons.campaign_rounded,
   'director': Icons.badge_rounded,
   'successor': Icons.workspace_premium_rounded,
+  'vending': Icons.fastfood_rounded,
+  'food_truck': Icons.local_shipping_rounded,
+  'car_wash': Icons.local_car_wash_rounded,
+  'laundromat': Icons.local_laundry_service_rounded,
+  'coffee_shop': Icons.local_cafe_rounded,
+  'gym': Icons.fitness_center_rounded,
+  'storage': Icons.warehouse_rounded,
+  'building': Icons.domain_rounded,
+  'hotel': Icons.hotel_rounded,
+  'studio': Icons.movie_rounded,
+  'mall': Icons.local_mall_rounded,
+  'airline': Icons.flight_rounded,
+  'network': Icons.live_tv_rounded,
+  'car_brand': Icons.electric_car_rounded,
+  'chips': Icons.memory_rounded,
+  'moon': Icons.nightlight_rounded,
   'rental': Icons.key_rounded,
   'course_site': Icons.ondemand_video_rounded,
   'company': Icons.storefront_rounded,
@@ -274,7 +290,7 @@ class ProjectSection extends ConsumerWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    project.name,
+                    project.nameAfter(s.story.projectsDone),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -323,7 +339,7 @@ class ProjectSection extends ConsumerWidget {
           PanelRow(
             icon: Icons.assignment_rounded,
             color: _color,
-            title: projectName(role, size),
+            title: projectName(role, size, s.story.projectsDone),
             subtitle:
                 '${size.taps} taps in ${size.days} days · '
                 '+${engine.projectPay(s, size).formatCompact()} bonus',
@@ -430,7 +446,7 @@ class RetireRow extends ConsumerWidget {
       color: AppTheme.gold,
       title: 'Retire',
       subtitle: ready
-          ? 'You made it. Stop whenever you like'
+          ? 'You made it. Stop any time'
           : free
           ? 'You are free. Opens at age ${c.retireAge}'
           : 'From ${c.retireAge} if passive income covers your costs',

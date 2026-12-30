@@ -264,6 +264,7 @@ abstract final class SaveCodec {
     'ventureSpent': s.ventureSpent.cents,
     'eventMoney': s.eventMoney.cents,
     'legacyStars': s.legacyStars,
+    'awardsSeen': s.awardsSeen,
     'retired': s.retired,
     'scenario': s.scenario,
     'goalStatus': s.goalStatus.name,
@@ -332,6 +333,8 @@ abstract final class SaveCodec {
       ventureSpent: money('ventureSpent'),
       eventMoney: money('eventMoney'),
       legacyStars: _int(raw, 'legacyStars'),
+      // Not in older saves.
+      awardsSeen: raw.containsKey('awardsSeen') ? _int(raw, 'awardsSeen') : 0,
       retired: raw['retired'] == true,
       scenario: scenario,
       goalStatus: version < 12

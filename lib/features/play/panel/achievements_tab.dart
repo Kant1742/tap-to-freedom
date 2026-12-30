@@ -9,11 +9,33 @@ import 'panel_row.dart';
 
 /// Every goal with its progress, reached ones first. Tapping one opens it
 /// with the full description.
-class AchievementsTab extends ConsumerWidget {
+class AchievementsTab extends ConsumerStatefulWidget {
   const AchievementsTab({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AchievementsTab> createState() => _AchievementsTabState();
+}
+
+class _AchievementsTabState extends ConsumerState<AchievementsTab> {
+  @override
+  void initState() {
+    super.initState();
+    _seen();
+  }
+
+  /// The list is on screen, so nothing in it is new any more.
+  void _seen() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(gameControllerProvider.notifier).awardsSeen();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(
+      gameControllerProvider.select((s) => s.achievements.length),
+      (_, _) => _seen(),
+    );
     final engine = ref.watch(gameEngineProvider);
     final state = ref.watch(gameControllerProvider);
     final reached = state.achievements;

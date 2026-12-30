@@ -17,6 +17,8 @@ final class GameConfig {
   const GameConfig({
     this.gameMinutesPerTick = 360,
     this.startingAgeYears = 18,
+    this.ageCurve = const [(1800, 18), (7200, 49)],
+    this.oldAge = 67,
     this.startingBalance = const Money.dollars(100),
     this.baseRatePerClick = const Money.dollars(3),
     this.upgrades = defaultUpgrades,
@@ -75,7 +77,8 @@ final class GameConfig {
     this.debtHappiness = lifePoint * 5 ~/ 60,
     this.exhaustionHappiness = lifePoint * 3 ~/ 60,
     this.exhaustionsCountedPerDay = 1,
-    this.healthDeclinePerYear = const [(50, 5), (70, 15), (999, 30)],
+    this.healthDeclinePerYear = const [(50, 5), (65, 20), (75, 60), (999, 150)],
+    this.healthWarning = 30,
     this.exhaustionHealth = 0,
     this.unhappyHealthPercent = 150,
     this.debtHealthPercent = 200,
@@ -100,8 +103,8 @@ final class GameConfig {
     this.dealDays = 200,
     this.events = const [...defaultEvents, ...hardTimesEvents],
     this.firstEventDay = 60,
-    this.eventEveryDays = const [110, 130, 160, 240, 300, 380, 450],
-    this.eventRepeatGap = 9,
+    this.eventEveryDays = const [110, 130, 150, 180, 200, 210, 220],
+    this.eventRepeatGap = 14,
     this.retireAge = 50,
     this.retireAnywayAge = 65,
     this.tapPercentPerStar = 2,
@@ -118,6 +121,16 @@ final class GameConfig {
   /// The character's age and cash when a new game starts, unless its
   /// scenario says otherwise.
   final int startingAgeYears;
+
+  /// How a life passes: after so many game days (4 seconds each), so many
+  /// years older. The young years, full of new things, go by faster: 36 after
+  /// two hours, [oldAge] after eight. In between and beyond in a straight
+  /// line; empty for a year every 365 days.
+  final List<(int, int)> ageCurve;
+
+  /// The age every life reaches at the end of [ageCurve]. One that starts
+  /// later gets there at the same time, so it ages slower.
+  final int oldAge;
 
   final Money startingBalance;
 
@@ -183,7 +196,7 @@ final class GameConfig {
 
   final List<SkillSpec> skills;
 
-  /// The career level that opens the Skills and Passive tabs: level
+  /// The career level that opens the Money and Skills tabs: level
   /// [moneyTabsLevel] of role [moneyTabsRole]. Middle-08 comes after about
   /// 9 minutes of play; `pacing_test.dart` guards it.
   final int moneyTabsRole;
@@ -262,6 +275,9 @@ final class GameConfig {
 
   /// Health lost each year by age: (up to this age, tenths of a point).
   final List<(int, int)> healthDeclinePerYear;
+
+  /// Health, in points, below which the game warns the player once.
+  final int healthWarning;
 
   /// Health lost each time energy runs out (counted like happiness), in
   /// life points. 0: running out of energy is a happiness matter, because

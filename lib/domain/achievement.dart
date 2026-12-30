@@ -109,14 +109,15 @@ int _interest(GameState s, GameEngine e) => s.stats.interestEarned.cents;
 int _cash(GameState s, GameEngine e) => max(0, s.balance.cents);
 int _days(GameState s, GameEngine e) =>
     s.elapsedMinutes ~/ GameConfig.minutesPerDay;
+int _years(GameState s, GameEngine e) => e.yearsLived(s).floor();
 int _netWorth(GameState s, GameEngine e) => max(0, e.netWorth(s).cents);
 int _inHouse(GameState s, GameEngine e) =>
     e.lifeChoice(s, LifeCategory.housing).id == 'house' ? 1 : 0;
 int _happyDays(GameState s, GameEngine e) => s.life.happyDays;
 int _freeDays(GameState s, GameEngine e) => s.life.freeDays;
 int _debtFreeDays(GameState s, GameEngine e) => s.life.debtFreeDays;
-int _fitAtSeventy(GameState s, GameEngine e) =>
-    e.ageYears(s) >= 70 && s.life.health >= 50 * lifePoint ? 1 : 0;
+int _fitWhenOld(GameState s, GameEngine e) =>
+    e.ageYears(s) >= 65 && s.life.health >= 50 * lifePoint ? 1 : 0;
 int _dividends(GameState s, GameEngine e) => e.config.investments
     .where((i) => i.kind == InvestmentKind.market)
     .fold(0, (sum, i) => sum + s.returnsOf(i.id).paidOut.cents);
@@ -359,9 +360,8 @@ const List<AchievementSpec> defaultAchievements = [
     id: 'ten_years',
     title: 'A decade on your own',
     description: 'Live on your own for 10 years.',
-    measure: _days,
-    goal: 3650,
-    unit: MeasureUnit.days,
+    measure: _years,
+    goal: 10,
     bonus: AchievementBonus(maxEnergy: 5),
     difficulty: Difficulty.medium,
   ),
@@ -399,9 +399,9 @@ const List<AchievementSpec> defaultAchievements = [
   ),
   AchievementSpec(
     id: 'fit_at_70',
-    title: 'Fit at seventy',
-    description: 'Reach age 70 with health of 50 or more.',
-    measure: _fitAtSeventy,
+    title: 'Fit at sixty-five',
+    description: 'Reach age 65 with health of 50 or more.',
+    measure: _fitWhenOld,
     goal: 1,
     unit: MeasureUnit.yesNo,
     bonus: AchievementBonus(maxEnergy: 10),
@@ -410,9 +410,9 @@ const List<AchievementSpec> defaultAchievements = [
   AchievementSpec(
     id: 'debt_free_decade',
     title: 'Never borrowed',
-    description: 'Stay out of debt for 10 years in a row.',
+    description: 'Stay out of debt for 3,000 days in a row.',
     measure: _debtFreeDays,
-    goal: 3650,
+    goal: 3000,
     unit: MeasureUnit.days,
     bonus: AchievementBonus(healthSlowerPercent: 5),
     difficulty: Difficulty.hard,

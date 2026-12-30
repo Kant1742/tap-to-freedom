@@ -11,7 +11,7 @@ import '../../../domain/money.dart';
 class ValueChart extends StatelessWidget {
   const ValueChart({
     required this.points,
-    required this.startAge,
+    required this.ageOnDay,
     this.height = 150,
     this.format = _money,
     super.key,
@@ -25,8 +25,8 @@ class ValueChart extends StatelessWidget {
   /// (game day, value in cents), oldest first.
   final List<(int, int)> points;
 
-  /// The player's age on game day 0.
-  final int startAge;
+  /// The player's age on a game day.
+  final double Function(int day) ageOnDay;
   final double height;
 
   @override
@@ -49,7 +49,7 @@ class ValueChart extends StatelessWidget {
     final high = values.reduce(max);
     final low = values.reduce(min);
     final up = points.last.$2 >= points.first.$2;
-    String age(int day) => (day / 365 + startAge).toStringAsFixed(1);
+    String age(int day) => ageOnDay(day).toStringAsFixed(1);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

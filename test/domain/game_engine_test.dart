@@ -32,7 +32,7 @@ void main() {
       expect(s.balance, const Money.dollars(10));
       expect(s.deposit, Money.zero);
       expect(engine.ageYears(s), 18);
-      expect(engine.dayOfYear(s), 1);
+      expect(engine.dayOfLife(s), 1);
       expect(engine.ratePerClick(s), const Money.cents(10));
     });
   });
@@ -100,7 +100,7 @@ void main() {
     test('ages the character one year per 365 in-game days', () {
       final s = engine.advance(withCash(100000), year + 2 * day);
       expect(engine.ageYears(s), 19);
-      expect(engine.dayOfYear(s), 3);
+      expect(engine.dayOfLife(s), 368);
     });
 
     test('rejects negative time', () {
@@ -349,6 +349,41 @@ void main() {
         () => engine.withdrawFromBank(s, const Money.dollars(1)),
         throwsA(isA<GameRuleException>()),
       );
+    });
+  });
+
+  group('growing older', () {
+    const real = GameEngine();
+    GameState after(double hours, {String? scenario}) => real
+        .newGame(scenario: scenario ?? 'classic')
+        // One second is six game hours.
+        .copyWith(elapsedMinutes: (hours * 3600 * 360).round());
+
+    test('the years go fast at first, and 8 hours are a full life', () {
+      expect(real.ageYears(after(0)), 18);
+      expect(real.ageYears(after(1)), 27);
+      expect(real.ageYears(after(2)), 36);
+      expect(real.ageYears(after(8)), 67);
+      // It goes on for those who do not retire.
+      expect(real.ageYears(after(10)), greaterThan(70));
+    });
+
+    test('whoever starts older is just as old after 8 hours', () {
+      for (final spec in real.config.scenarios) {
+        expect(real.ageYears(after(8, scenario: spec.id)), 67, reason: spec.id);
+      }
+    });
+
+    test('an age is reached in the very minute asked for', () {
+      final life = real.newGame();
+      for (final age in [19, 36, 50, 67, 80]) {
+        final minute = real.minutesToAge(life, age);
+        expect(real.ageYears(life.copyWith(elapsedMinutes: minute)), age);
+        expect(
+          real.ageYears(life.copyWith(elapsedMinutes: minute - 1)),
+          age - 1,
+        );
+      }
     });
   });
 }

@@ -55,8 +55,8 @@ class _LifestyleCreepDialog extends ConsumerWidget {
     ];
     final places = [
       if (promotion) ...[
-        if (index == projectsRoleIndex) 'projects (Work tab)',
-        if (index == dealsRoleIndex) 'deals (Passive tab)',
+        if (index == projectsRoleIndex) 'projects (Work, Jobs)',
+        if (index == dealsRoleIndex) 'deals (Money, Businesses)',
         for (final v in engine.config.ventures)
           if (v.unlockRoleIndex == index && v.requires == null)
             v.name.toLowerCase(),

@@ -6,12 +6,13 @@ import '../../../domain/career.dart';
 import 'game_panel.dart';
 import 'panel_row.dart';
 
-/// The Skills or Passive tab: its content once the player's career is far
+/// The Money or Skills tab: its content once the player's career is far
 /// enough, and until then what opens it and how far away that is.
 class LockedUntilLevel extends ConsumerWidget {
-  const LockedUntilLevel({required this.tab, super.key});
+  const LockedUntilLevel({required this.tab, this.section = 0, super.key});
 
   final PanelTab tab;
+  final int section;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -21,7 +22,7 @@ class LockedUntilLevel extends ConsumerWidget {
         (s) => (engine.moneyTabsOpen(s), engine.upgradesToMoneyTabs(s)),
       ),
     );
-    if (open) return tab.build();
+    if (open) return tab.build(section);
     final level = CareerPosition(
       role: careerLadder[engine.config.moneyTabsRole],
       level: engine.config.moneyTabsLevel,

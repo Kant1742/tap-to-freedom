@@ -24,10 +24,11 @@ void main() {
       for (final u in engine.config.upgrades)
         if (u.unlockRoleIndex < role) u.id: u.maxLevel!,
     };
-    final s = engine.newGame().copyWith(
+    final fresh = engine.newGame();
+    final s = fresh.copyWith(
       balance: Money.dollars(dollars),
       upgradeLevels: levels,
-      elapsedMinutes: (age - 18) * GameConfig.minutesPerYear,
+      elapsedMinutes: engine.minutesToAge(fresh, age),
     );
     expect(engine.roleIndex(s), role);
     return s;
@@ -48,6 +49,18 @@ void main() {
         reason: '${e.id} needs a free answer',
       );
     }
+  });
+
+  test('project and gig names come round only after all were offered', () {
+    for (var role = projectsRoleIndex; role < 7; role++) {
+      for (final size in ProjectSize.values) {
+        final names = {
+          for (var done = 0; done < 15; done++) projectName(role, size, done),
+        };
+        expect(names, hasLength(15), reason: '$role ${size.name}');
+      }
+    }
+    expect(gigNames.toSet(), hasLength(30));
   });
 
   group('ventures', () {
@@ -192,6 +205,23 @@ void main() {
           expect(next.balance.isNegative, isFalse, reason: e.id);
         }
       }
+    });
+
+    test('a couple can ask for a child from 24 to 35', () {
+      GameState couple(int age) {
+        final s = at(3, age: age);
+        return s.copyWith(story: s.story.copyWith(flags: {partnerFlag}));
+      }
+
+      expect(engine.canAskForChild(at(3, age: 28)), isFalse);
+      expect(engine.canAskForChild(couple(23)), isFalse);
+      expect(engine.canAskForChild(couple(24)), isTrue);
+      expect(engine.canAskForChild(couple(35)), isTrue);
+      expect(engine.canAskForChild(couple(36)), isFalse);
+      expect(engine.canAskForChild(withEvent(couple(28), 'wallet')), isFalse);
+      final parent = engine.answerEvent(engine.askForChild(couple(28)), 0);
+      expect(parent.story.flags, contains(kidsFlag));
+      expect(engine.canAskForChild(parent), isFalse);
     });
 
     test('an answer that costs more than the cash is closed', () {

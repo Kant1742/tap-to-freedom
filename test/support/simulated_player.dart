@@ -127,6 +127,11 @@ final class SimulatedPlayer {
   bool _refuel() {
     for (final id in const [coffeeId, 'energy_drink', napId]) {
       if (!engine.canUseBooster(state, id)) continue;
+      // The game warns about low health; energy drinks are what costs it.
+      if (id == 'energy_drink' &&
+          state.life.health < engine.config.healthWarning * lifePoint) {
+        continue;
+      }
       state = engine.useBooster(state, id);
       _busySeconds += menuSeconds!;
       return id != napId;

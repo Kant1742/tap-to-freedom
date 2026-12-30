@@ -8,12 +8,13 @@ import '../../domain/game_config.dart';
 import '../../domain/game_engine.dart';
 import '../../domain/money.dart';
 import '../../domain/scenario_rules.dart';
+import '../../domain/story_rules.dart';
 import 'danger_warning.dart';
 import 'lifestyle_creep.dart';
 import 'panel/game_panel.dart';
 
 /// Pops up news: dividends paid, a holiday taken, a project or deal done,
-/// the Skills and Passive tabs opening, and living costs rising when net
+/// the Money and Skills tabs opening, retiring becoming possible, and living costs rising when net
 /// worth passes a milestone. Invisible itself.
 class MoneyNotices extends ConsumerStatefulWidget {
   const MoneyNotices({super.key});
@@ -168,7 +169,26 @@ class _MoneyNoticesState extends ConsumerState<MoneyNotices> {
             // Above the tab bar, so the tabs it talks about can be tapped.
             margin: EdgeInsets.fromLTRB(16, 0, 16, GamePanel.tabBarHeight + 8),
             duration: Duration(seconds: 4),
-            content: Text('New: the Skills and Passive tabs are open!'),
+            content: Text('New: the Money and Skills tabs are open!'),
+          ),
+        );
+    });
+    ref.listen(gameControllerProvider.select(engine.canRetire), (
+      before,
+      after,
+    ) {
+      if (before != false || !after) return;
+      ScaffoldMessenger.maybeOf(context)
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            key: Key('retire-notice'),
+            behavior: SnackBarBehavior.floating,
+            margin: EdgeInsets.fromLTRB(16, 0, 16, GamePanel.tabBarHeight + 8),
+            duration: Duration(seconds: 6),
+            content: Text(
+              'You can retire now, at the top of the Money tab. Or keep going!',
+            ),
           ),
         );
     });

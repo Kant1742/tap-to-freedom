@@ -269,7 +269,7 @@ final class GameEngine {
       .take(roleIndex(state))
       .fold(1, (factor, percent) => factor * (1 + percent / 100));
 
-  /// Career upgrades still needed to open the Skills and Passive tabs.
+  /// Career upgrades still needed to open the Money and Skills tabs.
   int upgradesToMoneyTabs(GameState state) {
     var needed = config.moneyTabsLevel - 1;
     for (var i = 0; i < config.moneyTabsRole; i++) {
@@ -278,7 +278,7 @@ final class GameEngine {
     return max(0, needed - careerProgress(state));
   }
 
-  /// Whether the Skills and Passive tabs are open: from a career level on,
+  /// Whether the Money and Skills tabs are open: from a career level on,
   /// and always for a player who already has something in them (an older
   /// save, or a scenario that starts with investments) or who can retire.
   bool moneyTabsOpen(GameState state) =>
@@ -949,14 +949,63 @@ final class GameEngine {
   }
 
   int ageYears(GameState state) =>
-      startingAge(state) + state.elapsedMinutes ~/ GameConfig.minutesPerYear;
+      startingAge(state) + _aged(state, state.elapsedMinutes) ~/ _ageUnit;
 
-  /// Day within the current year of life, starting at 1.
-  int dayOfYear(GameState state) =>
-      state.elapsedMinutes %
-          GameConfig.minutesPerYear ~/
-          GameConfig.minutesPerDay +
-      1;
+  /// The age the player had, or will have, on game day [day].
+  double ageOnDay(GameState state, int day) =>
+      startingAge(state) +
+      _aged(state, day * GameConfig.minutesPerDay) / _ageUnit;
+
+  /// Years older since the start of this life, with their fraction.
+  double yearsLived(GameState state) =>
+      _aged(state, state.elapsedMinutes) / _ageUnit;
+
+  /// Parts of a year ages are counted in, so they stay whole numbers.
+  static const int _ageUnit = 10000;
+
+  /// How much older the player is [minutes] game minutes into this life, in
+  /// parts of a year.
+  int _aged(GameState state, int minutes) {
+    final curve = config.ageCurve;
+    if (curve.isEmpty) return minutes * _ageUnit ~/ GameConfig.minutesPerYear;
+    // The piece of the curve we are on; the last one goes on for ever.
+    var (fromDay, fromYears) = (0, 0);
+    var (toDay, toYears) = curve.first;
+    for (final (day, years) in curve.skip(1)) {
+      if (minutes < toDay * GameConfig.minutesPerDay) break;
+      (fromDay, fromYears) = (toDay, toYears);
+      (toDay, toYears) = (day, years);
+    }
+    final usual =
+        fromYears * _ageUnit +
+        (minutes - fromDay * GameConfig.minutesPerDay) *
+            (toYears - fromYears) *
+            _ageUnit ~/
+            ((toDay - fromDay) * GameConfig.minutesPerDay);
+    final span = config.oldAge - startingAge(state);
+    return usual * span ~/ curve.last.$2;
+  }
+
+  /// The game minutes into this life at which the player turns [age].
+  int minutesToAge(GameState state, int age) {
+    // The first minute at which the age is reached, by halving.
+    var low = 0;
+    var high = 200 * GameConfig.minutesPerYear;
+    final goal = (age - startingAge(state)) * _ageUnit;
+    while (low < high) {
+      final middle = (low + high) ~/ 2;
+      if (_aged(state, middle) >= goal) {
+        high = middle;
+      } else {
+        low = middle + 1;
+      }
+    }
+    return low;
+  }
+
+  /// The game day, counted from the start of this life at 1.
+  int dayOfLife(GameState state) =>
+      state.elapsedMinutes ~/ GameConfig.minutesPerDay + 1;
 
   // Actions ------------------------------------------------------------------
 

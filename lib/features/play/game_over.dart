@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
 import '../../application/game_controller.dart';
-import '../../domain/game_config.dart';
 import '../../domain/life_event.dart';
 import '../../domain/scenario.dart';
 import '../../domain/scenario_rules.dart';
@@ -67,7 +66,7 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
     };
     final stars = engine.starsEarned(state);
     final nextStars = engine.starsForNextLife(state);
-    final years = state.elapsedMinutes ~/ GameConfig.minutesPerYear;
+    final years = engine.yearsLived(state).floor();
     final scenario = engine.scenarioOf(state);
     final summary = [
       ('Scenario', scenario.name),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,10 +8,12 @@ import '../../../application/game_sounds.dart';
 import '../../../domain/booster.dart';
 import '../../../domain/career.dart';
 import '../../../domain/life.dart';
+import '../../../domain/life_event.dart';
 import '../../../domain/place_rules.dart';
 import '../../../domain/scenario_rules.dart';
 import '../../../domain/story_rules.dart';
 import '../../../domain/venture.dart';
+import '../life_event_dialog.dart';
 import '../widgets/life_bars.dart';
 import '../widgets/scene.dart';
 import 'booster_rows.dart';
@@ -21,7 +25,9 @@ import 'venture_rows.dart';
 /// and holidays. Their daily costs are the cost of living, and they move
 /// energy, happiness and health.
 class LifeTab extends ConsumerWidget {
-  const LifeTab({super.key});
+  const LifeTab({this.section = 0, super.key});
+
+  final int section;
 
   static const Map<LifeCategory, (IconData, Color)> looks = {
     LifeCategory.housing: (Icons.home_rounded, Color(0xFF8B5CF6)),
@@ -40,29 +46,37 @@ class LifeTab extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       children: [
-        const _Metrics(),
-        const SizedBox(height: 8),
-        const _Home(),
-        for (final (title, kind) in const [
-          ('QUICK BOOSTS', BoosterKind.consumable),
-          ('ACTIONS', BoosterKind.action),
-          ('UPGRADES', BoosterKind.upgrade),
-        ]) ...[
-          Padding(
-            padding: const EdgeInsets.only(top: 6, bottom: 2),
-            child: Text(title, style: style),
-          ),
-          for (final spec in engine.boosters(kind)) BoosterRow(spec: spec),
+        if (section == 0) ...[
+          const SizedBox(height: 4),
+          const _Metrics(),
+          for (final (title, kind) in const [
+            ('QUICK BOOSTS', BoosterKind.consumable),
+            ('ACTIONS', BoosterKind.action),
+            ('UPGRADES', BoosterKind.upgrade),
+          ]) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 6, bottom: 2),
+              child: Text(title, style: style),
+            ),
+            for (final spec in engine.boosters(kind)) BoosterRow(spec: spec),
+          ],
         ],
-        const VentureSection(VentureGroup.dream),
-        const VentureSection(VentureGroup.dream, owned: true),
-        for (final category in LifeCategory.values) ...[
-          Padding(
-            padding: const EdgeInsets.only(top: 6, bottom: 2),
-            child: Text(category.label.toUpperCase(), style: style),
-          ),
-          for (final option in engine.lifeOptions(category))
-            _OptionRow(option: option, look: looks[category]!),
+        if (section == 2) ...[
+          const VentureSection(VentureGroup.dream),
+          const VentureSection(VentureGroup.dream, owned: true),
+        ],
+        if (section == 1) ...[
+          const SizedBox(height: 4),
+          const _Home(),
+          const _ChildRow(),
+          for (final category in LifeCategory.values) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 6, bottom: 2),
+              child: Text(category.label.toUpperCase(), style: style),
+            ),
+            for (final option in engine.lifeOptions(category))
+              _OptionRow(option: option, look: looks[category]!),
+          ],
         ],
       ],
     );
@@ -95,6 +109,53 @@ class _Home extends ConsumerWidget {
       cat: cat,
       dreams: dreams,
       place: place,
+    );
+  }
+}
+
+/// Having a child, when the player wants to. Gone once there is one, or
+/// when it is too late.
+class _ChildRow extends ConsumerWidget {
+  const _ChildRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final engine = ref.watch(gameEngineProvider);
+    final child = engine.childEvent;
+    final (age, partner, done, ready) = ref.watch(
+      gameControllerProvider.select(
+        (s) => (
+          engine.ageYears(s),
+          engine.hasPartner(s),
+          s.story.flags.contains(kidsFlag),
+          engine.canAskForChild(s),
+        ),
+      ),
+    );
+    if (child == null || done || age > child.maxAge) {
+      return const SizedBox.shrink();
+    }
+    return PanelRow(
+      key: const Key('child-row'),
+      icon: Icons.child_friendly_rounded,
+      color: const Color(0xFFEC4899),
+      dimmed: !partner || age < child.minAge,
+      title: 'Have a child',
+      subtitle: partner
+          ? 'Between ages ${child.minAge} and ${child.maxAge}'
+          : 'You need to meet someone first',
+      trailing: partner && age >= child.minAge
+          ? FilledButton(
+              key: const Key('have-child'),
+              onPressed: ready
+                  ? () {
+                      ref.read(gameControllerProvider.notifier).askForChild();
+                      unawaited(showLifeEvent(context, ref, child));
+                    }
+                  : null,
+              child: const Text('Talk'),
+            )
+          : LockBadge(partner ? 'Age ${child.minAge}' : 'Single'),
     );
   }
 }

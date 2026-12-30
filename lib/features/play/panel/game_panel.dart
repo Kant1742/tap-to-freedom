@@ -16,40 +16,148 @@ import 'store_tab.dart';
 
 /// The eight sections at the bottom of the screen.
 enum PanelTab {
-  career('Grow your career', 'Career', Icons.work_rounded),
-  life('Your life', 'Life', Icons.home_rounded),
+  work('Work', 'Work', Icons.work_rounded, ['Career', 'Jobs', 'Team & tools']),
+  money('Money', 'Money', Icons.savings_rounded, ['Investments', 'Businesses']),
+  life('Your life', 'Life', Icons.home_rounded, [
+    'Energy & health',
+    'Lifestyle',
+    'Dreams',
+  ]),
   skills('Learn skills', 'Skills', Icons.psychology_rounded),
-  passive('Passive income', 'Passive', Icons.savings_rounded),
-  oneTime('Projects, team and tools', 'Work', Icons.assignment_rounded),
-  achievements('Achievements', 'Awards', Icons.emoji_events_rounded),
-  store('Store', 'Store', Icons.storefront_rounded),
-  profile('Profile', 'Profile', Icons.person_rounded);
+  store('Perks', 'Perks', Icons.card_giftcard_rounded),
+  profile('Profile', 'Profile', Icons.person_rounded, ['Stats', 'Awards']);
 
-  const PanelTab(this.title, this.label, this.icon);
+  const PanelTab(this.title, this.label, this.icon, [this.sections = const []]);
+
+  /// The switch at the top of the tab; empty when the tab is one list.
+  final List<String> sections;
 
   final String title;
   final String label;
   final IconData icon;
 
   /// Whether this tab stays locked until a certain career level.
-  bool get opensLater => this == skills || this == passive;
+  bool get opensLater => this == skills || this == money;
 
-  Widget build() => switch (this) {
-    career => const CareerTab(),
-    life => const LifeTab(),
+  Widget build([int section = 0]) => switch (this) {
+    work => switch (section) {
+      0 => const CareerTab(),
+      1 => const JobsTab(),
+      _ => const TeamToolsTab(),
+    },
+    life => LifeTab(section: section),
     skills => const SkillsTab(),
-    oneTime => const OneTimeTab(),
-    passive => const PassiveTab(),
-    achievements => const AchievementsTab(),
+    money => PassiveTab(section: section),
     store => const StoreTab(),
-    profile => const ProfileTab(),
+    profile => section == 0 ? const ProfileTab() : const AchievementsTab(),
   };
+}
+
+/// The red dot that says something waits in a tab or section.
+class NewsDot extends StatelessWidget {
+  const NewsDot({super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 9,
+    height: 9,
+    decoration: const BoxDecoration(
+      color: Color(0xFFEF4444),
+      shape: BoxShape.circle,
+    ),
+  );
+}
+
+/// The section of [tab] where something waits: a gig that is ready, or a
+/// new award.
+int? newsSection(WidgetRef ref, PanelTab tab) {
+  final engine = ref.watch(gameEngineProvider);
+  final gig = ref.watch(gameControllerProvider.select(engine.canDoGig));
+  final award = ref.watch(
+    gameControllerProvider.select(
+      (s) => s.achievements.length > s.story.awardsSeen,
+    ),
+  );
+  return switch (tab) {
+    PanelTab.work when gig => 1,
+    PanelTab.profile when award => 1,
+    _ => null,
+  };
+}
+
+/// The switch between the sections of a tab, in place of its title.
+class _SectionSwitch extends ConsumerWidget {
+  const _SectionSwitch({
+    required this.tab,
+    required this.selected,
+    required this.onSelect,
+  });
+
+  final PanelTab tab;
+  final int selected;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = Theme.of(context).colorScheme;
+    final news = newsSection(ref, tab);
+    return Container(
+      height: 34,
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(17),
+      ),
+      child: Row(
+        children: [
+          for (final (i, name) in tab.sections.indexed)
+            Expanded(
+              flex: name.length + 6,
+              child: GestureDetector(
+                key: Key('section-$i'),
+                behavior: HitTestBehavior.opaque,
+                onTap: () => onSelect(i),
+                child: Container(
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  decoration: BoxDecoration(
+                    color: i == selected ? colors.primary : null,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      children: [
+                        Text(
+                          name,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            color: i == selected
+                                ? colors.onPrimary
+                                : colors.onSurfaceVariant,
+                          ),
+                        ),
+                        if (news == i && i != selected) ...const [
+                          SizedBox(width: 5),
+                          NewsDot(),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 /// The panel at the bottom: a header, the chosen tab's content (about three
 /// rows) and the tab bar. The header's arrow, or a swipe on the header,
 /// expands it over the main area and back.
-class GamePanel extends StatefulWidget {
+class GamePanel extends ConsumerStatefulWidget {
   const GamePanel({
     required this.collapsedHeight,
     required this.expandedHeight,
@@ -68,11 +176,12 @@ class GamePanel extends StatefulWidget {
       headerHeight + tabBarHeight + PanelRow.height * rows + 14;
 
   @override
-  State<GamePanel> createState() => _GamePanelState();
+  ConsumerState<GamePanel> createState() => _GamePanelState();
 }
 
-class _GamePanelState extends State<GamePanel> {
-  PanelTab _tab = PanelTab.career;
+class _GamePanelState extends ConsumerState<GamePanel> {
+  PanelTab _tab = PanelTab.work;
+  final Map<PanelTab, int> _sections = {};
   bool _expanded = false;
 
   void _select(PanelTab tab) => setState(() => _tab = tab);
@@ -84,6 +193,13 @@ class _GamePanelState extends State<GamePanel> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final open = ref.watch(
+      gameControllerProvider.select(
+        ref.watch(gameEngineProvider).moneyTabsOpen,
+      ),
+    );
+    final section = _sections[_tab] ?? 0;
+    final sections = _tab.sections.isNotEmpty && (open || !_tab.opensLater);
     return AnimatedContainer(
       duration: const Duration(milliseconds: 250),
       curve: Curves.easeOutCubic,
@@ -111,17 +227,25 @@ class _GamePanelState extends State<GamePanel> {
                   child: Row(
                     children: [
                       Expanded(
-                        child: Text(
-                          _tab.title,
-                          key: const Key('panel-title'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 19,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
+                        child: sections
+                            ? _SectionSwitch(
+                                tab: _tab,
+                                selected: section,
+                                onSelect: (i) =>
+                                    setState(() => _sections[_tab] = i),
+                              )
+                            : Text(
+                                _tab.title,
+                                key: const Key('panel-title'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
                       ),
+                      if (_tab == PanelTab.profile) const SettingsButton(),
                       IconButton(
                         key: const Key('panel-expand'),
                         tooltip: _expanded ? 'Show less' : 'Show more',
@@ -139,10 +263,10 @@ class _GamePanelState extends State<GamePanel> {
             ),
             Expanded(
               child: KeyedSubtree(
-                key: ValueKey(_tab),
+                key: ValueKey((_tab, section)),
                 child: _tab.opensLater
-                    ? LockedUntilLevel(tab: _tab)
-                    : _tab.build(),
+                    ? LockedUntilLevel(tab: _tab, section: section)
+                    : _tab.build(section),
               ),
             ),
             _TabBar(selected: _tab, onSelect: _select),
@@ -180,6 +304,7 @@ class _TabBar extends ConsumerWidget {
                 child: _TabButton(
                   tab: tab,
                   selected: tab == selected,
+                  news: tab != selected && newsSection(ref, tab) != null,
                   locked: tab.opensLater && !open,
                   onTap: () => onSelect(tab),
                 ),
@@ -195,11 +320,13 @@ class _TabButton extends StatelessWidget {
     required this.tab,
     required this.selected,
     required this.locked,
+    required this.news,
     required this.onTap,
   });
 
   final PanelTab tab;
   final bool selected;
+  final bool news;
 
   /// Shows a lock instead of the icon. The tab still opens, to say what
   /// unlocks it.
@@ -232,10 +359,17 @@ class _TabButton extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                locked ? Icons.lock_rounded : tab.icon,
-                color: color,
-                size: 24,
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Icon(
+                    locked ? Icons.lock_rounded : tab.icon,
+                    color: color,
+                    size: 24,
+                  ),
+                  if (news)
+                    const Positioned(right: -7, top: -1, child: NewsDot()),
+                ],
               ),
               const SizedBox(height: 2),
               FittedBox(

@@ -2,8 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme.dart';
 import '../../../application/game_controller.dart';
-import '../../../domain/game_config.dart';
 import '../../../domain/game_engine.dart';
 import '../../../domain/game_state.dart';
 import '../../../domain/life.dart';
@@ -31,15 +31,6 @@ class ProfileTab extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       children: [
-        PanelRow(
-          key: const Key('open-settings'),
-          icon: Icons.settings_rounded,
-          color: Theme.of(context).colorScheme.primary,
-          title: 'Settings',
-          subtitle: 'Sound, tips and a new life',
-          trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () => _openSettings(context, ref),
-        ),
         PanelRow(
           key: const Key('scenario'),
           icon: icon,
@@ -81,13 +72,26 @@ class ProfileTab extends ConsumerWidget {
             title: place.name,
             subtitle: [for (final (line, _) in place.effects) line].join(' · '),
           ),
-        for (final (title, rows) in profileSections(state, engine)) ...[
-          _Section(title),
-          ...rows,
-        ],
+        const SizedBox(height: 8),
+        _NetWorthCard(state: state, engine: engine),
+        for (final (title, rows) in profileSections(state, engine))
+          _SectionCard(title: title, children: rows),
       ],
     );
   }
+}
+
+/// The gear in the panel's header on the Profile tab.
+class SettingsButton extends ConsumerWidget {
+  const SettingsButton({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => IconButton(
+    key: const Key('open-settings'),
+    tooltip: 'Settings',
+    onPressed: () => _openSettings(context, ref),
+    icon: const Icon(Icons.settings_rounded),
+  );
 
   /// Opens Settings with the game paused, and the tips after it if the
   /// player asked for them.
@@ -112,16 +116,6 @@ List<(String, List<Widget>)> profileSections(
   int owned(VentureGroup g) => engine.ownedVentures(state, g).length;
   int all(VentureGroup g) =>
       engine.config.ventures.where((v) => v.group == g).length;
-  final days = state.elapsedMinutes ~/ GameConfig.minutesPerDay;
-  final totalIncome =
-      s.workEarned +
-      s.gigEarned +
-      s.interestEarned +
-      s.investmentIncome +
-      story.teamEarned +
-      story.businessEarned +
-      story.projectEarned +
-      s.storeCash;
   final businesses = engine.businessValue(state);
   final deal = story.deal?.stake ?? Money.zero;
   final invested =
@@ -130,125 +124,146 @@ List<(String, List<Widget>)> profileSections(
       state.deposit -
       businesses -
       deal;
-  String signed(Money m) => m < Money.zero ? m.format() : '+${m.format()}';
   String count(int n) => _grouped(n);
+  const income = Color(0xFF16A34A);
+  const spending = Color(0xFFDB2777);
+  const wealth = Color(0xFF0284C7);
 
   return [
     (
-      'Life',
+      'Wealth',
       [
-        _Stat('Age', '${engine.ageYears(state)}'),
-        _Stat('Days on your own', count(days)),
-        _Stat('Job', engine.career(state).title),
-        _Stat('Health', '${state.life.health ~/ lifePoint} / 100'),
-        _Stat('Happiness', '${state.life.happiness ~/ lifePoint} / 100'),
-        _Stat('Times out of energy', count(s.exhaustions)),
-        _Stat(
-          'Dreams come true',
-          '${owned(VentureGroup.dream)} of ${all(VentureGroup.dream)}',
+        _Bars(
+          color: wealth,
+          empty: 'Nothing saved yet.',
+          values: [
+            ('Cash', state.balance),
+            ('In the bank', state.deposit),
+            ('Investments', invested),
+            ('Businesses', businesses),
+            ('In a deal', deal),
+          ],
         ),
-        _Stat('Life events', count(story.eventLog.length)),
-        if (story.legacyStars > 0)
-          _Stat('Stars from earlier lives', count(story.legacyStars)),
-        _Stat(
-          'Achievements',
-          '${state.achievements.length} of ${engine.achievements.length}',
+        _Result('Deals, won or lost', story.dealProfit),
+        _Result('Life events, won or lost', story.eventMoney),
+        _Result('Investments sold', s.investmentGains),
+      ],
+    ),
+    (
+      'Income by source',
+      [
+        _Bars(
+          color: income,
+          empty: 'Nothing earned yet.',
+          values: [
+            ('Work', s.workEarned),
+            ('Gigs', s.gigEarned),
+            ('Projects', story.projectEarned),
+            ('Your team', story.teamEarned),
+            ('Businesses', story.businessEarned),
+            ('Bank interest', s.interestEarned),
+            ('Dividends and bonds', s.investmentIncome),
+            ('Perks', s.storeCash),
+          ],
         ),
       ],
     ),
     (
-      'Economy',
+      'Spending',
       [
-        _Stat(
-          'Inflation this year',
-          '${(engine.inflationBp(state) / 100).toStringAsFixed(1)}%',
-        ),
-        _Stat(
-          'Prices since you started',
-          '${state.economy.priceFactor.toStringAsFixed(2)}x',
-        ),
-        _Stat(
-          'Bank interest',
-          '${(engine.bankRateBp(state) / 100).toStringAsFixed(1)}% a year',
+        _Bars(
+          color: spending,
+          empty: 'Nothing spent yet.',
+          values: [
+            ('Living costs', s.livingPaid),
+            ('Career upgrades', s.upgradeSpent),
+            ('Tools', s.itemSpent),
+            ('Skills', s.skillSpent),
+            ('Boosts', s.boostSpent),
+            ('Team, businesses, dreams', story.ventureSpent),
+            ('Trading fees', s.feesPaid),
+          ],
         ),
       ],
     ),
     (
       'Work',
       [
-        _Stat('Times tapped', count(s.taps), key: const Key('stat-taps')),
-        _Stat('Money per tap now', engine.ratePerClick(state).format()),
-        _Stat('Career upgrades bought', count(state.upgradesBought)),
-        _Stat(
-          'One-time items owned',
-          '${state.items.length} of ${engine.config.items.length}',
-        ),
-        _Stat('Gigs done', count(s.gigs)),
-        _Stat('Projects done', count(story.projectsDone)),
-        _Stat(
-          'Team',
-          '${owned(VentureGroup.team)} of ${all(VentureGroup.team)}',
-        ),
-        _Stat(
-          'Skill levels learned',
-          count(state.skills.values.fold(0, (a, b) => a + b)),
-        ),
+        _Tiles([
+          ('Taps', count(s.taps), const Key('stat-taps')),
+          ('Per tap now', engine.ratePerClick(state).formatCompact(), null),
+          ('Upgrades', count(state.upgradesBought), null),
+          ('Gigs done', count(s.gigs), null),
+          ('Projects done', count(story.projectsDone), null),
+          (
+            'Skill levels',
+            count(state.skills.values.fold(0, (a, b) => a + b)),
+            null,
+          ),
+          (
+            'Team',
+            '${owned(VentureGroup.team)} of ${all(VentureGroup.team)}',
+            null,
+          ),
+          (
+            'Tools',
+            '${state.items.length} of ${engine.config.items.length}',
+            null,
+          ),
+          (
+            'Businesses',
+            '${owned(VentureGroup.business)} of ${all(VentureGroup.business)}',
+            null,
+          ),
+        ]),
       ],
     ),
     (
-      'Income by source',
+      'Life',
       [
-        _Stat('Work', s.workEarned.format()),
-        _Stat('Gigs', s.gigEarned.format()),
-        _Stat('Projects', story.projectEarned.format()),
-        _Stat('Your team', story.teamEarned.format()),
-        _Stat('Businesses', story.businessEarned.format()),
-        _Stat('Bank deposit interest', s.interestEarned.format()),
-        _Stat('Dividends and bond interest', s.investmentIncome.format()),
-        if (s.storeCash > Money.zero) _Stat('Store', s.storeCash.format()),
-        _Stat('Total earned', totalIncome.format(), strong: true),
+        _Tiles([
+          ('Age', '${engine.ageYears(state)}', null),
+          ('Years on your own', count(engine.yearsLived(state).floor()), null),
+          ('Job', engine.career(state).title, null),
+          ('Health', '${state.life.health ~/ lifePoint} / 100', null),
+          ('Happiness', '${state.life.happiness ~/ lifePoint} / 100', null),
+          ('Out of energy', '${count(s.exhaustions)}x', null),
+          (
+            'Dreams',
+            '${owned(VentureGroup.dream)} of ${all(VentureGroup.dream)}',
+            null,
+          ),
+          ('Life events', count(story.eventLog.length), null),
+          (
+            'Awards',
+            '${state.achievements.length} of ${engine.achievements.length}',
+            null,
+          ),
+          if (story.legacyStars > 0)
+            ('Stars from before', count(story.legacyStars), null),
+        ]),
       ],
     ),
     (
-      'Spending',
+      'Economy',
       [
-        _Stat('Living costs', s.livingPaid.format()),
-        _Stat('Career upgrades', s.upgradeSpent.format()),
-        _Stat('One-time items', s.itemSpent.format()),
-        _Stat('Skills', s.skillSpent.format()),
-        _Stat('Boosters', s.boostSpent.format()),
-        _Stat('Team, businesses and dreams', story.ventureSpent.format()),
-        _Stat('Trading fees', s.feesPaid.format()),
-        _Stat(
-          'Total spent',
-          (s.livingPaid +
-                  s.upgradeSpent +
-                  s.itemSpent +
-                  s.skillSpent +
-                  s.boostSpent +
-                  story.ventureSpent +
-                  s.feesPaid)
-              .format(),
-          strong: true,
-        ),
-      ],
-    ),
-    (
-      'Wealth',
-      [
-        _Stat('Cash', state.balance.format()),
-        _Stat('In the bank', state.deposit.format()),
-        _Stat('Investments', invested.format()),
-        _Stat('Businesses', businesses.format()),
-        if (deal > Money.zero) _Stat('In a deal', deal.format()),
-        _Stat('Profit or loss from deals', signed(story.dealProfit)),
-        _Stat('Won or lost in life events', signed(story.eventMoney)),
-        _Stat(
-          'Profit or loss from sold investments',
-          signed(s.investmentGains),
-        ),
-        _Stat('Net worth', engine.netWorth(state).format(), strong: true),
-        _Stat('Most cash at once', s.peakBalance.format()),
+        _Tiles([
+          (
+            'Inflation',
+            '${(engine.inflationBp(state) / 100).toStringAsFixed(1)}%',
+            null,
+          ),
+          (
+            'Prices since start',
+            '${state.economy.priceFactor.toStringAsFixed(2)}x',
+            null,
+          ),
+          (
+            'Bank interest',
+            '${(engine.bankRateBp(state) / 100).toStringAsFixed(1)}%',
+            null,
+          ),
+        ]),
       ],
     ),
   ];
@@ -264,47 +279,296 @@ String _grouped(int n) {
   return out.toString();
 }
 
-class _Section extends StatelessWidget {
-  const _Section(this.title);
+Money _totalIncome(GameState state) {
+  final s = state.stats;
+  final story = state.story;
+  return s.workEarned +
+      s.gigEarned +
+      s.interestEarned +
+      s.investmentIncome +
+      story.teamEarned +
+      story.businessEarned +
+      story.projectEarned +
+      s.storeCash;
+}
 
-  final String title;
+/// The headline of the stats: net worth, and what came in and went out.
+class _NetWorthCard extends StatelessWidget {
+  const _NetWorthCard({required this.state, required this.engine});
+
+  final GameState state;
+  final GameEngine engine;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 12, bottom: 4),
-      child: Text(
-        title,
-        style: TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w900,
-          color: Theme.of(context).colorScheme.primary,
+    final s = state.stats;
+    final story = state.story;
+    final spent =
+        s.livingPaid +
+        s.upgradeSpent +
+        s.itemSpent +
+        s.skillSpent +
+        s.boostSpent +
+        story.ventureSpent +
+        s.feesPaid;
+    Widget small(String label, Money value) => Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(color: Colors.white, fontSize: 13),
+          ),
+          Text(
+            value.formatCompact(),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 17,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ],
+      ),
+    );
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        gradient: const LinearGradient(
+          colors: [Color(0xFF0F766E), Color(0xFF065F46)],
         ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Net worth',
+            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              engine.netWorth(state).format(),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 32,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              small('Earned', _totalIncome(state)),
+              small('Spent', spent),
+              small('Most cash', s.peakBalance),
+            ],
+          ),
+        ],
       ),
     );
   }
 }
 
-class _Stat extends StatelessWidget {
-  const _Stat(this.label, this.value, {this.strong = false, super.key});
+/// One section of the stats on its own soft card.
+class _SectionCard extends StatelessWidget {
+  const _SectionCard({required this.title, required this.children});
 
-  final String label;
-  final String value;
-  final bool strong;
+  final String title;
+  final List<Widget> children;
+
+  static const Map<String, (IconData, Color)> _looks = {
+    'Wealth': (Icons.account_balance_wallet_rounded, Color(0xFF0284C7)),
+    'Income by source': (Icons.trending_up_rounded, Color(0xFF16A34A)),
+    'Spending': (Icons.shopping_bag_rounded, Color(0xFFDB2777)),
+    'Work': (Icons.work_rounded, Color(0xFFD97706)),
+    'Life': (Icons.favorite_rounded, Color(0xFFDC2626)),
+    'Economy': (Icons.public_rounded, Color(0xFF7C3AED)),
+  };
 
   @override
   Widget build(BuildContext context) {
-    final weight = strong ? FontWeight.w900 : FontWeight.w600;
+    final (icon, color) = _looks[title] ?? (Icons.star_rounded, AppTheme.gold);
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: color, size: 20),
+              const SizedBox(width: 8),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ...children,
+        ],
+      ),
+    );
+  }
+}
+
+/// Amounts as bars, the largest first. What is zero is left out.
+class _Bars extends StatelessWidget {
+  const _Bars({required this.color, required this.values, required this.empty});
+
+  final Color color;
+  final List<(String, Money)> values;
+
+  /// Shown when every amount is zero.
+  final String empty;
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = values.where((v) => v.$2 > Money.zero).toList()
+      ..sort((a, b) => b.$2.compareTo(a.$2));
+    if (shown.isEmpty) return Text(empty);
+    final most = shown.first.$2.cents;
+    return Column(
+      children: [
+        for (final (label, value) in shown)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 9),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        label,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    Text(
+                      value.formatCompact(),
+                      style: const TextStyle(fontWeight: FontWeight.w900),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: FractionallySizedBox(
+                    widthFactor: (value.cents / most).clamp(0.015, 1),
+                    child: Container(
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: color,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Money won or lost, green or red. Nothing while it is zero.
+class _Result extends StatelessWidget {
+  const _Result(this.label, this.value);
+
+  final String label;
+  final Money value;
+
+  @override
+  Widget build(BuildContext context) {
+    if (value == Money.zero) return const SizedBox.shrink();
+    final lost = value < Money.zero;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.only(top: 3),
       child: Row(
         children: [
           Expanded(
-            child: Text(label, style: TextStyle(fontWeight: weight)),
+            child: Text(
+              label,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
           ),
-          Text(value, style: const TextStyle(fontWeight: FontWeight.w900)),
+          Text(
+            '${lost ? '' : '+'}${value.formatCompact()}',
+            style: TextStyle(
+              fontWeight: FontWeight.w900,
+              color: lost ? AppTheme.loss : AppTheme.gain,
+            ),
+          ),
         ],
       ),
+    );
+  }
+}
+
+/// Short facts, three in a row: a big number with its label under it.
+class _Tiles extends StatelessWidget {
+  const _Tiles(this.facts);
+
+  final List<(String, String, Key?)> facts;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    Widget tile((String, String, Key?) fact) => Container(
+      height: 58,
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        key: fact.$3,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              fact.$2,
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
+            ),
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              fact.$1,
+              style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
+            ),
+          ),
+        ],
+      ),
+    );
+    return Column(
+      children: [
+        for (var i = 0; i < facts.length; i += 3)
+          Padding(
+            padding: EdgeInsets.only(top: i == 0 ? 0 : 8),
+            child: Row(
+              children: [
+                for (var j = i; j < i + 3; j++) ...[
+                  if (j > i) const SizedBox(width: 8),
+                  Expanded(
+                    child: j < facts.length
+                        ? tile(facts[j])
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ],
+            ),
+          ),
+      ],
     );
   }
 }

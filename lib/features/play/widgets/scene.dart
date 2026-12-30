@@ -753,8 +753,8 @@ class _WorkPainter extends CustomPainter {
           );
         }
       case 1:
-        // A whiteboard full of notes, and a plant.
-        final top = horizon * 0.14;
+        // A whiteboard full of notes, below the tool badges, and a plant.
+        final top = max(horizon * 0.14, 46.0);
         _box(canvas, w * 0.03, top, w * 0.2, horizon * 0.34, Colors.white, 3);
         const notes = [
           Color(0xFFFDE047),
@@ -865,54 +865,21 @@ class _WorkPainter extends CustomPainter {
     }
   }
 
-  /// What was bought for work, around the player.
+  /// The furniture bought for work, around the player. What is not
+  /// furniture is a badge in the corner, see `work_area.dart`.
   void _items(Canvas canvas, double w, double horizon) {
     final center = w / 2;
     if (items.contains('chair')) {
       _officeChair(canvas, Offset(center - 78, horizon + 16));
     }
-    if (items.contains('internet')) {
-      final c = Offset(center + 74, 26);
-      for (final r in const [6.0, 12.0, 18.0]) {
-        canvas.drawArc(
-          Rect.fromCircle(center: c, radius: r),
-          -pi * 0.75,
-          pi / 2,
-          false,
-          Paint()
-            ..color = const Color(0xFF22C55E)
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 3
-            ..strokeCap = StrokeCap.round,
-        );
-      }
-      canvas.drawCircle(c, 2.5, _fill(const Color(0xFF22C55E)));
-    }
-    if (!items.contains('laptop') && !items.contains('headphones')) return;
+    if (!items.contains('laptop')) return;
     // A side table in front of the team.
     final left = center + 52;
     final top = horizon - 14;
     _desk(canvas, left, top, 58, horizon + 22);
-    if (items.contains('laptop')) {
-      _box(canvas, left + 6, top - 21, 28, 19, const Color(0xFF475569), 2);
-      _box(canvas, left + 8, top - 19, 24, 15, const Color(0xFF7DD3FC), 1);
-      _box(canvas, left + 3, top - 3, 34, 3, const Color(0xFF94A3B8), 1);
-    }
-    if (items.contains('headphones')) {
-      final c = Offset(left + 47, top - 6);
-      canvas.drawArc(
-        Rect.fromCircle(center: c, radius: 7),
-        pi,
-        pi,
-        false,
-        Paint()
-          ..color = const Color(0xFFDB2777)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.5,
-      );
-      _box(canvas, c.dx - 9, c.dy - 2, 5, 8, const Color(0xFFDB2777), 2);
-      _box(canvas, c.dx + 4, c.dy - 2, 5, 8, const Color(0xFFDB2777), 2);
-    }
+    _box(canvas, left + 7, top - 21, 28, 19, const Color(0xFF475569), 2);
+    _box(canvas, left + 9, top - 19, 24, 15, const Color(0xFF7DD3FC), 1);
+    _box(canvas, left + 4, top - 3, 34, 3, const Color(0xFF94A3B8), 1);
   }
 
   @override

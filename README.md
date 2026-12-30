@@ -4,7 +4,7 @@
 
 Tap to Freedom is a clicker game about a whole life. You tap to work, climb
 from a basement desk to a corner office above the city, and build enough
-passive income to never have to tap again. A full life takes about 20 hours of
+passive income to never have to tap again. A full life takes about 8 hours of
 play, and every one goes differently.
 
 **[Play it in your browser](https://kant1742.github.io/tap-to-freedom/)**, on a
@@ -45,13 +45,13 @@ computer or a phone. Also for Android and iOS, built with Flutter.
   to reach in time.
 - **A big decision after five minutes.** Move to the big city, go abroad or stay
   near your family. It changes your pay, your costs and the view from your window.
-- **40 life events with real choices.** Find a wallet, fall in love, survive a
+- **More than 50 life events with real choices.** Find a wallet, fall in love, survive a
   recession, watch your child play Tree Number Two.
 - **A market with a memory.** Stocks, bonds and inflation replay real US market
   history from 1970 to 2025, in runs of real years. Options and crypto are there
   too, for the brave.
-- **An empire to build.** Hire a team of 6, buy 14 businesses from a rental flat
-  to a space company, and make risky deals.
+- **An empire to build.** Hire a team of 6, buy 30 businesses from a vending machine
+  to a hotel on the moon, and make risky deals.
 - **12 dreams.** A guitar. A cabin with no signal. A private island with one
   stubborn goat.
 - **A real ending.** Reach financial freedom and retire on your own terms. Your
@@ -63,17 +63,17 @@ You can lose, too. Skip your own growth and the bills will catch up with you.
 ## Tuned by a robot that plays whole lives
 
 Pacing is the hard part of a clicker, so the repository has a simulated player
-that lives entire 20-hour lives in seconds. Tests fail if the game gets too slow
+that lives entire 8-hour lives in seconds. Tests fail if the game gets too slow
 or too fast.
 
 | At 1.2 taps a second | Reached after |
 | --- | --- |
 | Junior | 4 minutes |
 | Middle | 12 minutes |
-| Senior | 50 minutes |
-| Partner | 1 h 48 min |
-| General Partner | 3 h 39 min |
-| Executive | 7 h 25 min |
+| Senior | 53 minutes |
+| Partner | 1 h 55 min |
+| General Partner | 4 h 4 min |
+| Executive | 8 h 20 min |
 
 Try it yourself: `dart run tool/balance_sim.dart 1.2`
 
@@ -87,7 +87,7 @@ Try it yourself: `dart run tool/balance_sim.dart 1.2`
   with Flutter's canvas. There is not a single image file in the game's scenes.
 - **Saves that last.** A versioned save format, saved every few seconds while you
   play, in SQLite on phones and in the browser's storage on the web.
-- **More than 240 automated tests**, from tax skills to tiny phone screens.
+- **More than 330 automated tests**, from tax skills to tiny phone screens.
 
 Built with Flutter, Riverpod and Drift.
 

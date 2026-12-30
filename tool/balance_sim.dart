@@ -21,7 +21,7 @@ void main(List<String> args) {
     tapsPerSecond: args.isNotEmpty ? double.parse(args[0]) : 1.2,
     seed: args.length > 1 ? int.parse(args[1]) : 1,
     buys: !args.contains('nobuy'),
-  )..playUntil(20);
+  )..playUntil(8);
   final e = player.engine;
   final s = player.state;
   String at(double? minute) =>
@@ -41,13 +41,7 @@ void main(List<String> args) {
     '${s.life.happiness ~/ lifePoint}, health ${s.life.health ~/ lifePoint}',
   );
   print('  from-to (min)   purchases  first times  longest wait for one');
-  for (final (from, to) in const [
-    (0, 60),
-    (60, 180),
-    (180, 360),
-    (360, 720),
-    (720, 1200),
-  ]) {
+  for (final (from, to) in const [(0, 60), (60, 180), (180, 300), (300, 480)]) {
     bool within(double m) => m >= from && m < to;
     final times = [
       from.toDouble(),
@@ -84,10 +78,9 @@ void _scenarios(double tapsPerSecond, int seed) {
         p.seconds < 20 * 3600) {
       p.playUntil((p.seconds + 1) / 3600);
     }
-    final years = p.state.elapsedMinutes / (365 * 24 * 60);
     print(
       '${scenario.id.padRight(18)} ${p.state.story.goalStatus.name.padRight(8)}'
-      'at age ${(p.engine.startingAge(p.state) + years).toStringAsFixed(1)} '
+      'at age ${(p.engine.startingAge(p.state) + p.engine.yearsLived(p.state)).toStringAsFixed(1)} '
       '(limit ${scenario.beforeAge}) after ${(p.minute / 60).toStringAsFixed(1)}'
       ' h, first debt ${p.debtAt?.toStringAsFixed(0) ?? 'never'}, health '
       '${p.state.life.health ~/ lifePoint}, ${p.engine.goalProgress(p.state)}',

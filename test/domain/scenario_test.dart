@@ -15,9 +15,8 @@ import '../support/simulated_player.dart';
 void main() {
   const engine = GameEngine();
 
-  GameState atAge(GameState s, int age) => s.copyWith(
-    elapsedMinutes: (age - engine.startingAge(s)) * GameConfig.minutesPerYear,
-  );
+  GameState atAge(GameState s, int age) =>
+      s.copyWith(elapsedMinutes: engine.minutesToAge(s, age));
 
   test('every scenario starts as it says, with an open goal', () {
     final ids = {for (final s in defaultScenarios) s.id};
@@ -57,7 +56,7 @@ void main() {
   });
 
   test('a goal is missed on the birthday that limits it', () {
-    var s = atAge(engine.newGame(scenario: 'first_million'), 24);
+    var s = atAge(engine.newGame(scenario: 'first_million'), 38);
     expect(engine.goalDaysLeft(s), 0);
     s = engine.withGoalChecked(s);
     expect(s.story.goalStatus, GoalStatus.missed);
