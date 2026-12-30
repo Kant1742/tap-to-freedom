@@ -271,6 +271,16 @@ void main() {
         next.balance,
         engine.config.startingBalance + engine.config.cashPerStar.times(stars),
       );
+      // It stops adding up at +50% per tap and $500.
+      final last = engine.nextLife(
+        done.copyWith(story: done.story.copyWith(legacyStars: 24)),
+        seed: 3,
+      );
+      expect(engine.tapBonusPercent(last), 150);
+      expect(
+        last.balance,
+        engine.config.startingBalance + const Money.dollars(500),
+      );
       // Giving up a life earns nothing.
       expect(engine.nextLife(s, seed: 3).story.legacyStars, 0);
     });

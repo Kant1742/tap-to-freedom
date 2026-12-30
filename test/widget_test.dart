@@ -1209,7 +1209,9 @@ void main() {
     expect(find.textContaining('57 taps to go'), findsOneWidget);
   });
 
-  testWidgets('retiring ends the life with stars for the next', (tester) async {
+  testWidgets('retiring ends the life with experience for the next', (
+    tester,
+  ) async {
     await startApp(
       tester,
       saved: funded.copyWith(elapsedMinutes: 47 * GameConfig.minutesPerYear),
@@ -1221,7 +1223,7 @@ void main() {
     await tester.tap(find.byKey(const Key('confirm-retire')));
     await tester.pumpAndSettle();
     expect(find.text('You are free'), findsOneWidget);
-    // What the stars bring, in plain words; the button only says what it does.
+    // What the experience brings, in plain words; the button only says what it does.
     expect(
       _text(tester, 'next-life-bonus'),
       r'Your next life starts with +6% per tap and an extra $60.',
@@ -1992,7 +1994,7 @@ void main() {
       const Offset(-400, 0),
     );
     await tester.pumpAndSettle();
-    expect(_text(tester, 'game-over-page'), 'Stars for your next life: 0');
+    expect(_text(tester, 'game-over-page'), 'Experience from this life');
     await tester.drag(
       find.byKey(const Key('game-over-pages')),
       const Offset(-400, 0),

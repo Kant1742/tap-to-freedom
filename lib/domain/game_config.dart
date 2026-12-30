@@ -109,7 +109,7 @@ final class GameConfig {
     this.retireAnywayAge = 65,
     this.tapPercentPerStar = 2,
     this.cashPerStar = const Money.dollars(20),
-    this.maxLegacyStars = 60,
+    this.maxLegacyStars = 25,
     this.scenarios = defaultScenarios,
     this.places = defaultPlaces,
     this.placeDay = 75,
@@ -350,7 +350,9 @@ final class GameConfig {
   final int retireAge;
   final int retireAnywayAge;
 
-  /// What each star from earlier lives gives in a new one.
+  /// What each star from earlier lives gives in a new one, and how many count:
+  /// at most +50% per tap and $500. The player never sees the word "star",
+  /// only "experience from past lives" and what it gives.
   final int tapPercentPerStar;
   final Money cashPerStar;
   final int maxLegacyStars;

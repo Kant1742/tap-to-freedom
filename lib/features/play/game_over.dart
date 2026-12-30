@@ -64,7 +64,6 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
         'Your health ran out.',
       ),
     };
-    final stars = engine.starsEarned(state);
     final nextStars = engine.starsForNextLife(state);
     final years = engine.yearsLived(state).floor();
     final scenario = engine.scenarioOf(state);
@@ -108,7 +107,7 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
         ],
       ),
       (
-        'Stars for your next life: $stars',
+        'Experience from this life',
         [
           for (final (label, count) in engine.lifeStars(state))
             Padding(
@@ -116,21 +115,18 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
               child: Row(
                 children: [
                   Expanded(child: Text(label, style: text.bodyMedium)),
-                  if (count == 0) const Text('-'),
-                  for (var i = 0; i < count; i++)
-                    const Icon(
-                      Icons.star_rounded,
-                      size: 20,
-                      color: AppTheme.gold,
-                    ),
+                  Text(
+                    count == 0 ? '-' : experiencePerTap(count, engine.config),
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
                 ],
               ),
             ),
           const SizedBox(height: 8),
           Text(
-            'Each star gives every later life '
-            '+${engine.config.tapPercentPerStar}% per tap and '
-            '${engine.config.cashPerStar.formatCompact()} more at the start.',
+            'Experience adds up from life to life, up to '
+            '${experienceBonus(engine.config.maxLegacyStars, engine.config)} '
+            'at the start.',
             textAlign: TextAlign.center,
             style: text.bodySmall,
           ),
@@ -222,9 +218,7 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
                     if (nextStars > 0) ...[
                       Text(
                         'Your next life starts with '
-                        '+${nextStars * engine.config.tapPercentPerStar}% '
-                        'per tap and an extra '
-                        '${engine.config.cashPerStar.times(nextStars).formatCompact()}.',
+                        '${experienceBonus(nextStars, engine.config)}.',
                         key: const Key('next-life-bonus'),
                         textAlign: TextAlign.center,
                         style: text.bodyMedium?.copyWith(

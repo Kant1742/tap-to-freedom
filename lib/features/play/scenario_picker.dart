@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme.dart';
 import '../../application/game_controller.dart';
 import '../../domain/scenario.dart';
+import 'welcome.dart';
 
 /// The icon and colour of scenario [id].
 (IconData, Color) scenarioLook(String id) => switch (id) {
@@ -52,7 +53,7 @@ class ScenarioPicker extends ConsumerWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              'Reach its goal in time to earn stars for your next life. '
+              'Reach its goal in time to gain experience for your next life. '
               'Miss it, and this life is over.',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
@@ -157,8 +158,8 @@ class _ScenarioCard extends ConsumerWidget {
   }
 }
 
-/// A scenario's goal and the stars it brings.
-class GoalLine extends StatelessWidget {
+/// A scenario's goal and what reaching it gives to the next life.
+class GoalLine extends ConsumerWidget {
   const GoalLine({required this.scenario, this.large = false, super.key});
 
   final ScenarioSpec scenario;
@@ -167,30 +168,32 @@ class GoalLine extends StatelessWidget {
   final bool large;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final reward = experiencePerTap(
+      scenario.stars,
+      ref.watch(gameEngineProvider).config,
+    );
     return Text.rich(
       TextSpan(
         children: [
           TextSpan(text: '${scenario.goalText}  '),
-          // One piece, so the stars never split over two lines.
-          WidgetSpan(
-            alignment: PlaceholderAlignment.middle,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (var i = 0; i < scenario.stars; i++)
-                  Icon(
-                    Icons.star_rounded,
-                    size: large ? 20 : 17,
-                    color: AppTheme.gold,
-                  ),
-              ],
+          // One piece, so the reward never splits over two lines.
+          if (scenario.hasGoal)
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: Text(
+                reward,
+                style: TextStyle(
+                  fontSize: large ? 16 : 13,
+                  fontWeight: FontWeight.w900,
+                  color: AppTheme.gain,
+                ),
+              ),
             ),
-          ),
         ],
       ),
       textAlign: large ? TextAlign.center : TextAlign.start,
-      semanticsLabel: 'Goal: ${scenario.goalText}. ${scenario.stars} stars.',
+      semanticsLabel: 'Goal: ${scenario.goalText}. Reward: $reward.',
       style: TextStyle(
         fontSize: large ? 17 : 14,
         fontWeight: FontWeight.w800,

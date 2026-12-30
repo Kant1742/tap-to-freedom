@@ -11,6 +11,7 @@ import '../../../domain/game_state.dart';
 import '../../../domain/scenario_rules.dart';
 import '../../../domain/story_rules.dart';
 import '../../../domain/venture.dart';
+import '../welcome.dart';
 import '../widgets/life_bars.dart';
 import 'details_dialog.dart';
 import 'panel_row.dart';
@@ -462,7 +463,7 @@ class RetireRow extends ConsumerWidget {
 
   Future<void> _confirm(BuildContext context, WidgetRef ref) async {
     final engine = ref.read(gameEngineProvider);
-    final stars = engine.starsEarned(
+    final stars = engine.starsForNextLife(
       engine.retire(ref.read(gameControllerProvider)),
     );
     final sure = await showDialog<bool>(
@@ -470,8 +471,9 @@ class RetireRow extends ConsumerWidget {
       builder: (context) => AlertDialog(
         title: const Text('Retire now?'),
         content: Text(
-          'This life ends here, on your own terms, with $stars stars. Your '
-          'next life starts with a bonus for each star.',
+          'This life ends here, on your own terms, with everything you '
+          'learned. Your next life starts with '
+          '${experienceBonus(stars, engine.config)}.',
         ),
         actions: [
           TextButton(
