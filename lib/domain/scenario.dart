@@ -34,6 +34,7 @@ final class ScenarioSpec {
     required this.name,
     required this.tagline,
     required this.intro,
+    this.level = 1,
     this.startingAgeYears,
     this.startingBalance,
     this.startingHealth,
@@ -63,6 +64,10 @@ final class ScenarioSpec {
   /// The story told right before the life starts. `{cash}` stands for the
   /// starting money, and `{debt}` for the starting debt.
   final String intro;
+
+  /// 1 is open from the start. Each later level opens once a goal of the
+  /// level before it is reached.
+  final int level;
 
   /// Where this life starts; null means as usual.
   final int? startingAgeYears;
@@ -117,6 +122,9 @@ final class ScenarioSpec {
       beforeAge == null ? goal : '$goal before age $beforeAge';
 }
 
+/// The number of scenario levels.
+const int scenarioLevels = 3;
+
 /// The usual life, and what saves from before scenarios continue as.
 const String classicScenarioId = 'classic';
 
@@ -132,9 +140,14 @@ const List<ScenarioSpec> defaultScenarios = [
     intro:
         'Your parents gave you {cash}. Nobody expects anything from you, '
         'so surprise them.',
+    goalKind: GoalKind.passiveIncome,
+    goal: 'Reach \$500 a day in passive income',
+    goalAmount: 500,
+    stars: 1,
   ),
   ScenarioSpec(
     id: 'early_retirement',
+    level: 2,
     name: 'Early retirement',
     tagline: 'Everyone laughs at your plan to stop working young.',
     intro:
@@ -209,6 +222,7 @@ const List<ScenarioSpec> defaultScenarios = [
   ),
   ScenarioSpec(
     id: 'late_start',
+    level: 2,
     name: 'Second chance',
     tagline: 'Starting over at 45, with a bad back.',
     intro:
@@ -227,6 +241,7 @@ const List<ScenarioSpec> defaultScenarios = [
   // Hard times.
   ScenarioSpec(
     id: 'war',
+    level: 3,
     name: 'War',
     tagline: 'Your government started a war.',
     firstEventDay: 25,
@@ -249,6 +264,7 @@ const List<ScenarioSpec> defaultScenarios = [
   ),
   ScenarioSpec(
     id: 'invaded',
+    level: 3,
     name: 'Under attack',
     tagline: 'Your neighbor invaded your country.',
     startLabel: 'Stay alive',
@@ -270,6 +286,7 @@ const List<ScenarioSpec> defaultScenarios = [
   ),
   ScenarioSpec(
     id: 'laid_off',
+    level: 2,
     name: 'Laid off',
     tagline: '"We are a family here." Not anymore.',
     startLabel: 'Carry the box home',
@@ -292,6 +309,7 @@ const List<ScenarioSpec> defaultScenarios = [
   ),
   ScenarioSpec(
     id: 'pandemic',
+    level: 2,
     name: 'Lockdown',
     tagline: 'Two weeks at home, they said.',
     firstEventDay: 25,
@@ -312,6 +330,7 @@ const List<ScenarioSpec> defaultScenarios = [
   ),
   ScenarioSpec(
     id: 'hyperinflation',
+    level: 2,
     name: 'Melting money',
     tagline: 'Bread costs more after lunch.',
     firstEventDay: 25,
@@ -331,6 +350,7 @@ const List<ScenarioSpec> defaultScenarios = [
   ),
   ScenarioSpec(
     id: 'replaced',
+    level: 3,
     name: 'Replaced by AI',
     tagline: 'It does your job, and it never sleeps.',
     firstEventDay: 25,
@@ -352,6 +372,7 @@ const List<ScenarioSpec> defaultScenarios = [
   ),
   ScenarioSpec(
     id: 'weak_heart',
+    level: 3,
     name: 'Weak heart',
     tagline: 'The doctor used the word "careful" six times.',
     firstEventDay: 25,

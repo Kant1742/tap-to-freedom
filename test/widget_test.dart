@@ -704,7 +704,17 @@ void main() {
     expect(find.byKey(const Key('scenario-picker')), findsOneWidget);
     expect(_elapsedMinutes(tester), 0);
 
-    await tester.tap(find.byKey(const Key('scenario-early_retirement')));
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('scenario-young_father')),
+      100,
+      scrollable: find.descendant(
+        of: find.byKey(const Key('scenario-picker')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.ensureVisible(find.byKey(const Key('scenario-young_father')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('scenario-young_father')));
     await tester.pumpAndSettle();
     await tester.tap(find.text("Let's go!"));
     await tester.pump();
@@ -714,7 +724,25 @@ void main() {
     expect(_elapsedMinutes(tester), 60);
     await tester.tap(find.byKey(const Key('tab-profile')));
     await tester.pump();
-    expect(find.text('Early retirement'), findsOneWidget);
+    expect(find.text('Young father'), findsOneWidget);
+  });
+
+  testWidgets('higher levels stay locked until a goal opens them', (
+    tester,
+  ) async {
+    await startApp(tester, size: const Size(800, 6000), welcome: true);
+    expect(find.byKey(const Key('scenario-classic')), findsOneWidget);
+    expect(find.byKey(const Key('scenario-laid_off')), findsNothing);
+    expect(find.text('Reach any level 1 goal to open.'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('locked-laid_off')));
+    await tester.pump();
+    expect(find.byKey(const Key('scenario-picker')), findsOneWidget);
+    final game = ProviderScope.containerOf(
+      tester.element(find.byKey(const Key('scenario-picker'))),
+    ).read(gameControllerProvider.notifier);
+    game.chooseScenario('war');
+    await tester.pump();
+    expect(find.byKey(const Key('scenario-picker')), findsOneWidget);
   });
 
   testWidgets('a save from before the choice opens the choice again', (
@@ -738,7 +766,11 @@ void main() {
     await startApp(
       tester,
       welcome: true,
-      saved: engine.newGame(scenario: null),
+      saved: engine
+          .newGame(scenario: null)
+          .copyWith(
+            story: const StoryState(scenario: null, goalsReached: {'laid_off'}),
+          ),
     );
     for (final spec in defaultScenarios.where((s) => s.isHard)) {
       ProviderScope.containerOf(

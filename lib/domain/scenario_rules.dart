@@ -163,6 +163,30 @@ extension ScenarioRules on GameEngine {
     );
   }
 
+  /// The highest level open to someone who reached the goals of the
+  /// scenarios [reached]: one above the highest among them.
+  int openLevel(Set<String> reached) => min(
+    scenarioLevels,
+    [
+      1,
+      for (final s in config.scenarios)
+        if (reached.contains(s.id)) s.level + 1,
+    ].reduce(max),
+  );
+
+  bool isScenarioOpen(GameState s, String id) =>
+      scenarioById(id).level <= openLevel(s.story.goalsReached);
+
+  /// The level that opened when this life reached its goal; null if none did.
+  int? levelJustOpened(GameState s) {
+    if (s.story.goalStatus != GoalStatus.reached) return null;
+    final now = openLevel(s.story.goalsReached);
+    final before = openLevel(
+      {...s.story.goalsReached}..remove(s.story.scenario),
+    );
+    return now > before ? now : null;
+  }
+
   /// The stars the goal adds to this life.
   int goalStars(GameState s) =>
       s.story.goalStatus == GoalStatus.reached ? scenarioOf(s).stars : 0;

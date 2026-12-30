@@ -74,7 +74,8 @@ flutter test --platform chrome test/domain
 
 A new life starts with a choice of scenario: where the life begins and the goal
 to reach before a certain age. They are listed in `lib/domain/scenario.dart`;
-the rules are in `scenario_rules.dart`. What hard times change, and their own
+the rules are in `scenario_rules.dart`. They have three levels: level 1 is
+open from the start, and reaching any goal of a level opens the next. What hard times change, and their own
 life events, are in `conditions.dart`. After changing one, or any prices,
 check that its goal is still within reach. Missing it ends the life, so the
 limits are tight on purpose:
