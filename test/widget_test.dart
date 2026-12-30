@@ -12,6 +12,7 @@ import 'package:tap_to_freedom/application/links.dart';
 import 'package:tap_to_freedom/application/platform.dart';
 import 'package:tap_to_freedom/application/settings.dart';
 import 'package:tap_to_freedom/application/tap_sound.dart';
+import 'package:tap_to_freedom/domain/career.dart';
 import 'package:tap_to_freedom/domain/conditions.dart';
 import 'package:tap_to_freedom/domain/game_config.dart';
 import 'package:tap_to_freedom/domain/game_engine.dart';
@@ -30,6 +31,7 @@ import 'package:tap_to_freedom/features/play/widgets/confetti.dart';
 import 'package:tap_to_freedom/features/play/widgets/work_area.dart';
 import 'package:tap_to_freedom/features/play/work_feedback.dart';
 
+import 'support/career.dart';
 import 'support/round_numbers.dart';
 
 class _CountingSounds implements GameSounds {
@@ -1323,6 +1325,26 @@ void main() {
     await startApp(tester);
     expect(tester.widget<Character>(find.byType(Character)).role, 'Trainee');
   });
+
+  for (final (role, shown) in [
+    (0, true),
+    (1, true),
+    (2, false),
+    (3, false),
+    (6, false),
+  ]) {
+    final name = careerLadder[role].name;
+    testWidgets('$name ${shown ? 'sees' : 'does not see'} the tap hint', (
+      tester,
+    ) async {
+      await startApp(tester, saved: atRole(funded, role));
+      expect(_text(tester, 'career-title'), startsWith(name));
+      expect(
+        find.text('Tap anywhere to work'),
+        shown ? findsOneWidget : findsNothing,
+      );
+    });
+  }
 
   testWidgets('the tabs switch the panel, and the main area stays', (
     tester,
