@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../application/game_controller.dart';
 import '../../../application/game_sounds.dart';
 import '../../../domain/game_config.dart';
+import '../../../domain/game_state.dart';
 import '../../../domain/one_time_item.dart';
 import '../../../domain/venture.dart';
 import 'details_dialog.dart';
@@ -12,8 +13,18 @@ import 'venture_rows.dart';
 
 /// Work beyond the daily job: a gig now and then, projects with a
 /// deadline, the team, and tools bought once.
-class OneTimeTab extends ConsumerWidget {
-  const OneTimeTab({super.key});
+class JobsTab extends StatelessWidget {
+  const JobsTab({super.key});
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+    children: const [_GigRow(), ProjectSection()],
+  );
+}
+
+class TeamToolsTab extends ConsumerWidget {
+  const TeamToolsTab({super.key});
 
   static const Map<String, (IconData, Color)> _looks = {
     'chair': (Icons.chair_rounded, Color(0xFF8B5CF6)),
@@ -35,8 +46,6 @@ class OneTimeTab extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       children: [
-        const _GigRow(),
-        const ProjectSection(),
         if (wanted.isNotEmpty) const PanelHeading('Tools'),
         for (final item in wanted) row(item),
         const VentureSection(VentureGroup.team),
@@ -51,15 +60,30 @@ class OneTimeTab extends ConsumerWidget {
 class _GigRow extends ConsumerWidget {
   const _GigRow();
 
+  /// Each new offer comes at least one waiting time after the last, so it has
+  /// another name.
+  static String _gigName(GameState s, int cooldownDays) {
+    final last = s.lastGigMinute;
+    final offer = last == null
+        ? 0
+        : 1 + last ~/ (cooldownDays * GameConfig.minutesPerDay);
+    return gigNames[offer % gigNames.length];
+  }
+
   static const Color _orange = Color(0xFFF97316);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final engine = ref.watch(gameEngineProvider);
     // Days left changes once a day; pay changes with the tap rate.
-    final (minutesLeft, pay, times) = ref.watch(
+    final (minutesLeft, pay, times, name) = ref.watch(
       gameControllerProvider.select(
-        (s) => (engine.minutesUntilGig(s), engine.gigPay(s), s.gigMultiplier),
+        (s) => (
+          engine.minutesUntilGig(s),
+          engine.gigPay(s),
+          s.gigMultiplier,
+          _gigName(s, engine.config.gigCooldownDays),
+        ),
       ),
     );
     final daysLeft =
@@ -71,16 +95,16 @@ class _GigRow extends ConsumerWidget {
 
     return PanelRow(
       key: const Key('gig'),
-      icon: Icons.delivery_dining_rounded,
+      icon: Icons.emoji_people_rounded,
       color: _orange,
-      title: ready ? 'Weekend gig · ${times}x' : 'Weekend gig',
+      title: ready ? name : 'Weekend gig',
       subtitle: ready
-          ? 'Earn ${pay.format()} · $times taps of work'
+          ? 'Gig · ${times}x · +${pay.formatCompact()}'
           : 'Next gig in $daysLeft ${daysLeft == 1 ? 'day' : 'days'}',
       onTap: () => showDetails(context, (context, ref) {
         final s = ref.watch(gameControllerProvider);
         return DetailsCard(
-          icon: Icons.delivery_dining_rounded,
+          icon: Icons.emoji_people_rounded,
           color: _orange,
           title: 'Weekend gig',
           description:

@@ -22,6 +22,7 @@ import 'package:tap_to_freedom/domain/life_event.dart';
 import 'package:tap_to_freedom/domain/money.dart';
 import 'package:tap_to_freedom/domain/scenario.dart';
 import 'package:tap_to_freedom/domain/story_state.dart';
+import 'package:tap_to_freedom/features/play/panel/game_panel.dart';
 import 'package:tap_to_freedom/features/play/panel/life_tab.dart';
 import 'package:tap_to_freedom/features/play/panel/panel_row.dart';
 import 'package:tap_to_freedom/features/play/widgets/character.dart';
@@ -73,9 +74,18 @@ Future<void> _sheetScrollTo(WidgetTester tester, String key) async {
   await tester.pumpAndSettle();
 }
 
-/// Opens the Passive tab and the bank deposit, the last row.
+/// Opens [tab], and its [section] if it has several.
+Future<void> _openTab(WidgetTester tester, String tab, [int? section]) async {
+  await tester.tap(find.byKey(Key('tab-$tab')));
+  await tester.pump();
+  if (section == null) return;
+  await tester.tap(find.byKey(Key('section-$section')));
+  await tester.pump();
+}
+
+/// Opens the Money tab and the bank deposit, the last row.
 Future<void> _openBank(WidgetTester tester) async {
-  await tester.tap(find.byKey(const Key('tab-passive')));
+  await _openTab(tester, 'money');
   await tester.tap(find.byKey(const Key('panel-expand')));
   await tester.pumpAndSettle();
   await tester.scrollUntilVisible(
@@ -223,7 +233,7 @@ void main() {
     await tester.pump();
     expect(_text(tester, 'balance'), r'$10.20');
 
-    await tester.tap(find.text('Grow your career'));
+    await tester.tap(find.byKey(const Key('section-0')));
     await tester.pump();
     expect(_text(tester, 'balance'), r'$10.20');
   });
@@ -786,7 +796,7 @@ void main() {
     final before = _text(tester, 'balance');
     await work(tester, 3);
     expect(_text(tester, 'balance'), before);
-    await tester.tap(find.byKey(const Key('tab-passive')));
+    await _openTab(tester, 'money');
     await tester.pump();
     await tester.scrollUntilVisible(
       find.byKey(const Key('blocked-investment-etf')),
@@ -930,12 +940,12 @@ void main() {
   ) async {
     const engine = GameEngine(roundNumbers);
     final life = engine.newGame(scenario: 'first_million');
-    const limit = (24 - 18) * GameConfig.minutesPerYear;
+    final limit = engine.minutesToAge(life, 38);
     await startApp(
       tester,
       saved: life.copyWith(
         balance: const Money.dollars(900000),
-        elapsedMinutes: limit - GameConfig.minutesPerYear - 60,
+        elapsedMinutes: limit - 366 * GameConfig.minutesPerDay - 60,
         wealthMilestones: roundNumbers.wealthMilestones.length,
       ),
     );
@@ -943,7 +953,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('goal-warning')), findsOneWidget);
     expect(
-      find.text('Be worth \$1 million before age 24, or this life is over.'),
+      find.text('Be worth \$1 million before age 38, or this life is over.'),
       findsOneWidget,
     );
   });
@@ -1116,7 +1126,7 @@ void main() {
     );
   });
 
-  testWidgets('Skills and Passive stay locked until Middle-08', (tester) async {
+  testWidgets('Money and Skills stay locked until Middle-08', (tester) async {
     await startApp(
       tester,
       engine: const GameEngine(GameConfig(events: [], places: [])),
@@ -1137,7 +1147,7 @@ void main() {
       ),
     );
     expect(_text(tester, 'career-title'), 'Middle-07');
-    for (final tab in ['tab-skills', 'tab-passive']) {
+    for (final tab in ['tab-skills', 'tab-money']) {
       await tester.tap(find.byKey(Key(tab)));
       await tester.pump();
       expect(find.text('Opens at Middle-08'), findsOneWidget);
@@ -1145,7 +1155,7 @@ void main() {
     }
     expect(find.byKey(const Key('investment-bank')), findsNothing);
 
-    await tester.tap(find.byKey(const Key('tab-career')));
+    await _openTab(tester, 'work');
     await tester.pump();
     await tester.tap(find.byKey(const Key('buy-sideproject')));
     await tester.pump();
@@ -1190,7 +1200,7 @@ void main() {
       tester,
       saved: funded.copyWith(upgradeLevels: {'microjob': 8}),
     );
-    await tester.tap(find.byKey(const Key('tab-oneTime')));
+    await _openTab(tester, 'work', 1);
     await tester.pump();
     await tester.tap(find.byKey(const Key('project-small')));
     await tester.pump();
@@ -1204,7 +1214,7 @@ void main() {
       tester,
       saved: funded.copyWith(elapsedMinutes: 47 * GameConfig.minutesPerYear),
     );
-    await tester.tap(find.byKey(const Key('tab-passive')));
+    await _openTab(tester, 'money');
     await tester.pump();
     await tester.tap(find.byKey(const Key('retire')));
     await tester.pumpAndSettle();
@@ -1281,7 +1291,7 @@ void main() {
         rngSeed: 5,
       ),
     );
-    await tester.tap(find.byKey(const Key('tab-passive')));
+    await _openTab(tester, 'money');
     await tester.tap(find.byKey(const Key('panel-expand')));
     await tester.pumpAndSettle();
     final scrollable = find
@@ -1341,7 +1351,7 @@ void main() {
     tester,
   ) async {
     await startApp(tester);
-    await tester.tap(find.byKey(const Key('tab-passive')));
+    await _openTab(tester, 'money');
     await tester.tap(find.byKey(const Key('panel-expand')));
     await tester.pumpAndSettle();
     final etf = find.byKey(const Key('locked-investment-etf'));
@@ -1416,18 +1426,22 @@ void main() {
     tester,
   ) async {
     await startApp(tester);
-    for (final (key, title) in [
-      ('skills', 'Learn skills'),
-      ('oneTime', 'Projects, team and tools'),
-      ('passive', 'Passive income'),
-      ('achievements', 'Achievements'),
-      ('store', 'Store'),
-      ('profile', 'Profile'),
-      ('career', 'Grow your career'),
+    for (final (key, title, sections) in [
+      ('skills', 'Learn skills', 0),
+      ('money', null, 2),
+      ('life', null, 3),
+      ('store', 'Perks', 0),
+      ('profile', null, 2),
+      ('work', null, 3),
     ]) {
-      await tester.tap(find.byKey(Key('tab-$key')));
-      await tester.pump();
-      expect(_text(tester, 'panel-title'), title);
+      await _openTab(tester, key);
+      if (title != null) expect(_text(tester, 'panel-title'), title);
+      for (var i = 0; i < sections; i++) {
+        await tester.tap(find.byKey(Key('section-$i')));
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+      }
+      expect(find.byKey(Key('section-$sections')), findsNothing);
       expect(find.byKey(const Key('balance')), findsOneWidget);
       expect(find.byType(Character), findsOneWidget);
     }
@@ -1449,7 +1463,7 @@ void main() {
 
   testWidgets('a gig pays once, then waits a week', (tester) async {
     await startApp(tester);
-    await tester.tap(find.byKey(const Key('tab-oneTime')));
+    await _openTab(tester, 'work', 1);
     await tester.pump();
 
     await tester.tap(find.byKey(const Key('do-gig')));
@@ -1490,7 +1504,7 @@ void main() {
     tester,
   ) async {
     await startApp(tester);
-    await tester.tap(find.byKey(const Key('tab-oneTime')));
+    await _openTab(tester, 'work', 1);
     await tester.pump();
 
     await tester.tap(find.byKey(const Key('skip-gig')));
@@ -1515,7 +1529,7 @@ void main() {
         rngSeed: 5,
       ),
     );
-    await tester.tap(find.byKey(const Key('tab-passive')));
+    await _openTab(tester, 'money');
     await tester.tap(find.byKey(const Key('panel-expand')));
     await tester.pumpAndSettle();
     final scrollable = find
@@ -1544,11 +1558,9 @@ void main() {
     expect(_text(tester, 'balance'), startsWith(r'$99'));
   });
 
-  testWidgets('Passive lists investments in the order of Skills', (
-    tester,
-  ) async {
+  testWidgets('Money lists investments in the order of Skills', (tester) async {
     await startApp(tester);
-    await tester.tap(find.byKey(const Key('tab-passive')));
+    await _openTab(tester, 'money');
     await tester.tap(find.byKey(const Key('panel-expand')));
     await tester.pumpAndSettle();
     final names = [
@@ -1589,7 +1601,7 @@ void main() {
     tester,
   ) async {
     await startApp(tester, saved: funded);
-    await tester.tap(find.byKey(const Key('tab-oneTime')));
+    await _openTab(tester, 'work', 2);
     await tester.pump();
 
     await tester.tap(find.byKey(const Key('buy-item-chair')));
@@ -1634,9 +1646,53 @@ void main() {
     await tester.pump();
     expect(find.byKey(const Key('achievement-window')), findsNothing);
 
-    await tester.tap(find.byKey(const Key('tab-achievements')));
+    await _openTab(tester, 'profile', 1);
     await tester.pump();
     expect(_text(tester, 'achievement-count'), startsWith('1 of '));
+  });
+
+  testWidgets('a red dot shows a new award until the list was open', (
+    tester,
+  ) async {
+    await startApp(
+      tester,
+      saved: funded.copyWith(
+        achievements: {'taps_100'},
+        lastGigMinute: 0,
+        story: const StoryState(awardsSeen: 0),
+      ),
+    );
+    Finder dotOn(String tab) => find.descendant(
+      of: find.byKey(Key('tab-$tab')),
+      matching: find.byType(NewsDot),
+    );
+    expect(dotOn('profile'), findsOneWidget);
+    await _openTab(tester, 'profile', 1);
+    await tester.pump();
+    await _openTab(tester, 'life');
+    expect(dotOn('profile'), findsNothing);
+  });
+
+  testWidgets('the player hears it when retiring becomes possible', (
+    tester,
+  ) async {
+    const engine = GameEngine(GameConfig(events: [], places: []));
+    final life = engine.newGame();
+    await startApp(
+      tester,
+      engine: engine,
+      saved: life.copyWith(
+        balance: const Money.dollars(1000000),
+        elapsedMinutes: engine.minutesToAge(life, 65) - 60,
+        wealthMilestones: engine.config.wealthMilestones.length,
+      ),
+    );
+    expect(find.byKey(const Key('retire-notice')), findsNothing);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byKey(const Key('retire-notice')), findsOneWidget);
+    await _openTab(tester, 'money');
+    expect(find.byKey(const Key('retire')), findsOneWidget);
   });
 
   testWidgets('the profile counts taps', (tester) async {
@@ -1738,7 +1794,7 @@ void main() {
     expect(ads.shown, 1);
     expect(find.text('On · 30s'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('tab-career')));
+    await _openTab(tester, 'work');
     await tester.pump();
     await work(tester);
     expect(_text(tester, 'balance'), r'$10.20');
@@ -1789,7 +1845,7 @@ void main() {
   ) async {
     await startApp(tester);
     await work(tester, 3);
-    await tester.tap(find.byKey(const Key('tab-achievements')));
+    await _openTab(tester, 'profile', 1);
     await tester.pump();
 
     expect(find.text('3 / 100'), findsOneWidget);
@@ -1813,7 +1869,7 @@ void main() {
     await tester.pump();
     expect(sounds.purchases, 1);
 
-    await tester.tap(find.byKey(const Key('tab-oneTime')));
+    await _openTab(tester, 'work', 2);
     await tester.pump();
     await tester.tap(find.byKey(const Key('buy-item-chair')));
     await tester.pump();
@@ -1832,7 +1888,7 @@ void main() {
     await startApp(tester, saved: funded.copyWith(elapsedMinutes: 8 * 24 * 60));
     expect(find.byKey(const Key('bar-energy')), findsOneWidget);
     expect(find.byKey(const Key('bar-health')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('tab-life')));
+    await _openTab(tester, 'life', 1);
     await tester.pump();
     await tester.tap(find.byKey(const Key('panel-expand')));
     await tester.pumpAndSettle();
@@ -1902,7 +1958,7 @@ void main() {
       const Offset(-400, 0),
     );
     await tester.pumpAndSettle();
-    expect(_text(tester, 'game-over-page'), 'Life');
+    expect(_text(tester, 'game-over-page'), 'Wealth');
 
     await tester.tap(find.byKey(const Key('new-life')));
     await tester.pump();

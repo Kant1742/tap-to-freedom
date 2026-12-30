@@ -53,7 +53,7 @@ String _pct(int bp) {
   return '${v.toStringAsFixed(v.abs() >= 10 || bp % 100 == 0 ? 0 : 1)}%';
 }
 
-/// The bank deposit as a row of the Passive tab.
+/// The bank deposit as a row of the Money tab.
 class BankRow extends ConsumerWidget {
   const BankRow({super.key});
 
@@ -84,7 +84,7 @@ class BankRow extends ConsumerWidget {
   }
 }
 
-/// One investment in the Passive tab. Tapping it shows its details, with
+/// One investment in the Money tab. Tapping it shows its details, with
 /// buy and sell buttons once it is open.
 class InvestmentRow extends ConsumerWidget {
   const InvestmentRow({required this.spec, super.key});
@@ -181,7 +181,7 @@ Future<void> showBankSheet(BuildContext context) => showGameSheet(
       _Charts(
         mine: state.economy.portfolioHistory['bank'],
         market: state.economy.marketHistory['bank'],
-        startAge: engine.startingAge(state),
+        ageOnDay: (day) => engine.ageOnDay(state, day),
         marketLabel: 'Interest rate',
         marketNote: "The bank's interest rate, year by year.",
         marketFormat: _pct,
@@ -310,7 +310,7 @@ List<Widget> _investmentContent(
       mine: state.economy.portfolioHistory[spec.id],
       // Options follow the stock market.
       market: state.economy.marketHistory[isOptions ? 'etf' : spec.id],
-      startAge: engine.startingAge(state),
+      ageOnDay: (day) => engine.ageOnDay(state, day),
       marketLabel: 'Market',
       marketNote: isOptions
           ? r'The stock market: what $100 invested in the ETF at the start '
@@ -552,7 +552,7 @@ class _Charts extends StatefulWidget {
   const _Charts({
     required this.mine,
     required this.market,
-    required this.startAge,
+    required this.ageOnDay,
     required this.marketLabel,
     required this.marketNote,
     this.marketFormat,
@@ -560,7 +560,7 @@ class _Charts extends StatefulWidget {
 
   final ValueHistory? mine;
   final ValueHistory? market;
-  final int startAge;
+  final double Function(int day) ageOnDay;
   final String marketLabel;
   final String marketNote;
   final String Function(int)? marketFormat;
@@ -593,7 +593,7 @@ class _ChartsState extends State<_Charts> {
         ValueChart(
           key: const Key('investment-chart'),
           points: points,
-          startAge: widget.startAge,
+          ageOnDay: widget.ageOnDay,
           format: showMarket && widget.marketFormat != null
               ? widget.marketFormat!
               : (v) => Money.cents(v).formatCompact(),

@@ -135,8 +135,7 @@ extension ScenarioRules on GameEngine {
     if (limit == null || s.story.goalStatus != GoalStatus.open) return null;
     return max(
       0,
-      (limit - startingAge(s)) * GameConfig.daysPerYear -
-          s.elapsedMinutes ~/ GameConfig.minutesPerDay,
+      (minutesToAge(s, limit) - s.elapsedMinutes) ~/ GameConfig.minutesPerDay,
     );
   }
 
@@ -189,8 +188,7 @@ extension ScenarioRules on GameEngine {
         '${usableWorth(s).formatCompact()} of '
             '${Money.dollars(scenario.goalAmount).formatCompact()}',
       GoalKind.happyDays =>
-        '${(s.story.goalDays / GameConfig.daysPerYear).toStringAsFixed(1)} of '
-            '${scenario.goalAmount ~/ GameConfig.daysPerYear} years',
+        '${s.story.goalDays} of ${scenario.goalAmount} days',
       GoalKind.venture =>
         '${s.balance.formatCompact()} of '
             '${venturePrice(s, scenario.goalVenture!).formatCompact()}',

@@ -10,6 +10,8 @@ import 'package:tap_to_freedom/domain/upgrade.dart';
 /// real numbers are covered by `pacing_test.dart`.
 const roundNumbers = GameConfig(
   gameMinutesPerTick: 60,
+  ageCurve: [],
+  healthDeclinePerYear: [(50, 5), (70, 15), (999, 30)],
   startingBalance: Money.dollars(10),
   baseRatePerClick: Money.cents(10),
   freeLivingDays: 7,

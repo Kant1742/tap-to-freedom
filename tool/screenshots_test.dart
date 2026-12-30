@@ -48,7 +48,7 @@ GameState _life(
   int role, {
   required int age,
   required int dollars,
-  int day = 120,
+  int day = 5,
   int extraUpgrades = 0,
   int happiness = 74,
   int health = 88,
@@ -57,10 +57,11 @@ GameState _life(
   Set<String> boosters = const {},
   StoryState story = const StoryState(),
 }) {
-  final state = _engine.newGame().copyWith(
+  final fresh = _engine.newGame();
+  final state = fresh.copyWith(
     balance: Money.dollars(dollars),
     elapsedMinutes:
-        (age - 18) * GameConfig.minutesPerYear + day * GameConfig.minutesPerDay,
+        _engine.minutesToAge(fresh, age) + day * GameConfig.minutesPerDay,
     items: items,
     upgradeLevels: {
       for (final u in _engine.config.upgrades)
@@ -136,7 +137,14 @@ void main() {
           key: const Key('shot'),
           child: ProviderScope(
             overrides: [
-              initialGameProvider.overrideWithValue(state),
+              initialGameProvider.overrideWithValue(
+                // For the README, the choice of where to live is made.
+                folder == 'docs/screenshots' && _engine.canChoosePlace(state)
+                    ? state.copyWith(
+                        story: state.story.copyWith(scenario: null),
+                      )
+                    : state,
+              ),
               welcomeEnabledProvider.overrideWithValue(choosing),
               idleMotionProvider.overrideWithValue(false),
             ],
@@ -230,7 +238,7 @@ void main() {
   );
   final betting = _life(
     4,
-    age: 24,
+    age: 30,
     dollars: 412000,
     extraUpgrades: 3,
     items: _tools,
@@ -244,7 +252,7 @@ void main() {
       balance: const Money.dollars(1000001),
       wealthMilestones: 6,
     ),
-    ['tab-profile', 'tab-career'],
+    ['tab-profile', 'tab-work'],
     folder: scenarioShots,
     work: 1,
   );
@@ -295,7 +303,7 @@ void main() {
     folder: scenarioShots,
   );
   shot('war-blocked', war.copyWith(skills: {'etf': 3}), [
-    'tab-passive',
+    'tab-money',
   ], folder: scenarioShots);
   final ready = _life(1, age: 18, day: 80, dollars: 640);
   shot('place-choice', ready, ['place-pill'], folder: scenarioShots);
@@ -323,18 +331,17 @@ void main() {
           roleIndex: 2,
           workLeft: 7400,
           pay: Money.dollars(2870),
-          untilMinute:
-              GameConfig.minutesPerYear + 171 * GameConfig.minutesPerDay,
+          untilMinute: 156 * GameConfig.minutesPerDay,
         ),
       ),
     ),
-    ['tab-oneTime'],
+    ['tab-work', 'section-1'],
   );
   shot(
     '3-event',
     _life(
       3,
-      age: 22,
+      age: 26,
       dollars: 38400,
       extraUpgrades: 4,
       items: {'chair', 'laptop', 'headphones'},
@@ -346,7 +353,7 @@ void main() {
     '4-family',
     _life(
       4,
-      age: 29,
+      age: 33,
       dollars: 126000,
       extraUpgrades: 5,
       items: _tools,
@@ -368,7 +375,7 @@ void main() {
     '5-businesses',
     _life(
       5,
-      age: 36,
+      age: 40,
       dollars: 1240000,
       extraUpgrades: 3,
       items: _tools,
@@ -390,13 +397,13 @@ void main() {
         flags: const {'partner', 'kids'},
       ),
     ),
-    ['tab-passive'],
+    ['tab-money', 'section-1'],
   );
   shot(
     '6-executive',
     _life(
       6,
-      age: 52,
+      age: 50,
       dollars: 48300000,
       extraUpgrades: 9,
       happiness: 96,
@@ -412,12 +419,12 @@ void main() {
       story: StoryState(
         ventures: {
           for (final v in _engine.config.ventures)
-            if (v.cost < const Money.dollars(20000000)) v.id,
+            if (v.cost < const Money.dollars(5000000)) v.id,
         },
         flags: const {'partner', 'kids'},
       ),
     ),
-    ['tab-passive'],
+    ['tab-money'],
   );
 
   // The screens for Google Play, sharper and without a frame.
@@ -445,7 +452,7 @@ void main() {
 
   GameState rich(int dollars, {String? event}) => _life(
     6,
-    age: 52,
+    age: 50,
     dollars: dollars,
     extraUpgrades: 9,
     happiness: 96,
@@ -456,7 +463,7 @@ void main() {
     story: StoryState(
       ventures: {
         for (final v in _engine.config.ventures)
-          if (v.cost < const Money.dollars(20000000)) v.id,
+          if (v.cost < const Money.dollars(5000000)) v.id,
       },
       flags: const {'partner', 'kids'},
       pendingEvent: event,
@@ -469,7 +476,7 @@ void main() {
     'date',
     _life(
       3,
-      age: 22,
+      age: 26,
       dollars: 38400,
       extraUpgrades: 4,
       items: {'chair', 'laptop', 'headphones'},
@@ -481,7 +488,7 @@ void main() {
     'play',
     _life(
       5,
-      age: 36,
+      age: 40,
       dollars: 1240000,
       extraUpgrades: 3,
       items: _tools,
@@ -494,11 +501,15 @@ void main() {
     ),
     ['life-event'],
   );
-  storeShot('empire', rich(148300000), ['tab-passive', 'panel-expand']);
+  storeShot('empire', rich(148300000), [
+    'tab-money',
+    'section-1',
+    'panel-expand',
+  ]);
   storeShot(
     'island',
     rich(148300000),
-    ['tab-life'],
+    ['tab-life', 'section-2'],
     scrollTo: 'venture-island',
     open: true,
   );
@@ -506,7 +517,7 @@ void main() {
     'family',
     _life(
       4,
-      age: 29,
+      age: 33,
       dollars: 126000,
       extraUpgrades: 5,
       items: _tools,
@@ -539,12 +550,12 @@ void main() {
   );
   for (final (role, age) in [
     (0, 18),
-    (1, 18),
-    (2, 19),
-    (3, 22),
-    (4, 29),
-    (5, 36),
-    (6, 52),
+    (1, 19),
+    (2, 20),
+    (3, 26),
+    (4, 33),
+    (5, 40),
+    (6, 50),
   ]) {
     storeShot(
       'role $role',

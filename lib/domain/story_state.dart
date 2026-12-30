@@ -23,6 +23,7 @@ final class StoryState {
     this.ventureSpent = Money.zero,
     this.eventMoney = Money.zero,
     this.legacyStars = 0,
+    this.awardsSeen = 0,
     this.retired = false,
     this.scenario = classicScenarioId,
     this.goalStatus = GoalStatus.open,
@@ -67,6 +68,10 @@ final class StoryState {
   /// Stars earned in earlier lives; each makes this one a little easier.
   final int legacyStars;
 
+  /// How many of this life's awards the player has seen in the list; more
+  /// than that means a new one waits there.
+  final int awardsSeen;
+
   /// Whether the player chose to stop working, which ends the game.
   final bool retired;
 
@@ -105,6 +110,7 @@ final class StoryState {
     Money? ventureSpent,
     Money? eventMoney,
     int? legacyStars,
+    int? awardsSeen,
     bool? retired,
     Object? scenario = _keep,
     GoalStatus? goalStatus,
@@ -131,6 +137,7 @@ final class StoryState {
     ventureSpent: ventureSpent ?? this.ventureSpent,
     eventMoney: eventMoney ?? this.eventMoney,
     legacyStars: legacyStars ?? this.legacyStars,
+    awardsSeen: awardsSeen ?? this.awardsSeen,
     retired: retired ?? this.retired,
     scenario: identical(scenario, _keep) ? this.scenario : scenario as String?,
     goalStatus: goalStatus ?? this.goalStatus,
@@ -156,6 +163,7 @@ final class StoryState {
     ventureSpent,
     eventMoney,
     legacyStars,
+    awardsSeen,
     retired,
     scenario,
     goalStatus,

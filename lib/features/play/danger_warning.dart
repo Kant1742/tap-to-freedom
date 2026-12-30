@@ -65,7 +65,7 @@ class DebtSaleMessage extends ConsumerWidget {
   }
 }
 
-/// Warns that the scenario's goal has to be reached within a year.
+/// Warns that the scenario's goal has to be reached soon.
 class GoalWarning extends ConsumerWidget {
   const GoalWarning({super.key});
 
@@ -77,9 +77,11 @@ class GoalWarning extends ConsumerWidget {
     return _DangerDialog(
       key: const Key('goal-warning'),
       icon: Icons.hourglass_bottom_rounded,
-      title: 'One year left',
+      title: 'Not much time left',
       text: '${scenario.goalText}, or this life is over.',
-      help: 'So far: ${engine.goalProgress(state)}',
+      help:
+          'So far: ${engine.goalProgress(state)}. '
+          '${engine.goalDaysLeft(state) ?? 0} days to go.',
       button: 'Got it',
     );
   }

@@ -123,7 +123,7 @@ const Conditions warConditions = Conditions(
     'Foreign companies left: no large projects, gigs pay half, and some '
         'businesses are gone.',
     'Strangers online hate you for your passport.',
-    'Every year there is a 5% chance you are sent to the front. Half of '
+    'Every 365 days there is a 5% chance you are sent to the front. Half of '
         'those sent do not come back.',
   ],
   gigPercent: 50,
@@ -185,7 +185,7 @@ const Conditions pandemicConditions = Conditions(
   label: 'Lockdown',
   eventPausePercent: 50,
   notes: [
-    'For two years you cannot go out: no trips, runs or friends.',
+    'For 730 days you cannot go out: no trips, runs or friends.',
     'You earn 20% less per tap.',
     'Everyone orders in, so gigs pay double.',
   ],

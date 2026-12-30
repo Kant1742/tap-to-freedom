@@ -121,9 +121,9 @@ final class ScenarioSpec {
 const String classicScenarioId = 'classic';
 
 /// Every scenario, in the order shown. Missing the age limit
-/// ends the life, so the limits are tight: about a year after a steady player
-/// with 2 taps a second (`dart run tool/balance_sim.dart scenarios 2`) gets
-/// there. Slower ones can lose.
+/// ends the life, so the limits are tight: about 20 to 60 minutes of play after
+/// a steady player with 2 taps a second gets there
+/// (`dart run tool/balance_sim.dart scenarios 2`). Slower ones can lose.
 const List<ScenarioSpec> defaultScenarios = [
   ScenarioSpec(
     id: classicScenarioId,
@@ -143,7 +143,7 @@ const List<ScenarioSpec> defaultScenarios = [
     goalKind: GoalKind.passiveIncome,
     goal: 'Reach \$1,000 a day in passive income',
     goalAmount: 1000,
-    beforeAge: 27,
+    beforeAge: 45,
     stars: 3,
   ),
   ScenarioSpec(
@@ -156,7 +156,7 @@ const List<ScenarioSpec> defaultScenarios = [
     goalKind: GoalKind.netWorth,
     goal: 'Be worth \$1 million',
     goalAmount: 1000000,
-    beforeAge: 24,
+    beforeAge: 38,
     stars: 3,
   ),
   ScenarioSpec(
@@ -174,7 +174,7 @@ const List<ScenarioSpec> defaultScenarios = [
     goalKind: GoalKind.netWorth,
     goal: 'Be worth \$100,000',
     goalAmount: 100000,
-    beforeAge: 26,
+    beforeAge: 35,
     stars: 3,
   ),
   ScenarioSpec(
@@ -190,21 +190,21 @@ const List<ScenarioSpec> defaultScenarios = [
     goalKind: GoalKind.venture,
     goal: 'Buy the cabin in the woods',
     goalVenture: 'cabin',
-    beforeAge: 26,
+    beforeAge: 38,
     stars: 3,
   ),
   ScenarioSpec(
     id: 'happy_years',
-    name: 'Ten happy years',
+    name: 'A happy life',
     tagline: 'Money is nice. Being happy is the point.',
     intro:
         'You have {cash} and a promise to yourself. Every day that ends '
         'with happiness above 70 counts, and they do not have to be in a '
         'row.',
     goalKind: GoalKind.happyDays,
-    goal: 'Collect 10 happy years',
-    goalAmount: 3650,
-    beforeAge: 30,
+    goal: 'Collect 3,000 happy days',
+    goalAmount: 3000,
+    beforeAge: 47,
     stars: 2,
   ),
   ScenarioSpec(
@@ -221,7 +221,7 @@ const List<ScenarioSpec> defaultScenarios = [
     goalKind: GoalKind.passiveIncome,
     goal: 'Reach \$1,000 a day in passive income',
     goalAmount: 1000,
-    beforeAge: 54,
+    beforeAge: 57,
     stars: 4,
   ),
   // Hard times.
@@ -244,7 +244,7 @@ const List<ScenarioSpec> defaultScenarios = [
     goalKind: GoalKind.netWorth,
     goal: 'Save \$300,000 to start again abroad',
     goalAmount: 300000,
-    beforeAge: 29,
+    beforeAge: 40,
     stars: 4,
   ),
   ScenarioSpec(
@@ -265,7 +265,7 @@ const List<ScenarioSpec> defaultScenarios = [
     goalKind: GoalKind.venture,
     goal: 'Open your own company',
     goalVenture: 'company',
-    beforeAge: 30,
+    beforeAge: 42,
     stars: 4,
   ),
   ScenarioSpec(
@@ -287,7 +287,7 @@ const List<ScenarioSpec> defaultScenarios = [
     goalKind: GoalKind.netWorth,
     goal: 'Be worth \$500,000',
     goalAmount: 500000,
-    beforeAge: 39,
+    beforeAge: 46,
     stars: 3,
   ),
   ScenarioSpec(
@@ -307,7 +307,7 @@ const List<ScenarioSpec> defaultScenarios = [
     goalKind: GoalKind.netWorth,
     goal: 'Be worth \$250,000',
     goalAmount: 250000,
-    beforeAge: 27,
+    beforeAge: 39,
     stars: 3,
   ),
   ScenarioSpec(
@@ -326,7 +326,7 @@ const List<ScenarioSpec> defaultScenarios = [
     goalKind: GoalKind.venture,
     goal: 'Open your own company',
     goalVenture: 'company',
-    beforeAge: 26,
+    beforeAge: 39,
     stars: 3,
   ),
   ScenarioSpec(
@@ -347,7 +347,7 @@ const List<ScenarioSpec> defaultScenarios = [
     goalKind: GoalKind.passiveIncome,
     goal: 'Reach \$1,000 a day in passive income',
     goalAmount: 1000,
-    beforeAge: 39,
+    beforeAge: 54,
     stars: 3,
   ),
   ScenarioSpec(
@@ -365,8 +365,8 @@ const List<ScenarioSpec> defaultScenarios = [
     flags: {weakHeartFlag},
     conditions: weakHeartConditions,
     goalKind: GoalKind.survive,
-    goal: 'Live to see 40',
-    goalAmount: 40,
+    goal: 'Live to see 50',
+    goalAmount: 50,
     stars: 3,
   ),
 ];

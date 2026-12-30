@@ -87,6 +87,7 @@ final class LifeEventSpec {
     this.needs = const [],
     this.without = const [],
     this.once = false,
+    this.soon = false,
     this.urgent = false,
     this.onlyCalled = false,
   });
@@ -107,6 +108,10 @@ final class LifeEventSpec {
 
   /// Happens at most once a life.
   final bool once;
+
+  /// Part of the family story: comes up much more often than others, so
+  /// it is not missed.
+  final bool soon;
 
   /// Comes before all others whenever it can happen, and again each time.
   final bool urgent;
@@ -366,7 +371,7 @@ const List<LifeEventSpec> defaultEvents = [
     id: 'inheritance',
     title: 'A box from a great-aunt',
     text: 'You met her twice. She left you a dusty painting.',
-    minAge: 22,
+    minAge: 28,
     once: true,
     choices: [
       EventChoice('Have it valued', costTaps: 15, [
@@ -400,7 +405,7 @@ const List<LifeEventSpec> defaultEvents = [
     id: 'reunion',
     title: 'Class reunion',
     text: 'Everyone will ask what you do now.',
-    minAge: 25,
+    minAge: 32,
     choices: [
       EventChoice('Go and be honest', [
         EventOutcome('Nobody cares about jobs. You dance.', happiness: 7),
@@ -454,7 +459,8 @@ const List<LifeEventSpec> defaultEvents = [
     id: 'wedding',
     title: 'Shall we get married?',
     text: 'She says you asked first. You remember it differently.',
-    minAge: 24,
+    minAge: 26,
+    soon: true,
     needs: [partnerFlag],
     once: true,
     choices: [
@@ -491,8 +497,9 @@ const List<LifeEventSpec> defaultEvents = [
     id: 'child',
     title: 'Room for one more?',
     text: 'The two of you talk about having a child, and the tea goes cold.',
-    minAge: 25,
-    maxAge: 36,
+    minAge: 27,
+    maxAge: 42,
+    soon: true,
     needs: [partnerFlag],
     without: [kidsFlag],
     choices: [
@@ -552,7 +559,8 @@ const List<LifeEventSpec> defaultEvents = [
     id: 'kids_leave',
     title: 'An empty room',
     text: 'The last box is in the car. Your child waves all the way to the corner.',
-    minAge: 54,
+    minAge: 56,
+    soon: true,
     needs: [kidsFlag],
     without: [kidsGrownFlag],
     once: true,
@@ -577,7 +585,8 @@ const List<LifeEventSpec> defaultEvents = [
     id: 'grandchild',
     title: 'A very small visitor',
     text: 'You are a grandfather. The baby already has your nose.',
-    minAge: 58,
+    minAge: 61,
+    soon: true,
     needs: [kidsGrownFlag],
     once: true,
     choices: [
@@ -630,7 +639,7 @@ const List<LifeEventSpec> defaultEvents = [
     id: 'health_scare',
     title: 'The doctor frowns',
     text: '"We should look at this more closely."',
-    minAge: 42,
+    minAge: 45,
     choices: [
       EventChoice('The best clinic there is', costTaps: 350, [
         EventOutcome('Caught early. You feel ten years younger.', health: 9),
@@ -648,7 +657,7 @@ const List<LifeEventSpec> defaultEvents = [
     id: 'young_founder',
     title: 'Someone like you, once',
     text: r'A student with $100 and a big plan asks for ten minutes.',
-    minAge: 48,
+    minAge: 50,
     choices: [
       EventChoice('Give him an afternoon', [
         EventOutcome('He writes down every word.', happiness: 10, energy: -30),
@@ -658,6 +667,188 @@ const List<LifeEventSpec> defaultEvents = [
         EventOutcome('It fails, and he learns a lot.', happiness: 6),
       ]),
       EventChoice('No time', [EventOutcome('You feel old.', happiness: -4)]),
+    ],
+  ),
+  // Later in life.
+  LifeEventSpec(
+    id: 'grey_hair',
+    title: 'The first grey hair',
+    text: 'There it is, right in the middle, waving at you.',
+    minAge: 40,
+    once: true,
+    choices: [
+      EventChoice('Wear it with pride', [
+        EventOutcome('People start asking for your advice.', happiness: 6),
+      ]),
+      EventChoice('Dye it', costTaps: 20, [
+        EventOutcome('You look like your own passport photo.', happiness: 3),
+        EventOutcome('It comes out slightly purple.', happiness: -3),
+      ]),
+    ],
+  ),
+  LifeEventSpec(
+    id: 'class_talk',
+    title: 'Back to your old school',
+    text: 'Your teacher asks you to tell the class how you did it.',
+    minRole: 3,
+    minAge: 30,
+    once: true,
+    choices: [
+      EventChoice('Tell them everything', [
+        EventOutcome('Thirty hands go up at once.', happiness: 8),
+        EventOutcome('One boy asks if you know anyone famous.', happiness: 4),
+      ]),
+      EventChoice('Buy the school new computers', costTaps: 120, [
+        EventOutcome(
+          'They put a small sign with your name on the door.',
+          happiness: 14,
+        ),
+      ]),
+      EventChoice('Say you are too busy', [
+        EventOutcome('You think about it all evening.', happiness: -3),
+      ]),
+    ],
+  ),
+  LifeEventSpec(
+    id: 'parents_anniversary',
+    title: "Your parents' anniversary",
+    text: 'They paid your first bills. Now it is your turn to surprise them.',
+    minAge: 38,
+    once: true,
+    choices: [
+      EventChoice('Send them on a cruise', costTaps: 150, [
+        EventOutcome(
+          'You get forty photos of the buffet. They have never been happier.',
+          happiness: 16,
+        ),
+      ]),
+      EventChoice('Cook them dinner', [
+        EventOutcome('Your mother asks for the recipe.', happiness: 8),
+        EventOutcome('You order pizza in the end. They love it.', happiness: 6),
+      ]),
+    ],
+  ),
+  LifeEventSpec(
+    id: 'new_hobby',
+    title: 'A free Saturday',
+    text: 'For the first time in years, there is nothing on the calendar.',
+    minRole: 4,
+    minAge: 35,
+    choices: [
+      EventChoice('Try pottery', costTaps: 25, [
+        EventOutcome('Your bowl leaks. You keep it anyway.', happiness: 7),
+        EventOutcome('Someone wants to buy it!', happiness: 6, taps: 40),
+      ]),
+      EventChoice('Sleep until noon', [
+        EventOutcome(
+          'Best meeting you ever skipped.',
+          energy: 60,
+          happiness: 3,
+        ),
+      ]),
+      EventChoice('Work anyway', [
+        EventOutcome('The office is quiet and you get a lot done.', taps: 80),
+        EventOutcome('You spend it answering one email.', happiness: -5),
+      ]),
+    ],
+  ),
+  LifeEventSpec(
+    id: 'old_rival',
+    title: 'A call from an old rival',
+    text: 'He beat you to every deal for years. Now he needs a favor.',
+    minRole: 5,
+    choices: [
+      EventChoice('Help him out', costTaps: 100, [
+        EventOutcome('He pays you back with a big client.', taps: 320),
+        EventOutcome('He says thank you, and means it.', happiness: 9),
+      ]),
+      EventChoice('Let it ring', [
+        EventOutcome('It feels great for about an hour.', happiness: 2),
+        EventOutcome('He calls your competitor instead.', taps: -60),
+      ]),
+    ],
+  ),
+  LifeEventSpec(
+    id: 'documentary',
+    title: 'A film about you',
+    text: 'A crew wants to follow you around for a month.',
+    minRole: 5,
+    minAge: 40,
+    once: true,
+    choices: [
+      EventChoice('Let them film', [
+        EventOutcome(
+          'It wins a prize, and everyone wants to work with you.',
+          happiness: 8,
+          effect: _more,
+          effectPercent: 20,
+          effectDays: 60,
+        ),
+        EventOutcome('They cut it so you only ever eat lunch.', happiness: -6),
+      ]),
+      EventChoice('Say no, politely', [
+        EventOutcome(
+          'They film your rival. He is terrible at it.',
+          happiness: 5,
+        ),
+      ]),
+    ],
+  ),
+  LifeEventSpec(
+    id: 'auction',
+    title: 'Lot 42',
+    text: 'The painting is ugly, but the room is bidding like crazy.',
+    minRole: 6,
+    choices: [
+      EventChoice('Bid', costTaps: 400, [
+        EventOutcome('It turns out to be a lost masterpiece!', taps: 1100),
+        EventOutcome(
+          'It is a very good copy. It hangs in the bathroom.',
+          weight: 2,
+          happiness: 3,
+        ),
+      ]),
+      EventChoice('Keep your hand down', [
+        EventOutcome('You scratch your nose. Nobody notices.', happiness: 1),
+      ]),
+    ],
+  ),
+  LifeEventSpec(
+    id: 'statue',
+    title: 'A statue of you',
+    text: 'Your hometown wants to put you on the main square, in bronze.',
+    minRole: 6,
+    minAge: 48,
+    once: true,
+    choices: [
+      EventChoice('Agree', [
+        EventOutcome('The pigeons approve too.', happiness: 9),
+        EventOutcome('It looks nothing like you. You love it.', happiness: 7),
+      ]),
+      EventChoice('Ask for a playground instead', costTaps: 200, [
+        EventOutcome(
+          'You hear the laughter from two streets away.',
+          happiness: 18,
+        ),
+      ]),
+    ],
+  ),
+  LifeEventSpec(
+    id: 'letter',
+    title: 'A letter from yourself',
+    text: 'You wrote it at 18 and hid it in a book. "Did we make it?"',
+    minAge: 55,
+    once: true,
+    choices: [
+      EventChoice('Write back', [
+        EventOutcome(
+          '"Better than that. Buy comfortable shoes."',
+          happiness: 12,
+        ),
+      ]),
+      EventChoice('Put it back in the book', [
+        EventOutcome('Some answers can wait.', happiness: 5),
+      ]),
     ],
   ),
 ];

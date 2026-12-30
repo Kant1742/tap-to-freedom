@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// Whether this is the web version. Tests can override it.
 final webVersionProvider = Provider<bool>((ref) => kIsWeb);
 
-/// Whether this build has ads and purchases: the Store tab and their
+/// Whether this build has ads and purchases: the Perks tab and their
 /// settings. Off until the products and ads really exist; turn it on with
 /// `--dart-define=STORE=true`. The web version never has them.
 const bool storeInBuild = bool.fromEnvironment('STORE') && !kIsWeb;

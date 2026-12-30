@@ -43,7 +43,7 @@ final welcomeProvider = NotifierProvider<WelcomeNotifier, bool>(
 /// Told when an update made the saved life unplayable.
 const String newRulesNote =
     'This update changes how time, prices and promotions work, so you start '
-    'a new life. Everything you bought in the Store is still yours.';
+    'a new life. Everything you bought is still yours.';
 
 /// What the [stars] from earlier lives bring to a new one.
 String legacyNote(int stars, GameConfig config) =>

@@ -333,6 +333,7 @@ extension StoryRules on GameEngine {
       for (final e in config.events)
         if (_canHappen(s, e) && (!own || e.needs.contains(flag))) ...[
           e,
+          if (e.soon) ...List.filled(20, e),
           // What happens once, or needs a family, comes up more often.
           if (e.once || e.needs.isNotEmpty || e.without.isNotEmpty) ...[e, e],
         ],

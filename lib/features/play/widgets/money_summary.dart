@@ -66,8 +66,12 @@ class MoneySummary extends ConsumerWidget {
                     ),
                   ),
                   Text(
-                    'Age ${engine.ageYears(state)} · '
-                    'Day ${engine.dayOfYear(state)}',
+                    // The days matter while the parents still help.
+                    engine.halfPaidDaysLeft(state) > 0 ||
+                            engine.freeDaysLeft(state) > 0
+                        ? 'Age ${engine.ageYears(state)} · '
+                              'Day ${engine.dayOfLife(state)}'
+                        : 'Age ${engine.ageYears(state)}',
                     key: const Key('age'),
                     style: _smallStyle,
                   ),

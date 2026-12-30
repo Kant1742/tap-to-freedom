@@ -33,8 +33,8 @@ const List<Tip> firstTimeTips = [
     color: Color(0xFFEC4899),
     title: 'Choose how you live',
     text:
-        'In the Life tab you pick your home, food, health care and '
-        'vacations. Cheap choices save money but cost happiness and health. '
+        'In the Life tab, under Lifestyle, you pick your home, food, '
+        'health care and vacations. Cheap choices save money but cost happiness and health. '
         'If health runs out, this life is over.',
   ),
   (
@@ -42,7 +42,7 @@ const List<Tip> firstTimeTips = [
     color: Color(0xFF0EA5E9),
     title: 'Invest in your career',
     text:
-        'Buy upgrades in the Career tab early: they raise your pay and lead '
+        'Buy upgrades in the Work tab early: they raise your pay and lead '
         'to promotions. Without them, your pay will not keep up with your '
         'bills.',
   ),

@@ -21,7 +21,9 @@ import 'venture_rows.dart';
 /// and holidays. Their daily costs are the cost of living, and they move
 /// energy, happiness and health.
 class LifeTab extends ConsumerWidget {
-  const LifeTab({super.key});
+  const LifeTab({this.section = 0, super.key});
+
+  final int section;
 
   static const Map<LifeCategory, (IconData, Color)> looks = {
     LifeCategory.housing: (Icons.home_rounded, Color(0xFF8B5CF6)),
@@ -40,29 +42,36 @@ class LifeTab extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       children: [
-        const _Metrics(),
-        const SizedBox(height: 8),
-        const _Home(),
-        for (final (title, kind) in const [
-          ('QUICK BOOSTS', BoosterKind.consumable),
-          ('ACTIONS', BoosterKind.action),
-          ('UPGRADES', BoosterKind.upgrade),
-        ]) ...[
-          Padding(
-            padding: const EdgeInsets.only(top: 6, bottom: 2),
-            child: Text(title, style: style),
-          ),
-          for (final spec in engine.boosters(kind)) BoosterRow(spec: spec),
+        if (section == 0) ...[
+          const SizedBox(height: 4),
+          const _Metrics(),
+          for (final (title, kind) in const [
+            ('QUICK BOOSTS', BoosterKind.consumable),
+            ('ACTIONS', BoosterKind.action),
+            ('UPGRADES', BoosterKind.upgrade),
+          ]) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 6, bottom: 2),
+              child: Text(title, style: style),
+            ),
+            for (final spec in engine.boosters(kind)) BoosterRow(spec: spec),
+          ],
         ],
-        const VentureSection(VentureGroup.dream),
-        const VentureSection(VentureGroup.dream, owned: true),
-        for (final category in LifeCategory.values) ...[
-          Padding(
-            padding: const EdgeInsets.only(top: 6, bottom: 2),
-            child: Text(category.label.toUpperCase(), style: style),
-          ),
-          for (final option in engine.lifeOptions(category))
-            _OptionRow(option: option, look: looks[category]!),
+        if (section == 2) ...[
+          const VentureSection(VentureGroup.dream),
+          const VentureSection(VentureGroup.dream, owned: true),
+        ],
+        if (section == 1) ...[
+          const SizedBox(height: 4),
+          const _Home(),
+          for (final category in LifeCategory.values) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 6, bottom: 2),
+              child: Text(category.label.toUpperCase(), style: style),
+            ),
+            for (final option in engine.lifeOptions(category))
+              _OptionRow(option: option, look: looks[category]!),
+          ],
         ],
       ],
     );

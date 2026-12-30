@@ -296,8 +296,8 @@ class GameController extends Notifier<GameState> {
     final project = before.project;
     if (project != null && after.project == null) {
       storyNotice.value = after.projectsDone > before.projectsDone
-          ? '${project.name}: done! +${project.pay.format()}'
-          : '${project.name}: out of time. No bonus.';
+          ? '${project.nameAfter(before.projectsDone)}: done! +${project.pay.format()}'
+          : '${project.nameAfter(before.projectsDone)}: out of time. No bonus.';
     }
     final deal = before.deal;
     if (deal != null && after.deal == null) {
@@ -436,6 +436,13 @@ class GameController extends Notifier<GameState> {
     final money = _engine.outcomeMoney(state, outcome);
     _apply(_engine.answerEvent(state, index));
     return (outcome, money);
+  }
+
+  /// The player has the list of awards open, so none of them is new.
+  void awardsSeen() {
+    final count = state.achievements.length;
+    if (state.story.awardsSeen == count) return;
+    state = state.copyWith(story: state.story.copyWith(awardsSeen: count));
   }
 
   /// Ends the life by choice, with everything earned so far.

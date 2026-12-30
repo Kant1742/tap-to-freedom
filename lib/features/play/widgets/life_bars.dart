@@ -170,14 +170,12 @@ DetailsCard happinessDetails(BuildContext context, WidgetRef ref) {
 DetailsCard healthDetails(BuildContext context, WidgetRef ref) {
   final state = ref.watch(gameControllerProvider);
   final engine = ref.watch(gameEngineProvider);
-  final yearly =
-      engine.healthLossPerDay(state) * GameConfig.daysPerYear / lifePoint;
   return DetailsCard(
     icon: Icons.favorite_rounded,
     color: healthColor,
     title: 'Health',
     description:
-        'Health falls with age, faster after 50 and again after 70. When it '
+        'Health falls with age, faster after 50, 65 and 75. When it '
         'reaches 0, your life ends.',
     facts: [
       ('Health', '${points(state.life.health)} / 100'),
@@ -185,7 +183,6 @@ DetailsCard healthDetails(BuildContext context, WidgetRef ref) {
         'Change now',
         '${signedPerWeek(-engine.healthLossPerDay(state))} a week',
       ),
-      ('Falling now', '${yearly.toStringAsFixed(1)} a year'),
       ('Age', '${engine.ageYears(state)}'),
       if (engine.boosterHealthSlowerPercent(state) > 0)
         ('Boosters', '${engine.boosterHealthSlowerPercent(state)}% slower'),

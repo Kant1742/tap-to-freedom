@@ -6,6 +6,7 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tap_to_freedom/domain/life_event.dart';
 import 'package:tap_to_freedom/domain/place.dart';
+import 'package:tap_to_freedom/domain/story_rules.dart';
 
 import '../support/simulated_player.dart';
 
@@ -32,7 +33,7 @@ void main() {
     }
   });
 
-  test('Skills and Passive open after about nine minutes', () {
+  test('Money and Skills open after about nine minutes', () {
     // For someone who does everything: gigs, upgrades, coffee and rest.
     for (final place in defaultPlaces) {
       for (final (taps, menu) in [(3.0, 2.0), (4.0, 2.0), (4.0, 3.0)]) {
@@ -66,7 +67,8 @@ void main() {
     final p = SimulatedPlayer(tapsPerSecond: 4, menuSeconds: 2)..playUntil(0.5);
     final later = p.engine.advance(
       p.state,
-      20 * 60 * p.engine.config.gameMinutesPerTick,
+      // Selling the first small businesses pays the debts for a while.
+      40 * 60 * p.engine.config.gameMinutesPerTick,
     );
     expect(later.story.flags, contains(prisonFlag));
   });
@@ -76,15 +78,44 @@ void main() {
     expect(p.firstTime('General Partner'), inInclusiveRange(200, 280));
     expect(p.firstTime('Executive'), inInclusiveRange(400, 520));
     expect(p.debtAt, isNull);
-    // From hour one to nine, never much more than an hour without a first.
-    // Around hour six it depends on luck: which life events come up.
+    // From hour one to nine, never an hour without a first.
     final times = [
       60.0,
       ...p.firsts.map((f) => f.minute).where((m) => m > 60),
       540.0,
     ];
     for (var i = 1; i < times.length; i++) {
-      expect(times[i] - times[i - 1], lessThan(90));
+      expect(times[i] - times[i - 1], lessThan(60));
     }
+  });
+
+  // Whole lives of people who really play: they tap, and use the menus.
+  for (final (taps, seed) in [(2.0, 1), (3.0, 1), (4.0, 2)]) {
+    test('8 hours are a full life at $taps taps a second', () {
+      final p = SimulatedPlayer(tapsPerSecond: taps, menuSeconds: 2, seed: seed)
+        ..playUntil(8);
+      expect(p.state.isOver, isFalse);
+      expect(p.engine.ageYears(p.state), 67);
+      expect(p.engine.canRetire(p.state), isTrue);
+      expect(p.firstTime('Executive'), inInclusiveRange(200, 380));
+      // Something new comes up all the way to the end.
+      final times = [
+        60.0,
+        ...p.firsts.map((f) => f.minute).where((m) => m > 60),
+        480.0,
+      ];
+      for (var i = 1; i < times.length; i++) {
+        expect(times[i] - times[i - 1], lessThan(45), reason: '${times[i]}');
+      }
+    });
+  }
+
+  test('financial freedom comes in the late thirties', () {
+    final p = SimulatedPlayer(tapsPerSecond: 3, menuSeconds: 2);
+    while (!p.engine.isFree(p.state) && p.minute < 240) {
+      p.playUntil((p.minute + 1) / 60);
+    }
+    expect(p.minute, inInclusiveRange(100, 170));
+    expect(p.engine.ageYears(p.state), inInclusiveRange(33, 40));
   });
 }
