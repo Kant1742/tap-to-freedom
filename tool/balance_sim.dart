@@ -79,7 +79,7 @@ void _scenarios(double tapsPerSecond, int seed) {
       p.playUntil((p.seconds + 1) / 3600);
     }
     print(
-      '${scenario.id.padRight(18)} ${p.state.story.goalStatus.name.padRight(8)}'
+      '${scenario.level} ${scenario.id.padRight(18)} ${p.state.story.goalStatus.name.padRight(8)}'
       'at age ${(p.engine.startingAge(p.state) + p.engine.yearsLived(p.state)).toStringAsFixed(1)} '
       '(limit ${scenario.beforeAge}) after ${(p.minute / 60).toStringAsFixed(1)}'
       ' h, first debt ${p.debtAt?.toStringAsFixed(0) ?? 'never'}, health '

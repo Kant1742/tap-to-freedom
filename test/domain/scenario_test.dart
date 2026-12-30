@@ -55,6 +55,36 @@ void main() {
     expect(next.story.legacyStars, greaterThanOrEqualTo(5));
   });
 
+  test('reaching any goal of a level opens the next level', () {
+    expect(engine.openLevel({}), 1);
+    for (var level = 1; level <= scenarioLevels; level++) {
+      final here = defaultScenarios.where((s) => s.level == level);
+      expect(here, isNotEmpty);
+      for (final spec in here) {
+        expect(spec.hasGoal, isTrue, reason: spec.id);
+        expect(engine.openLevel({spec.id}), level == 3 ? 3 : level + 1);
+      }
+    }
+    final fresh = engine.newGame(scenario: null);
+    expect(engine.isScenarioOpen(fresh, 'classic'), isTrue);
+    expect(engine.isScenarioOpen(fresh, 'laid_off'), isFalse);
+
+    final won = engine.withGoalChecked(
+      engine
+          .newGame(scenario: 'first_million')
+          .copyWith(balance: const Money.dollars(1000000)),
+    );
+    expect(engine.levelJustOpened(won), 2);
+    final next = engine.nextLife(won, seed: 2, scenario: null);
+    expect(engine.isScenarioOpen(next, 'laid_off'), isTrue);
+    expect(engine.isScenarioOpen(next, 'war'), isFalse);
+    // A second goal of the same level opens nothing new.
+    final again = won.copyWith(
+      story: won.story.copyWith(goalsReached: {'first_million', 'classic'}),
+    );
+    expect(engine.levelJustOpened(again), isNull);
+  });
+
   test('a goal is missed on the birthday that limits it', () {
     var s = atAge(engine.newGame(scenario: 'first_million'), 38);
     expect(engine.goalDaysLeft(s), 0);

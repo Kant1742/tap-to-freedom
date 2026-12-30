@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
 import '../../application/game_controller.dart';
 import '../../application/game_sounds.dart';
 import '../../application/settings.dart';
@@ -37,9 +38,10 @@ class _ScenarioGoalWindowState extends ConsumerState<ScenarioGoalWindow> {
       _changed,
     );
     if (!_shown) return const SizedBox.shrink();
-    final scenario = ref
-        .watch(gameEngineProvider)
-        .scenarioOf(ref.read(gameControllerProvider));
+    final engine = ref.watch(gameEngineProvider);
+    final game = ref.read(gameControllerProvider);
+    final scenario = engine.scenarioOf(game);
+    final opened = engine.levelJustOpened(game);
     final (icon, color) = scenarioLook(scenario.id);
     return Material(
       type: MaterialType.transparency,
@@ -74,6 +76,19 @@ class _ScenarioGoalWindowState extends ConsumerState<ScenarioGoalWindow> {
                       const SizedBox(height: 6),
                       GoalLine(scenario: scenario, large: true),
                       const SizedBox(height: 8),
+                      if (opened != null) ...[
+                        Text(
+                          'Level $opened scenarios are now open!',
+                          key: const Key('level-opened'),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w900,
+                            color: AppTheme.gain,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                      ],
                       Text(
                         'You take this experience into your next life when '
                         'this one ends. Until then, enjoy the rest of it.',

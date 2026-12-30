@@ -220,14 +220,17 @@ void main() {
   // window when it is reached. Not in the README, so not kept in docs.
   const scenarioShots = 'build/scenarios';
   final choosing = _engine.newGame(scenario: null);
+  shot('scenario-choice', choosing, [], folder: scenarioShots, choosing: true);
+  final levelTwo = choosing.copyWith(
+    story: choosing.story.copyWith(goalsReached: {'first_million'}),
+  );
   shot(
-    'scenario-choice',
-    choosing.copyWith(
-      story: choosing.story.copyWith(goalsReached: {'first_million'}),
-    ),
+    'scenario-level-2',
+    levelTwo,
     [],
     folder: scenarioShots,
     choosing: true,
+    scrollEnd: true,
   );
   shot(
     'scenario-story',
@@ -256,7 +259,9 @@ void main() {
     folder: scenarioShots,
     work: 1,
   );
-  final hard = _engine.newGame(scenario: null);
+  final hard = choosing.copyWith(
+    story: choosing.story.copyWith(goalsReached: {'laid_off'}),
+  );
   shot(
     'hard-times',
     hard,

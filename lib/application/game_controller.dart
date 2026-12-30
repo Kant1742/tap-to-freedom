@@ -377,9 +377,10 @@ class GameController extends Notifier<GameState> {
       ref.read(welcomeEnabledProvider) ? null : classicScenarioId;
 
   /// Sets up the waiting life in scenario [id], or takes the choice back
-  /// (null). Does nothing once the life has started.
+  /// (null). Does nothing once the life has started, or while the scenario's
+  /// level is closed.
   void chooseScenario(String? id) {
-    if (_started) return;
+    if (_started || id != null && !_engine.isScenarioOpen(state, id)) return;
     // Nothing happened in this life yet, so it passes on only what earlier
     // lives left: stars, goals and store purchases.
     state = _engine.withNewAchievements(

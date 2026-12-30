@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme.dart';
 import '../../application/game_controller.dart';
 import '../../domain/scenario.dart';
+import '../../domain/scenario_rules.dart';
 import 'welcome.dart';
 
 /// The icon and colour of scenario [id].
@@ -27,17 +28,20 @@ import 'welcome.dart';
   _ => (Icons.eco_rounded, const Color(0xFF16A34A)),
 };
 
-/// The first screen of a new life: every scenario with its goal. Choosing
-/// one opens its story; the life starts from there.
+/// The first screen of a new life: the scenarios by level, with their goals.
+/// Choosing one opens its story; the life starts from there. Levels not open
+/// yet show what waits there.
 class ScenarioPicker extends ConsumerWidget {
   const ScenarioPicker({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final scenarios = ref.watch(gameEngineProvider).config.scenarios;
+    final engine = ref.watch(gameEngineProvider);
+    final scenarios = engine.config.scenarios;
     final reached = ref.watch(
       gameControllerProvider.select((s) => s.story.goalsReached),
     );
+    final open = engine.openLevel(reached);
     final theme = Theme.of(context);
     return ColoredBox(
       key: const Key('scenario-picker'),
@@ -61,21 +65,104 @@ class ScenarioPicker extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 16),
-            for (final hard in [false, true]) ...[
-              if (hard)
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(4, 12, 4, 10),
-                  child: Text(
-                    'Hard times',
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
-                  ),
-                ),
-              for (final s in scenarios.where((s) => s.isHard == hard))
+            for (var level = 1; level <= scenarioLevels; level++) ...[
+              _LevelHeader(level, openLevel: open),
+              for (final s in scenarios.where((s) => s.level == level))
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
-                  child: _ScenarioCard(s, reached: reached.contains(s.id)),
+                  child: level <= open
+                      ? _ScenarioCard(s, reached: reached.contains(s.id))
+                      : _LockedCard(s),
                 ),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Starts a level, and says how to open it or the next one.
+class _LevelHeader extends StatelessWidget {
+  const _LevelHeader(this.level, {required this.openLevel});
+
+  final int level;
+  final int openLevel;
+
+  @override
+  Widget build(BuildContext context) {
+    final locked = level > openLevel;
+    final colors = Theme.of(context).colorScheme;
+    final hint = locked
+        ? 'Reach any level ${level - 1} goal to open.'
+        : level == openLevel && level < scenarioLevels
+        ? 'Reach any goal here to open level ${level + 1}.'
+        : null;
+    return Padding(
+      key: Key('level-$level'),
+      padding: EdgeInsets.fromLTRB(4, level == 1 ? 0 : 12, 4, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Level $level',
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
+          ),
+          if (hint != null)
+            Text(hint, style: TextStyle(color: colors.onSurfaceVariant)),
+        ],
+      ),
+    );
+  }
+}
+
+/// A scenario of a level that is not open yet.
+class _LockedCard extends StatelessWidget {
+  const _LockedCard(this.scenario);
+
+  final ScenarioSpec scenario;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Card(
+      key: Key('locked-${scenario.id}'),
+      color: colors.surfaceContainerHigh,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 24,
+              backgroundColor: colors.outlineVariant,
+              child: Icon(
+                Icons.lock_rounded,
+                color: colors.onSurfaceVariant,
+                size: 24,
+                semanticLabel: 'Locked',
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    scenario.name,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    scenario.tagline,
+                    style: TextStyle(color: colors.onSurfaceVariant),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
