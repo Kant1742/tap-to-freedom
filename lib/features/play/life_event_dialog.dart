@@ -28,19 +28,26 @@ class LifeEventPill extends ConsumerWidget {
         foregroundColor: Colors.white,
         elevation: 4,
       ),
-      onPressed: () => ref
-          .read(gameControllerProvider.notifier)
-          .whilePaused(
-            () => showDialog<void>(
-              context: context,
-              builder: (_) => LifeEventDialog(event: event),
-            ),
-          ),
+      onPressed: () => showLifeEvent(context, ref, event),
       icon: const Icon(Icons.mark_chat_unread_rounded, size: 18),
       label: Text(event.title, maxLines: 1, overflow: TextOverflow.ellipsis),
     );
   }
 }
+
+/// Opens [event] for an answer; time stands still meanwhile.
+Future<void> showLifeEvent(
+  BuildContext context,
+  WidgetRef ref,
+  LifeEventSpec event,
+) => ref
+    .read(gameControllerProvider.notifier)
+    .whilePaused(
+      () => showDialog<void>(
+        context: context,
+        builder: (_) => LifeEventDialog(event: event),
+      ),
+    );
 
 /// A life event: what happened, the answers, then how it turned out.
 class LifeEventDialog extends ConsumerStatefulWidget {

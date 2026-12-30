@@ -439,6 +439,11 @@ class GameController extends Notifier<GameState> {
     return (outcome, money);
   }
 
+  /// The player brings up having a child; the talk waits for an answer.
+  void askForChild() {
+    if (_engine.canAskForChild(state)) _apply(_engine.askForChild(state));
+  }
+
   /// The player has the list of awards open, so none of them is new.
   void awardsSeen() {
     final count = state.achievements.length;

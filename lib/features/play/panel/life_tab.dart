@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,10 +8,12 @@ import '../../../application/game_sounds.dart';
 import '../../../domain/booster.dart';
 import '../../../domain/career.dart';
 import '../../../domain/life.dart';
+import '../../../domain/life_event.dart';
 import '../../../domain/place_rules.dart';
 import '../../../domain/scenario_rules.dart';
 import '../../../domain/story_rules.dart';
 import '../../../domain/venture.dart';
+import '../life_event_dialog.dart';
 import '../widgets/life_bars.dart';
 import '../widgets/scene.dart';
 import 'booster_rows.dart';
@@ -64,6 +68,7 @@ class LifeTab extends ConsumerWidget {
         if (section == 1) ...[
           const SizedBox(height: 4),
           const _Home(),
+          const _ChildRow(),
           for (final category in LifeCategory.values) ...[
             Padding(
               padding: const EdgeInsets.only(top: 6, bottom: 2),
@@ -104,6 +109,53 @@ class _Home extends ConsumerWidget {
       cat: cat,
       dreams: dreams,
       place: place,
+    );
+  }
+}
+
+/// Having a child, when the player wants to. Gone once there is one, or
+/// when it is too late.
+class _ChildRow extends ConsumerWidget {
+  const _ChildRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final engine = ref.watch(gameEngineProvider);
+    final child = engine.childEvent;
+    final (age, partner, done, ready) = ref.watch(
+      gameControllerProvider.select(
+        (s) => (
+          engine.ageYears(s),
+          engine.hasPartner(s),
+          s.story.flags.contains(kidsFlag),
+          engine.canAskForChild(s),
+        ),
+      ),
+    );
+    if (child == null || done || age > child.maxAge) {
+      return const SizedBox.shrink();
+    }
+    return PanelRow(
+      key: const Key('child-row'),
+      icon: Icons.child_friendly_rounded,
+      color: const Color(0xFFEC4899),
+      dimmed: !partner || age < child.minAge,
+      title: 'Have a child',
+      subtitle: partner
+          ? 'Between ages ${child.minAge} and ${child.maxAge}'
+          : 'You need to meet someone first',
+      trailing: partner && age >= child.minAge
+          ? FilledButton(
+              key: const Key('have-child'),
+              onPressed: ready
+                  ? () {
+                      ref.read(gameControllerProvider.notifier).askForChild();
+                      unawaited(showLifeEvent(context, ref, child));
+                    }
+                  : null,
+              child: const Text('Talk'),
+            )
+          : LockBadge(partner ? 'Age ${child.minAge}' : 'Single'),
     );
   }
 }
