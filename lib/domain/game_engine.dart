@@ -19,6 +19,7 @@ import 'scenario_rules.dart';
 import 'skill.dart';
 import 'store_product.dart';
 import 'story_rules.dart';
+import 'venture.dart';
 import 'story_state.dart';
 import 'upgrade.dart';
 
@@ -31,6 +32,24 @@ final class GameRuleException implements Exception {
 
   @override
   String toString() => 'GameRuleException: $message';
+}
+
+/// How a forced sale paid back a debt that would have ended in prison.
+final class DebtSale {
+  const DebtSale({
+    required this.sold,
+    required this.debt,
+    required this.fine,
+    required this.left,
+  });
+
+  /// What everything sold brought in, after fees.
+  final Money sold;
+  final Money debt;
+  final Money fine;
+
+  /// Cash left once the debt and the fine were paid.
+  final Money left;
 }
 
 /// The rules of the game as pure functions: state in, new state out.
@@ -386,6 +405,49 @@ final class GameEngine {
   /// Whether debt has lasted long enough for the prison countdown to show.
   bool isPrisonNear(GameState state) =>
       state.balance.isNegative && state.life.debtDays >= config.debtWarningDays;
+
+  /// The fine for a debt paid back by a forced sale.
+  Money debtFine(GameState state) => state.balance.isNegative
+      ? Money.cents(-state.balance.cents * config.debtFinePercent ~/ 100)
+      : Money.zero;
+
+  /// Sells everything that can be sold, pays the debt with a fine and wipes
+  /// the countdown to prison. Null if that does not bring enough money.
+  ///
+  /// Frozen investments, a running deal, the team and dreams cannot be sold.
+  (GameState, DebtSale)? forcedSale(GameState state) {
+    if (!state.balance.isNegative) return null;
+    final debt = -state.balance;
+    final fine = debtFine(state);
+    var next = state;
+    if (next.deposit > Money.zero) {
+      next = withdrawFromBank(next, next.deposit);
+    }
+    for (final MapEntry(key: id, value: holding) in state.holdings.entries) {
+      if (holding.value > Money.zero && !isInvestmentBlocked(state, id)) {
+        next = sell(next, id, 100);
+      }
+    }
+    while (next.optionContracts.isNotEmpty) {
+      next = sellOption(next, 0);
+    }
+    // A business built on another one is sold before it.
+    while (true) {
+      final business = ownedVentures(
+        next,
+        VentureGroup.business,
+      ).where((v) => canSellVenture(next, v.id)).firstOrNull;
+      if (business == null) break;
+      next = sellVenture(next, business.id);
+    }
+    final sold = next.balance - state.balance;
+    final left = next.balance - fine;
+    if (left.isNegative) return null;
+    return (
+      next.copyWith(balance: left, life: next.life.copyWith(debtDays: 0)),
+      DebtSale(sold: sold, debt: debt, fine: fine, left: left),
+    );
+  }
 
   /// Days left of the parents paying at least half of the living costs.
   int halfPaidDaysLeft(GameState state) {
@@ -785,7 +847,10 @@ final class GameEngine {
 
   /// The end of a game day for body and mind: happiness and health move,
   /// streaks are counted, and every 90 days the holiday refills energy.
-  GameState _lifeDay(GameState state) {
+  GameState _lifeDay(
+    GameState state,
+    void Function(DebtSale sale)? onDebtSale,
+  ) {
     final life = state.life;
     final worth = netWorth(state).cents;
     final exhaustions = min(
@@ -816,8 +881,13 @@ final class GameEngine {
         spending > Money.zero && passiveIncomePerDay(state) >= spending;
     final day = state.elapsedMinutes ~/ GameConfig.minutesPerDay;
     final debtDays = inDebt ? life.debtDays + 1 : max(0, life.debtDays - 2);
-    final next = state.copyWith(
-      story: debtDays >= config.debtPrisonDays
+    // Too long in debt: whatever the player owns pays it back. Only someone
+    // who does not own enough goes to prison.
+    final tooLong = inDebt && debtDays >= config.debtPrisonDays;
+    final rescue = tooLong ? forcedSale(state) : null;
+    if (rescue != null) onDebtSale?.call(rescue.$2);
+    final next = (rescue?.$1 ?? state).copyWith(
+      story: tooLong && rescue == null
           ? state.story.copyWith(flags: {...state.story.flags, prisonFlag})
           : null,
       life: life.copyWith(
@@ -831,7 +901,7 @@ final class GameEngine {
             : 0,
         freeDays: free ? life.freeDays + 1 : 0,
         debtFreeDays: inDebt ? 0 : life.debtFreeDays + 1,
-        debtDays: debtDays,
+        debtDays: rescue == null ? debtDays : 0,
         effects: [
           for (final e in life.effects)
             if (e.untilMinute > state.elapsedMinutes) e,
@@ -929,8 +999,13 @@ final class GameEngine {
 
   /// Lets [minutes] of in-game time pass: pays deposit interest and charges
   /// living costs. Fractions of a cent carry over, so results are exact no
-  /// matter how time is split into steps.
-  GameState advance(GameState state, int minutes) {
+  /// matter how time is split into steps. [onDebtSale] hears about a forced
+  /// sale that saved the player from prison.
+  GameState advance(
+    GameState state,
+    int minutes, {
+    void Function(DebtSale sale)? onDebtSale,
+  }) {
     if (minutes < 0) {
       throw ArgumentError.value(minutes, 'minutes', 'must not be negative');
     }
@@ -947,7 +1022,7 @@ final class GameEngine {
       current = _advanceWithinDay(current, step);
       if (current.elapsedMinutes % GameConfig.minutesPerDay == 0) {
         current = countGoalDay(
-          hardTimesDay(_lifeDay(storyDay(_marketDay(current)))),
+          hardTimesDay(_lifeDay(storyDay(_marketDay(current)), onDebtSale)),
         );
       }
       left -= step;

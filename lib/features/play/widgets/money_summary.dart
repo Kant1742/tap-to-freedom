@@ -55,7 +55,8 @@ class MoneySummary extends ConsumerWidget {
                       !inDebt
                           ? 'Cash'
                           : engine.isPrisonNear(state)
-                          ? 'In debt: prison in ${engine.daysToPrison(state)} '
+                          ? '${engine.forcedSale(state) == null ? 'In debt: prison' : 'Forced sale'} '
+                                'in ${engine.daysToPrison(state)} '
                                 '${engine.daysToPrison(state) == 1 ? 'day' : 'days'}'
                           : 'In debt: work to pay it off',
                       key: const Key('cash-label'),

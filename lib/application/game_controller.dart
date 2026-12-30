@@ -128,6 +128,7 @@ class GameController extends Notifier<GameState> {
       dividendNotice.dispose();
       holidayNotice.dispose();
       storyNotice.dispose();
+      debtSaleNotice.dispose();
     });
     final engine = ref.read(gameEngineProvider);
     _lastSaved = loaded;
@@ -240,6 +241,9 @@ class GameController extends Notifier<GameState> {
     _startTicker(_interval);
   }
 
+  /// Whether game time is passing right now.
+  bool get isRunning => _ticker != null;
+
   bool _replacedByUpdate = false;
 
   /// Whether this new life replaces one from older rules, so the welcome
@@ -307,6 +311,10 @@ class GameController extends Notifier<GameState> {
   /// How a project or deal just ended, for a notice. The notice clears it.
   final ValueNotifier<String?> storyNotice = ValueNotifier(null);
 
+  /// A forced sale that just paid back the debt, for a message. The message
+  /// clears it.
+  final ValueNotifier<DebtSale?> debtSaleNotice = ValueNotifier(null);
+
   /// Dividends paid so far by all investments that pay them.
   Money _dividends(GameState s) => _engine.config.investments
       .where((i) => i.kind == InvestmentKind.market)
@@ -358,6 +366,7 @@ class GameController extends Notifier<GameState> {
     dividendNotice.value = null;
     holidayNotice.value = null;
     storyNotice.value = null;
+    debtSaleNotice.value = null;
     _lastSaved = null;
     _startTicker(_interval);
     await save();
@@ -531,8 +540,17 @@ class GameController extends Notifier<GameState> {
 
   /// Advances the game by one tick. Called by the timer; public for tests.
   @visibleForTesting
-  void tick() =>
-      _apply(_engine.advance(state, _engine.config.gameMinutesPerTick));
+  void tick() {
+    DebtSale? sale;
+    _apply(
+      _engine.advance(
+        state,
+        _engine.config.gameMinutesPerTick,
+        onDebtSale: (s) => sale = s,
+      ),
+    );
+    if (sale != null && !state.isOver) debtSaleNotice.value = sale;
+  }
 
   void _startTicker(Duration interval) {
     if (!_started || _pauses > 0 || stateOrNull?.isOver == true) return;

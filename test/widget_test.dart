@@ -853,10 +853,76 @@ void main() {
 
     for (var i = 0; i < 50 * 24; i++) {
       await tester.pump(const Duration(seconds: 1));
+      // Someone who only watches still touches the screen now and then.
+      if (i % 200 == 0) await tester.tapAt(const Offset(1, 1));
     }
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('game-over')), findsOneWidget);
     expect(find.text('You went to prison'), findsOneWidget);
+  });
+
+  testWidgets('a debt is paid by selling everything instead of prison', (
+    tester,
+  ) async {
+    final life = const GameEngine(roundNumbers).newGame();
+    await startApp(
+      tester,
+      saved: life.copyWith(
+        balance: const Money.dollars(-10000),
+        deposit: const Money.dollars(1000000),
+        wealthMilestones: roundNumbers.wealthMilestones.length,
+        life: life.life.copyWith(debtDays: roundNumbers.debtPrisonDays - 1),
+      ),
+    );
+    expect(_text(tester, 'cash-label'), 'Forced sale in 1 day');
+    for (var i = 0; i < 24; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('debt-sale')), findsOneWidget);
+    expect(find.byKey(const Key('game-over')), findsNothing);
+    final minutes = _elapsedMinutes(tester);
+    await tester.pump(const Duration(seconds: 3));
+    expect(_elapsedMinutes(tester), minutes);
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('debt-sale')),
+        matching: find.text('Got it'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 2));
+    expect(_elapsedMinutes(tester), greaterThan(minutes));
+  });
+
+  testWidgets('five minutes without a touch pause the game', (tester) async {
+    await startApp(
+      tester,
+      saved: const GameEngine(roundNumbers).newGame().copyWith(
+        balance: const Money.dollars(1000000),
+        wealthMilestones: roundNumbers.wealthMilestones.length,
+      ),
+    );
+    await tester.pump(const Duration(minutes: 4));
+    // A touch starts the five minutes again.
+    await tester.tapAt(const Offset(1, 1));
+    await tester.pump(const Duration(minutes: 4));
+    expect(find.byKey(const Key('idle-pause')), findsNothing);
+    await tester.pump(const Duration(minutes: 1));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('idle-pause')), findsOneWidget);
+    final minutes = _elapsedMinutes(tester);
+    await tester.pump(const Duration(minutes: 30));
+    expect(_elapsedMinutes(tester), minutes);
+    // Only the button goes on.
+    await tester.tapAt(const Offset(1, 1));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('idle-pause')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('idle-continue')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('idle-pause')), findsNothing);
+    await tester.pump(const Duration(seconds: 2));
+    expect(_elapsedMinutes(tester), greaterThan(minutes));
   });
 
   testWidgets('the last year of a goal is announced, then it is over', (
