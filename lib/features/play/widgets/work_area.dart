@@ -48,7 +48,7 @@ class WorkArea extends ConsumerStatefulWidget {
 class _WorkAreaState extends ConsumerState<WorkArea>
     with TickerProviderStateMixin {
   late final CharacterMotion _motion = CharacterMotion(
-    look: CharacterLook.of(_role(ref.read(gameControllerProvider))),
+    look: _look(ref.read(gameControllerProvider)),
   );
   late final Ticker _ticker = createTicker(_tick);
   Duration _ticked = Duration.zero;
@@ -76,7 +76,10 @@ class _WorkAreaState extends ConsumerState<WorkArea>
 
   GameEngine get _engine => ref.read(gameEngineProvider);
 
-  String _role(GameState state) => _engine.career(state).role.name;
+  CharacterLook _look(GameState state) => CharacterLook.of(
+    _engine.career(state).role.name,
+    age: _engine.ageYears(state),
+  );
 
   CharacterMood _mood(GameState state) {
     if (_engine.isNapping(state)) return CharacterMood.asleep;
@@ -84,7 +87,7 @@ class _WorkAreaState extends ConsumerState<WorkArea>
     // is enough to work with again.
     final wasTired = _motion.mood == CharacterMood.tired;
     if (_engine.isTired(state) ||
-        wasTired && state.life.energy < 8 * lifePoint) {
+        wasTired && state.life.energy < 12 * lifePoint) {
       return CharacterMood.tired;
     }
     return state.life.happiness < _engine.config.lowHappiness * lifePoint
@@ -131,7 +134,7 @@ class _WorkAreaState extends ConsumerState<WorkArea>
   }
 
   void _celebrate(String role) {
-    _motion.cheer(CharacterLook.of(role));
+    _motion.cheer(_look(ref.read(gameControllerProvider)));
     _wake();
     setState(() {
       _promotion++;
@@ -164,19 +167,22 @@ class _WorkAreaState extends ConsumerState<WorkArea>
     final career = ref.watch(
       gameControllerProvider.select((s) => engine.career(s)),
     );
-    ref.listen(gameControllerProvider.select((s) => engine.roleIndex(s)), (
-      before,
-      after,
-    ) {
-      // The role a scenario starts in is not a promotion.
-      if (before == null ||
-          after <= before ||
-          ref.read(gameControllerProvider.notifier).waitingToStart) {
-        _motion.dress(CharacterLook.of(careerLadder[after].name));
-        return;
-      }
-      _celebrate(careerLadder[after].name);
-    });
+    ref.listen(
+      gameControllerProvider.select(
+        (s) => (engine.roleIndex(s), engine.ageYears(s)),
+      ),
+      (before, after) {
+        // A birthday is not a promotion, and neither is the role a scenario
+        // starts in.
+        if (before == null ||
+            after.$1 <= before.$1 ||
+            ref.read(gameControllerProvider.notifier).waitingToStart) {
+          _motion.dress(_look(ref.read(gameControllerProvider)));
+          return;
+        }
+        _celebrate(careerLadder[after.$1].name);
+      },
+    );
     ref.listen(gameControllerProvider.select(_owned), (before, after) {
       if (before == null || after <= before) return;
       if (ref.read(gameControllerProvider.notifier).waitingToStart) return;

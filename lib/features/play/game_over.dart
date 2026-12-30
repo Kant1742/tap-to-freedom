@@ -66,6 +66,7 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
       ),
     };
     final stars = engine.starsEarned(state);
+    final nextStars = engine.starsForNextLife(state);
     final years = state.elapsedMinutes ~/ GameConfig.minutesPerYear;
     final scenario = engine.scenarioOf(state);
     final summary = [
@@ -179,22 +180,25 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
                         color: colors.primary,
                       ),
                     ),
-                    SizedBox(
-                      height: 260,
-                      child: PageView(
-                        key: const Key('game-over-pages'),
-                        controller: _pages,
-                        onPageChanged: (i) => setState(() => _page = i),
-                        children: [
-                          for (final (_, rows) in pages)
-                            ListView(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                                vertical: 6,
+                    // Lower on a small phone.
+                    Flexible(
+                      child: SizedBox(
+                        height: 260,
+                        child: PageView(
+                          key: const Key('game-over-pages'),
+                          controller: _pages,
+                          onPageChanged: (i) => setState(() => _page = i),
+                          children: [
+                            for (final (_, rows) in pages)
+                              ListView(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                  vertical: 6,
+                                ),
+                                children: rows,
                               ),
-                              children: rows,
-                            ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                     Row(
@@ -216,16 +220,25 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
                       ],
                     ),
                     const SizedBox(height: 12),
+                    if (nextStars > 0) ...[
+                      Text(
+                        'Your next life starts with '
+                        '+${nextStars * engine.config.tapPercentPerStar}% '
+                        'per tap and an extra '
+                        '${engine.config.cashPerStar.times(nextStars).formatCompact()}.',
+                        key: const Key('next-life-bonus'),
+                        textAlign: TextAlign.center,
+                        style: text.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
                     FilledButton(
                       key: const Key('new-life'),
                       onPressed: () =>
                           ref.read(welcomeProvider.notifier).startNewLife(),
-                      child: Text(
-                        stars > 0
-                            ? 'Start a new life with $stars more '
-                                  '${stars == 1 ? 'star' : 'stars'}'
-                            : 'Start a new life',
-                      ),
+                      child: const Text('Start a new life'),
                     ),
                   ],
                 ),

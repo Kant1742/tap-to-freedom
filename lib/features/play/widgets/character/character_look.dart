@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
-enum HairCut { messy, crop, sweep, slick }
+enum HairCut { messy, sidePart, quiff, brushUp, waves, swept }
 
 /// What the character wears in one career role.
 @immutable
@@ -25,11 +25,10 @@ class CharacterLook {
     this.sneakers = false,
     this.pocketSquare,
     this.watch,
-    this.sunglasses = false,
   });
 
-  /// Age in years: the jaw grows a little stronger with age, clean-shaven
-  /// and still young at 35.
+  /// Age in years: the face gets longer and lined and the hair grey, but
+  /// always clean-shaven.
   final int age;
 
   /// The hoodie or the shirt.
@@ -50,9 +49,34 @@ class CharacterLook {
   final bool sneakers;
   final Color? pocketSquare;
   final Color? watch;
-  final bool sunglasses;
 
-  static CharacterLook of(String role) => _looks[role] ?? _looks['Trainee']!;
+  /// What the character wears as a [role]; the age is the usual one for the
+  /// role, if not given.
+  static CharacterLook of(String role, {int? age}) {
+    final look = _looks[role] ?? _looks['Trainee']!;
+    return age == null || age == look.age ? look : look._aged(age);
+  }
+
+  CharacterLook _aged(int age) => CharacterLook(
+    age: age,
+    top: top,
+    trousers: trousers,
+    shoes: shoes,
+    hair: hair,
+    jacket: jacket,
+    tie: tie,
+    vest: vest,
+    hoodie: hoodie,
+    lanyard: lanyard,
+    backpack: backpack,
+    rolledSleeves: rolledSleeves,
+    badge: badge,
+    glasses: glasses,
+    coffee: coffee,
+    sneakers: sneakers,
+    pocketSquare: pocketSquare,
+    watch: watch,
+  );
 
   static const Color _white = Color(0xFFF8FAFC);
   static const Color _gold = Color(0xFFFBBF24);
@@ -76,7 +100,7 @@ class CharacterLook {
       top: Color(0xFF60B8F5),
       trousers: Color(0xFFC9A271),
       shoes: Color(0xFFF8FAFC),
-      hair: HairCut.crop,
+      hair: HairCut.messy,
       rolledSleeves: true,
       badge: true,
       sneakers: true,
@@ -86,17 +110,17 @@ class CharacterLook {
       top: _white,
       trousers: Color(0xFF35425E),
       shoes: Color(0xFF7C4A2D),
-      hair: HairCut.sweep,
+      hair: HairCut.brushUp,
       tie: Color(0xFF2563EB),
       glasses: true,
       coffee: true,
     ),
     'Senior': CharacterLook(
-      age: 25,
+      age: 24,
       top: _white,
       trousers: Color(0xFF5B6478),
       shoes: Color(0xFF5B3522),
-      hair: HairCut.sweep,
+      hair: HairCut.waves,
       jacket: Color(0xFF6E788E),
       tie: Color(0xFFE11D48),
     ),
@@ -105,18 +129,18 @@ class CharacterLook {
       top: _white,
       trousers: Color(0xFF2F4A46),
       shoes: Color(0xFF4A2A1B),
-      hair: HairCut.slick,
+      hair: HairCut.sidePart,
       jacket: Color(0xFF38605A),
       tie: Color(0xFFB45309),
       pocketSquare: Color(0xFFFDE68A),
       watch: Color(0xFFCBD5E1),
     ),
     'General Partner': CharacterLook(
-      age: 30,
+      age: 37,
       top: _white,
       trousers: Color(0xFF223C8F),
       shoes: Color(0xFF3B2216),
-      hair: HairCut.slick,
+      hair: HairCut.quiff,
       jacket: Color(0xFF2A4BB0),
       vest: Color(0xFF3B62D6),
       tie: Color(0xFF8B5CF6),
@@ -124,16 +148,15 @@ class CharacterLook {
       watch: _gold,
     ),
     'Executive': CharacterLook(
-      age: 35,
+      age: 52,
       top: _white,
       trousers: Color(0xFF1C2130),
       shoes: Color(0xFF11131C),
-      hair: HairCut.slick,
+      hair: HairCut.swept,
       jacket: Color(0xFF262C3F),
       tie: _gold,
       pocketSquare: _gold,
       watch: _gold,
-      sunglasses: true,
     ),
   };
 }
