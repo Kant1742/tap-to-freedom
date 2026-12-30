@@ -85,7 +85,8 @@ const List<InvestmentSpec> defaultInvestments = [
     description:
         'You lend money to governments and big companies, and they pay you '
         'interest every day. The price dips when interest rates rise and '
-        'climbs when they fall. Once in a while a borrower cannot pay back.',
+        'climbs when they fall. Once in a while a borrower cannot pay you '
+        'back.',
     kind: InvestmentKind.bond,
     skillId: 'bonds',
     requiredSkillLevel: 3,

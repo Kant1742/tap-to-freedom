@@ -115,7 +115,11 @@ DetailsCard energyDetails(BuildContext context, WidgetRef ref) {
         '${points(state.life.energy)} / ${points(engine.maxEnergy(state))}',
       ),
       ('Refill', '${refill.toStringAsFixed(1)} a second'),
-      ('Ran out today', '${state.life.exhaustionsToday} times'),
+      (
+        'Ran out today',
+        '${state.life.exhaustionsToday} '
+            '${state.life.exhaustionsToday == 1 ? 'time' : 'times'}',
+      ),
       if (engine.isNapping(state))
         (
           'Asleep',
@@ -129,7 +133,7 @@ DetailsCard energyDetails(BuildContext context, WidgetRef ref) {
     ],
     note:
         'Better housing refills faster, unhappiness refills slower, and '
-        'every holiday trip refills it all.',
+        'every vacation refills it all.',
   );
 }
 
@@ -147,7 +151,7 @@ DetailsCard happinessDetails(BuildContext context, WidgetRef ref) {
         'taps earn ${c.highHappinessTapPercent - 100}% more.',
     facts: [
       ('Happiness', '${points(state.life.happiness)} / 100'),
-      ('Moving now', '${signedPerWeek(state.life.happinessTrend)} a week'),
+      ('Change now', '${signedPerWeek(state.life.happinessTrend)} a week'),
       (
         'From how you live',
         '${signedPerMonth(engine.choicesHappinessPerDay(state))} a month',
@@ -178,7 +182,7 @@ DetailsCard healthDetails(BuildContext context, WidgetRef ref) {
     facts: [
       ('Health', '${points(state.life.health)} / 100'),
       (
-        'Moving now',
+        'Change now',
         '${signedPerWeek(-engine.healthLossPerDay(state))} a week',
       ),
       ('Falling now', '${yearly.toStringAsFixed(1)} a year'),
@@ -193,10 +197,10 @@ DetailsCard healthDetails(BuildContext context, WidgetRef ref) {
 /// What speeds up health loss right now.
 String healthNote(GameEngine engine, GameState state) {
   final parts = [
-    'Better food and health care slow it down.',
-    if (state.balance.isNegative) 'Debt doubles it.',
+    'Better food and health care slow the decline.',
+    if (state.balance.isNegative) 'Debt makes health fall twice as fast.',
     if (state.life.happiness < engine.config.lowHappiness * lifePoint)
-      'Being unhappy speeds it up.',
+      'Being unhappy makes it fall faster too.',
     if (state.life.health < 40 * lifePoint)
       'Low health makes health care pricier and lowers max energy.',
   ];

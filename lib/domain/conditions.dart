@@ -119,7 +119,7 @@ const Conditions warConditions = Conditions(
   eventPausePercent: 50,
   notes: [
     'Stocks, options and ETFs are blocked. Nobody knows for how long.',
-    'Happiness is cut in half: it never gets above 50.',
+    'Happiness never gets above 50.',
     'Foreign companies left: no large projects, gigs pay half, and some '
         'businesses are gone.',
     'Strangers online hate you for your passport.',
@@ -138,17 +138,17 @@ const Conditions warConditions = Conditions(
   blockedPlaces: {abroadPlaceId},
 );
 
-/// Your country was attacked by its neighbour.
+/// Your country was attacked by its neighbor.
 const Conditions invadedConditions = Conditions(
   flag: invadedFlag,
-  label: 'Stay in',
+  label: 'Under attack',
   eventPausePercent: 50,
   notes: [
     'Electricity works 15 hours a day, so your team and businesses earn '
         'a third less.',
     'You cannot leave the house, or you will be mobilized: no trips, runs '
         'or friends.',
-    'Happiness is cut in half: it never gets above 50.',
+    'Happiness never gets above 50.',
     'You earn 25% less per tap.',
   ],
   tapPercent: 75,
@@ -206,9 +206,11 @@ const Conditions hyperinflationConditions = Conditions(
   label: 'Inflation',
   eventPausePercent: 50,
   notes: [
-    'Prices rise 40% a year faster than usual, every single day.',
+    'Prices rise every day, adding 40% a year on top of normal '
+        'inflation.',
     'Your pay catches up only once a year.',
-    'Cash and the bank melt. Things that earn keep their value.',
+    'Cash and bank savings lose value fast. Things that earn money keep '
+        'theirs.',
   ],
   extraInflationBp: 4000,
   happinessBase: 45,
@@ -339,7 +341,7 @@ const List<LifeEventSpec> hardTimesEvents = [
       ]),
       EventChoice('Light a candle', [
         EventOutcome('You work until the wax runs out.', energy: -20),
-        EventOutcome('The neighbours bring soup and a guitar.', happiness: 6),
+        EventOutcome('The neighbors bring soup and a guitar.', happiness: 6),
       ]),
     ],
   ),
@@ -434,7 +436,7 @@ const List<LifeEventSpec> hardTimesEvents = [
     choices: [
       EventChoice('Stay in bed for two weeks', [
         EventOutcome(
-          'Slow days, soup, old films. You recover.',
+          'Slow days, soup, old movies. You recover.',
           health: -2,
           effect: TimedEffectKind.tapLess,
           effectPercent: 30,
@@ -449,7 +451,7 @@ const List<LifeEventSpec> hardTimesEvents = [
   // Hyperinflation.
   LifeEventSpec(
     id: 'price_tags',
-    title: 'The price changed while you queued',
+    title: 'The price changed while you stood in line',
     text: 'The man in front of you is paying for bread with a brick of cash.',
     needs: [hyperinflationFlag],
     choices: [

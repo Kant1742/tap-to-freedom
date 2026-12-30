@@ -199,8 +199,8 @@ class VentureRow extends ConsumerWidget {
           flavor: v.description,
           description: switch (v.group) {
             VentureGroup.team =>
-              'Works every day without your energy, also on your projects. '
-                  'Earns more as you earn more per tap.',
+              'Works every day without using your energy, and helps with your '
+                  'projects. Earns more as you earn more per tap.',
             VentureGroup.business =>
               'Brings money every day, whether you work or not. The price '
                   'and the income follow inflation.',
@@ -258,6 +258,7 @@ class ProjectSection extends ConsumerWidget {
     if (!engine.projectsOpen(s)) return const SizedBox.shrink();
     final project = s.story.project;
     if (project != null) {
+      final tapsLeft = (project.workLeft / 100).ceil();
       final days =
           (project.untilMinute - s.elapsedMinutes) ~/ GameConfig.minutesPerDay;
       final late = days * 100 < project.size.days * 25;
@@ -304,7 +305,7 @@ class ProjectSection extends ConsumerWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              '${(project.workLeft / 100).ceil()} taps to go · '
+              '$tapsLeft ${tapsLeft == 1 ? 'tap' : 'taps'} to go · '
               '$days ${days == 1 ? 'day' : 'days'} left',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: late ? AppTheme.loss : null,
@@ -385,8 +386,8 @@ class DealSection extends ConsumerWidget {
             color: _color,
             title: '${risk.label} deal · ${risk.chancePercent}% to win',
             subtitle:
-                'Pays x${risk.winPercent / 100}, or '
-                '${risk.losePercent == 0 ? 'nothing' : 'x${risk.losePercent / 100}'}'
+                'Pays ${risk.winPercent / 100}x, or '
+                '${risk.losePercent == 0 ? 'nothing' : '${risk.losePercent / 100}x'}'
                 ' · ${risk.description}',
             trailing: PriceButton.price(
               key: Key('deal-${risk.name}'),

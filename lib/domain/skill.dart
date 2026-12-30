@@ -61,7 +61,8 @@ const List<SkillSpec> defaultSkills = [
   SkillSpec(
     id: 'options',
     name: 'Options',
-    effect: 'Lower chance options expire worthless. Level 10 opens Options.',
+    effect:
+        'Lower chance of options expiring worthless. Level 10 opens Options.',
     group: SkillGroup.investing,
     baseCost: Money.dollars(600),
   ),

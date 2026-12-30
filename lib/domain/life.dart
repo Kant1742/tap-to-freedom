@@ -7,7 +7,7 @@ enum LifeCategory {
   housing('Housing'),
   food('Food'),
   healthCare('Health care'),
-  holidays('Holidays');
+  holidays('Vacations');
 
   const LifeCategory(this.label);
   final String label;
@@ -96,7 +96,7 @@ const List<LifeOptionSpec> defaultLifeOptions = [
   LifeOptionSpec(
     id: 'flat',
     category: LifeCategory.housing,
-    name: '2-room flat',
+    name: '2-room apartment',
     description: 'About \$2,700 a month. A real bedroom means real sleep.',
     costPerDay: Money.dollars(90),
     happinessPerDay: 15 * _p ~/ 600,
@@ -106,7 +106,7 @@ const List<LifeOptionSpec> defaultLifeOptions = [
   LifeOptionSpec(
     id: 'house',
     category: LifeCategory.housing,
-    name: 'House with garden',
+    name: 'House with a yard',
     description: 'Mortgage, tax and upkeep, about \$4,800 a month.',
     costPerDay: Money.dollars(160),
     happinessPerDay: 3 * _p ~/ 60,
@@ -185,7 +185,7 @@ const List<LifeOptionSpec> defaultLifeOptions = [
     id: 'good_insurance',
     category: LifeCategory.healthCare,
     name: 'Good insurance',
-    description: 'A gold plan with check-ups and a dentist.',
+    description: 'A gold plan with checkups and a dentist.',
     costPerDay: Money.dollars(22),
     healthSpeedPercent: 75,
     unlockRoleIndex: 3,

@@ -328,7 +328,7 @@ const List<AchievementSpec> defaultAchievements = [
   AchievementSpec(
     id: 'home_owner',
     title: 'Home sweet home',
-    description: 'Live in a house with a garden.',
+    description: 'Live in a house with a yard.',
     measure: _inHouse,
     goal: 1,
     unit: MeasureUnit.yesNo,

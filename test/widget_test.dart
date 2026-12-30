@@ -877,7 +877,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('goal-warning')), findsOneWidget);
     expect(
-      find.text('Be worth \$1 million before 24, or this life is over.'),
+      find.text('Be worth \$1 million before age 24, or this life is over.'),
       findsOneWidget,
     );
   });

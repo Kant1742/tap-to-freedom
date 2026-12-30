@@ -113,7 +113,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
             title: const Text('Start a new life'),
             subtitle: Text(
-              'Lose this life and begin again at 18. '
+              'End this life and choose a new one. '
               '${hasStore ? 'Settings and purchases stay.' : 'Settings stay.'}',
             ),
             onTap: () => _confirmNewLife(context, ref),

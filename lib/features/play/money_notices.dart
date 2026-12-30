@@ -71,7 +71,7 @@ class _MoneyNoticesState extends ConsumerState<MoneyNotices> {
           key: const Key('holiday-notice'),
           behavior: SnackBarBehavior.floating,
           duration: const Duration(seconds: 3),
-          content: Text('Holiday! $name refilled your energy.'),
+          content: Text('Vacation! $name refilled your energy.'),
         ),
       );
   }
@@ -87,7 +87,7 @@ class _MoneyNoticesState extends ConsumerState<MoneyNotices> {
           key: const Key('dividend-notice'),
           behavior: SnackBarBehavior.floating,
           duration: const Duration(seconds: 3),
-          content: Text('You gained +${amount.format()} in Dividends'),
+          content: Text('You received ${amount.format()} in dividends'),
         ),
       );
   }

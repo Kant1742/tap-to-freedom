@@ -34,7 +34,7 @@ const List<Tip> firstTimeTips = [
     title: 'Choose how you live',
     text:
         'In the Life tab you pick your home, food, health care and '
-        'holidays. Cheap choices save money but cost happiness and health. '
+        'vacations. Cheap choices save money but cost happiness and health. '
         'If health runs out, this life is over.',
   ),
   (
