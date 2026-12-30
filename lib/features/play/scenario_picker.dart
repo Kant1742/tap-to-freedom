@@ -69,7 +69,7 @@ class ScenarioPicker extends ConsumerWidget {
               _LevelHeader(level, openLevel: open),
               for (final s in scenarios.where((s) => s.level == level))
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.only(bottom: 6),
                   child: level <= open
                       ? _ScenarioCard(s, reached: reached.contains(s.id))
                       : _LockedCard(s),
@@ -100,13 +100,13 @@ class _LevelHeader extends StatelessWidget {
         : null;
     return Padding(
       key: Key('level-$level'),
-      padding: EdgeInsets.fromLTRB(4, level == 1 ? 0 : 12, 4, 10),
+      padding: EdgeInsets.fromLTRB(4, level == 1 ? 0 : 10, 4, 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'Level $level',
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
           ),
           if (hint != null)
             Text(hint, style: TextStyle(color: colors.onSurfaceVariant)),
@@ -128,48 +128,78 @@ class _LockedCard extends StatelessWidget {
     return Card(
       key: Key('locked-${scenario.id}'),
       color: colors.surfaceContainerHigh,
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: 24,
-              backgroundColor: colors.outlineVariant,
-              child: Icon(
-                Icons.lock_rounded,
-                color: colors.onSurfaceVariant,
-                size: 24,
-                semanticLabel: 'Locked',
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    scenario.name,
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w900,
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    scenario.tagline,
-                    style: TextStyle(color: colors.onSurfaceVariant),
-                  ),
-                ],
-              ),
-            ),
-          ],
+      child: _CardRow(
+        icon: Icons.lock_rounded,
+        iconLabel: 'Locked',
+        iconColor: colors.onSurfaceVariant,
+        circleColor: colors.outlineVariant,
+        title: Text(
+          scenario.name,
+          style: _nameStyle.copyWith(color: colors.onSurfaceVariant),
+        ),
+        line: Text(
+          scenario.tagline,
+          style: TextStyle(fontSize: 13, color: colors.onSurfaceVariant),
         ),
       ),
     );
   }
 }
 
+const TextStyle _nameStyle = TextStyle(
+  fontSize: 16,
+  fontWeight: FontWeight.w900,
+);
+
+/// A low row: the icon centered next to a title and one line.
+class _CardRow extends StatelessWidget {
+  const _CardRow({
+    required this.icon,
+    required this.iconColor,
+    required this.circleColor,
+    required this.title,
+    required this.line,
+    this.iconLabel,
+  });
+
+  final IconData icon;
+  final Color iconColor;
+  final Color circleColor;
+  final Widget title;
+  final Widget line;
+  final String? iconLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 19,
+            backgroundColor: circleColor,
+            child: Icon(
+              icon,
+              color: iconColor,
+              size: 21,
+              semanticLabel: iconLabel,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [title, line],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A scenario to choose: its name, reward and goal. Its story follows on the
+/// next page.
 class _ScenarioCard extends ConsumerWidget {
   const _ScenarioCard(this.scenario, {required this.reached});
 
@@ -179,7 +209,10 @@ class _ScenarioCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final (icon, color) = scenarioLook(scenario.id);
-    final colors = Theme.of(context).colorScheme;
+    final reward = experiencePerTap(
+      scenario.stars,
+      ref.watch(gameEngineProvider).config,
+    );
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -187,57 +220,46 @@ class _ScenarioCard extends ConsumerWidget {
         onTap: () => ref
             .read(gameControllerProvider.notifier)
             .chooseScenario(scenario.id),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        child: _CardRow(
+          icon: icon,
+          iconColor: Colors.white,
+          circleColor: color,
+          title: Row(
             children: [
-              CircleAvatar(
-                radius: 24,
-                backgroundColor: color,
-                child: Icon(icon, color: Colors.white, size: 26),
-              ),
-              const SizedBox(width: 14),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Row(
                   children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            scenario.name,
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        ),
-                        if (reached) ...[
-                          const SizedBox(width: 6),
-                          Icon(
-                            Icons.check_circle_rounded,
-                            key: Key('reached-${scenario.id}'),
-                            size: 20,
-                            color: AppTheme.gain,
-                            semanticLabel: 'Goal reached before',
-                          ),
-                        ],
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      scenario.tagline,
-                      style: TextStyle(color: colors.onSurfaceVariant),
-                    ),
-                    if (scenario.hasGoal) ...[
-                      const SizedBox(height: 6),
-                      GoalLine(scenario: scenario),
+                    Flexible(child: Text(scenario.name, style: _nameStyle)),
+                    if (reached) ...[
+                      const SizedBox(width: 6),
+                      Icon(
+                        Icons.check_circle_rounded,
+                        key: Key('reached-${scenario.id}'),
+                        size: 18,
+                        color: AppTheme.gain,
+                        semanticLabel: 'Goal reached before',
+                      ),
                     ],
                   ],
                 ),
               ),
+              const SizedBox(width: 8),
+              Text(
+                reward,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w900,
+                  color: AppTheme.gain,
+                ),
+              ),
             ],
+          ),
+          line: Text(
+            scenario.goalText,
+            style: TextStyle(
+              fontSize: 13,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
       ),
