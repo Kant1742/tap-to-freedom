@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/close_window.dart';
 import '../../app/theme.dart';
 import '../../application/game_controller.dart';
 import '../../application/game_sounds.dart';
@@ -138,7 +139,7 @@ class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
               const SizedBox(height: 12),
               FilledButton(
                 key: const Key('event-done'),
-                onPressed: () => Navigator.of(context).pop(),
+                onPressed: () => closeWindow(context),
                 child: const Text('Go on'),
               ),
             ],

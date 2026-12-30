@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/close_window.dart';
 import '../../application/game_controller.dart';
 
 /// Real time without a touch after which the game pauses.
@@ -101,7 +102,7 @@ class _ReadyDialog extends StatelessWidget {
       actions: [
         FilledButton(
           key: const Key('idle-continue'),
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () => closeWindow(context),
           child: const Text('Continue'),
         ),
       ],

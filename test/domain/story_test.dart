@@ -224,6 +224,42 @@ void main() {
       expect(engine.canAskForChild(parent), isFalse);
     });
 
+    test('only talking about a child changes nothing', () {
+      var s = at(3, age: 28);
+      s = s.copyWith(
+        story: s.story.copyWith(
+          flags: {partnerFlag},
+          nextEventMinute: s.elapsedMinutes + 5000,
+        ),
+      );
+      final after = engine.answerEvent(engine.askForChild(s), 1);
+      expect(after.story.pendingEvent, isNull);
+      expect(after.story.nextEventMinute, s.story.nextEventMinute);
+      expect(after.story.eventLog, s.story.eventLog);
+    });
+
+    test('school starts some time after the baby is born', () {
+      Set<String?> soon(List<String> log) {
+        final s = at(3, age: 28);
+        final parent = s.copyWith(
+          story: s.story.copyWith(
+            flags: {partnerFlag, kidsFlag},
+            eventLog: log,
+            nextEventMinute: 0,
+          ),
+        );
+        return {
+          for (var seed = 0; seed < 400; seed++)
+            engine.storyDay(parent.copyWith(rngSeed: seed)).story.pendingEvent,
+        };
+      }
+
+      final school = {'school', 'school_play'};
+      expect(soon(['child']).intersection(school), isEmpty);
+      expect(soon(['child', 'wallet', 'party']).intersection(school), isEmpty);
+      expect(soon(['child', 'a', 'b', 'c']).intersection(school), school);
+    });
+
     test('an answer that costs more than the cash is closed', () {
       final s = withEvent(at(0, dollars: 0), 'broken_laptop');
       expect(engine.canChoose(s, engine.pendingEvent(s)!.choices[0]), isFalse);

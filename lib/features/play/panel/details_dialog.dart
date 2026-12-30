@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/close_window.dart';
+
 /// Opens a details window, like the one for achievements. [builder] runs
 /// again whenever the game changes, so prices and levels stay current.
 /// A tap outside closes it.
@@ -60,75 +62,98 @@ class DetailsCard extends StatelessWidget {
                 key: const Key('details-close'),
                 tooltip: 'Close',
                 visualDensity: VisualDensity.compact,
-                onPressed: () => Navigator.of(context).pop(),
+                onPressed: () => closeWindow(context),
                 icon: const Icon(Icons.close_rounded),
               ),
             ),
-            Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: color.withValues(alpha: 0.15),
-              ),
-              child: Icon(icon, size: 34, color: color),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
-            ),
-            if (flavor != null) ...[
-              const SizedBox(height: 4),
-              Text(
-                flavor!,
-                key: const Key('details-flavor'),
-                textAlign: TextAlign.center,
-                style: text.bodyMedium?.copyWith(
-                  fontStyle: FontStyle.italic,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-            const SizedBox(height: 6),
-            Text(
-              description,
-              textAlign: TextAlign.center,
-              style: text.bodyLarge,
-            ),
-            if (facts.isNotEmpty) const SizedBox(height: 12),
-            for (final (label, value) in facts)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 3),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            // Scrolls on small phones; the buttons always show.
+            Flexible(
+              child: SingleChildScrollView(
+                child: Column(
                   children: [
-                    Expanded(child: Text(label)),
-                    const SizedBox(width: 12),
-                    Flexible(
-                      child: Text(
-                        value,
-                        textAlign: TextAlign.end,
-                        style: const TextStyle(fontWeight: FontWeight.w900),
+                    Container(
+                      width: 64,
+                      height: 64,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: color.withValues(alpha: 0.15),
+                      ),
+                      child: Icon(icon, size: 34, color: color),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      title,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w900,
                       ),
                     ),
+                    if (flavor != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        flavor!,
+                        key: const Key('details-flavor'),
+                        textAlign: TextAlign.center,
+                        style: text.bodyMedium?.copyWith(
+                          fontStyle: FontStyle.italic,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 6),
+                    Text(
+                      description,
+                      textAlign: TextAlign.center,
+                      style: text.bodyLarge,
+                    ),
+                    if (facts.isNotEmpty) const SizedBox(height: 12),
+                    for (final (label, value) in facts)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 3),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: Text(label)),
+                            const SizedBox(width: 12),
+                            Flexible(
+                              child: Text(
+                                value,
+                                textAlign: TextAlign.end,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    if (note != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        note!,
+                        textAlign: TextAlign.center,
+                        style: text.bodySmall,
+                      ),
+                    ],
                   ],
                 ),
               ),
-            if (note != null) ...[
-              const SizedBox(height: 8),
-              Text(note!, textAlign: TextAlign.center, style: text.bodySmall),
-            ],
+            ),
             const SizedBox(height: 16),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
+                  onPressed: () => closeWindow(context),
                   child: const Text('Close'),
                 ),
-                if (action != null) ...[const SizedBox(width: 8), action!],
+                if (action != null) ...[
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: FittedBox(fit: BoxFit.scaleDown, child: action),
+                  ),
+                ],
               ],
             ),
           ],

@@ -1,0 +1,176 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:tap_to_freedom/app/app.dart';
+import 'package:tap_to_freedom/application/game_controller.dart';
+import 'package:tap_to_freedom/domain/game_engine.dart';
+import 'package:tap_to_freedom/domain/game_state.dart';
+import 'package:tap_to_freedom/features/play/danger_warning.dart';
+import 'package:tap_to_freedom/features/play/lifestyle_creep.dart';
+import 'package:tap_to_freedom/features/play/panel/panel_row.dart';
+import 'package:tap_to_freedom/features/play/play_screen.dart';
+import 'package:tap_to_freedom/features/play/widgets/work_area.dart';
+
+import '../support/simulated_player.dart';
+
+/// The real game on the smallest phone, with the real font: nothing may run
+/// out of its box (a test fails by itself when something does).
+void main() {
+  const engine = GameEngine();
+  final rich = (SimulatedPlayer(
+    tapsPerSecond: 3,
+    seed: 1,
+  )..playUntil(0.9)).state;
+
+  setUpAll(() async {
+    final font = File('assets/fonts/Nunito.ttf').readAsBytesSync();
+    final loader = FontLoader('Nunito')
+      ..addFont(Future.value(font.buffer.asByteData()));
+    await loader.load();
+  });
+
+  Future<void> start(WidgetTester tester, GameState s, double scale) async {
+    tester.view
+      ..physicalSize = const Size(640, 1136)
+      ..devicePixelRatio = 2;
+    tester.platformDispatcher.textScaleFactorTestValue = scale;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          initialGameProvider.overrideWithValue(s),
+          welcomeEnabledProvider.overrideWithValue(false),
+          idleMotionProvider.overrideWithValue(false),
+          tickIntervalProvider.overrideWithValue(const Duration(days: 9)),
+        ],
+        child: const TapToFreedomApp(),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+  }
+
+  Future<void> settle(WidgetTester tester) async {
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+  }
+
+  for (final scale in [1.0, 1.3]) {
+    testWidgets('every row and its window fit, text x$scale', (tester) async {
+      await start(tester, rich, scale);
+      for (final tab in ['work', 'money', 'life', 'skills', 'profile']) {
+        await tester.tap(find.byKey(Key('tab-$tab')));
+        await tester.pump();
+        for (var i = 0; i < 3; i++) {
+          final section = find.byKey(Key('section-$i'));
+          if (section.evaluate().isEmpty) {
+            if (i > 0) break;
+          } else {
+            await tester.tap(section);
+          }
+          await settle(tester);
+          final rows = tester.widgetList<PanelRow>(find.byType(PanelRow));
+          for (final row in rows.toList()) {
+            if (row.onTap == null) continue;
+            row.onTap!();
+            await settle(tester);
+            final close = find.byKey(const Key('details-close'));
+            if (close.evaluate().isNotEmpty) {
+              expect(close.hitTestable(), findsOneWidget, reason: row.title);
+            }
+            tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+            await settle(tester);
+          }
+        }
+      }
+    });
+
+    testWidgets('the longest warnings fit, text x$scale', (tester) async {
+      await start(tester, rich, scale);
+      final context = tester.element(find.byType(PlayScreen));
+      for (final show in [
+        for (final role in ['Senior', 'Partner', 'Executive'])
+          () => showLifestyleCreep(context, role),
+        () => showDialog<void>(
+          context: context,
+          builder: (_) => const DebtWarning(),
+        ),
+        () => showDialog<void>(
+          context: context,
+          builder: (_) => const GoalWarning(),
+        ),
+      ]) {
+        unawaited(show());
+        await settle(tester);
+        Navigator.of(context).pop();
+        await settle(tester);
+      }
+    });
+  }
+
+  testWidgets('closing a window twice at once does not close the game', (
+    tester,
+  ) async {
+    await start(tester, rich, 1);
+    final row = find.byType(PanelRow).hitTestable().first;
+    await tester.tap(row);
+    await settle(tester);
+    final close = find.byKey(const Key('details-close'));
+    expect(close, findsOneWidget);
+    await tester.tap(close);
+    await tester.tap(close);
+    await settle(tester);
+    expect(close, findsNothing);
+    expect(find.byType(PlayScreen), findsOneWidget);
+  });
+
+  testWidgets('awards of a finished life do not show in the next one', (
+    tester,
+  ) async {
+    await start(tester, engine.newGame(), 1);
+    final game = ProviderScope.containerOf(
+      tester.element(find.byType(PlayScreen)),
+    ).read(gameControllerProvider.notifier);
+    for (var i = 0; i < 100; i++) {
+      game.click();
+    }
+    await settle(tester);
+    final window = find.byKey(const Key('achievement-window'));
+    expect(window, findsOneWidget);
+    unawaited(game.startNewLife());
+    await settle(tester);
+    expect(window, findsNothing);
+  });
+
+  testWidgets('a business shows the rank it waits for', (tester) async {
+    expect(engine.roleIndex(rich), lessThan(5));
+    final others = {
+      for (final v in engine.config.ventures)
+        if (v.id != 'building') v.id,
+    };
+    // The apartment it grows from is owned, but the rank is still too low.
+    await start(
+      tester,
+      rich.copyWith(story: rich.story.copyWith(ventures: others)),
+      1,
+    );
+    await tester.tap(find.byKey(const Key('tab-money')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('section-1')));
+    await settle(tester);
+    final row = find.byKey(const Key('venture-building'));
+    await tester.dragUntilVisible(
+      row,
+      find.byType(PanelRow).hitTestable().first,
+      const Offset(0, -60),
+    );
+    expect(
+      find.descendant(of: row, matching: find.text('General Partner')),
+      findsOneWidget,
+    );
+  });
+}

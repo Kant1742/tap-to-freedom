@@ -85,7 +85,7 @@ class CareerTab extends ConsumerWidget {
                     : 'Next role: ${next.name} in ${career.upgradesToNextRole} '
                           '${career.upgradesToNextRole == 1 ? 'upgrade' : 'upgrades'}',
                 key: const Key('next-role'),
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.bodySmall,
               ),
@@ -212,7 +212,7 @@ class _UpgradeRow extends ConsumerWidget {
         color: color,
         dimmed: true,
         title: upgrade.name,
-        subtitle: '+${rate.format()} per tap · unlocks at $role',
+        subtitle: '+${rate.format()} per tap',
         trailing: LockBadge(role),
         onTap: details,
       );

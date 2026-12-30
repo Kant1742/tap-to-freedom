@@ -68,7 +68,7 @@ class BankRow extends ConsumerWidget {
       icon: Icons.account_balance_rounded,
       color: _bankBlue,
       title: 'Bank deposit',
-      subtitle: '${_pct(rate)} a year · safe, open from the start',
+      subtitle: '${_pct(rate)} a year · safe, no skill needed',
       onTap: () => showBankSheet(context),
       trailing: deposit > Money.zero
           ? Text(

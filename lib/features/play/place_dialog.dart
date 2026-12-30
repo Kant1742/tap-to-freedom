@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/close_window.dart';
 import '../../app/theme.dart';
 import '../../application/game_controller.dart';
 import '../../application/game_sounds.dart';
@@ -113,7 +114,7 @@ class _PlaceCard extends ConsumerWidget {
                       .read(gameControllerProvider.notifier)
                       .choosePlace(place.id);
                   ref.read(gameSoundsProvider).purchase();
-                  Navigator.of(context).pop();
+                  closeWindow(context);
                 },
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -49,7 +49,7 @@ class ProfileTab extends ConsumerWidget {
               title: scenario.name,
               flavor: scenario.tagline,
               description: scenario.hasGoal
-                  ? '${scenario.goalText}.${scenario.beforeAge == null ? '' : ' If you miss it, this life is over.'}'
+                  ? '${scenario.goalText}.${engine.goalDaysLeft(s) == null ? '' : ' If you miss it, this life is over.'}'
                   : '${scenario.goal}.',
               facts: [
                 if (scenario.hasGoal) ('Goal', engine.goalProgress(s)),

@@ -105,6 +105,7 @@ final class GameConfig {
     this.firstEventDay = 60,
     this.eventEveryDays = const [110, 130, 150, 180, 200, 210, 220],
     this.eventRepeatGap = 14,
+    this.eventsBeforeSchool = 3,
     this.retireAge = 50,
     this.retireAnywayAge = 65,
     this.tapPercentPerStar = 2,
@@ -345,6 +346,9 @@ final class GameConfig {
   final int firstEventDay;
   final List<int> eventEveryDays;
   final int eventRepeatGap;
+
+  /// Life events between the birth of a child and its first day at school.
+  final int eventsBeforeSchool;
 
   /// The age from which the financially free, and everyone, can retire.
   final int retireAge;

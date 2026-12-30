@@ -95,6 +95,7 @@ class _SkillRow extends ConsumerWidget {
     }
 
     return PanelRow(
+      subtitleLines: 3,
       key: Key('skill-${skill.id}'),
       icon: icon,
       color: color,

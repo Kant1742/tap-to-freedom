@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/close_window.dart';
 import '../../../application/ads.dart';
 import '../../../application/game_controller.dart';
 import '../../../application/store.dart';
@@ -196,7 +197,7 @@ class _ProductRow extends StatelessWidget {
                   icon: null,
                   label: price!,
                   onPressed: () {
-                    Navigator.of(context).pop();
+                    closeWindow(context);
                     onBuy();
                   },
                 ),
@@ -295,7 +296,7 @@ class _AdRow extends ConsumerWidget {
               : FilledButton.icon(
                   key: const Key('details-watch'),
                   onPressed: () {
-                    Navigator.of(context).pop();
+                    closeWindow(context);
                     watch();
                   },
                   icon: const Icon(Icons.play_circle_rounded, size: 18),

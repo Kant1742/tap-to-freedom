@@ -22,9 +22,20 @@ class ScenarioGoalWindow extends ConsumerStatefulWidget {
 class _ScenarioGoalWindowState extends ConsumerState<ScenarioGoalWindow> {
   bool _shown = false;
 
-  void _changed(GoalStatus? before, GoalStatus after) {
-    if (before == null || before == after) return;
-    setState(() => _shown = after == GoalStatus.reached);
+  /// The level of scenarios this goal opened, if it did.
+  int? _opened;
+
+  void _changed(
+    (GoalStatus, Set<String>)? before,
+    (GoalStatus, Set<String>) after,
+  ) {
+    if (before == null || before.$1 == after.$1) return;
+    setState(() {
+      _shown = after.$1 == GoalStatus.reached;
+      _opened = ref
+          .read(gameEngineProvider)
+          .levelJustOpened(before.$2, after.$2);
+    });
     if (_shown) {
       ref.read(gameSoundsProvider).achievement();
       ref.read(gameHapticsProvider).medium();
@@ -34,14 +45,16 @@ class _ScenarioGoalWindowState extends ConsumerState<ScenarioGoalWindow> {
   @override
   Widget build(BuildContext context) {
     ref.listen(
-      gameControllerProvider.select((s) => s.story.goalStatus),
+      gameControllerProvider.select(
+        (s) => (s.story.goalStatus, s.story.goalsReached),
+      ),
       _changed,
     );
     if (!_shown) return const SizedBox.shrink();
     final engine = ref.watch(gameEngineProvider);
     final game = ref.read(gameControllerProvider);
     final scenario = engine.scenarioOf(game);
-    final opened = engine.levelJustOpened(game);
+    final opened = _opened;
     final (icon, color) = scenarioLook(scenario.id);
     return Material(
       type: MaterialType.transparency,

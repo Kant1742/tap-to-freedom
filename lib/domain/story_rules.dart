@@ -51,6 +51,17 @@ extension StoryRules on GameEngine {
       !conditionsOf(s).blockedVentures.contains(v.id) &&
       (v.requires == null || s.story.ventures.contains(v.requires));
 
+  /// Whether hard times keep [v] out of reach: blocked itself, or in need of
+  /// a business that is.
+  bool isVentureBlocked(GameState s, VentureSpec v) {
+    final blocked = conditionsOf(s).blockedVentures;
+    if (blocked.contains(v.id)) return true;
+    final first = v.requires;
+    return first != null &&
+        !s.story.ventures.contains(first) &&
+        isVentureBlocked(s, ventureById(first));
+  }
+
   bool canBuyVenture(GameState s, String id) =>
       !s.isOver &&
       !s.story.ventures.contains(id) &&
@@ -312,6 +323,13 @@ extension StoryRules on GameEngine {
     return s.copyWith(story: s.story.copyWith(pendingEvent: childEventId));
   }
 
+  /// A baby does not go to school at once: a few other things happen first.
+  bool _childIsAtSchool(GameState s) {
+    final log = s.story.eventLog;
+    final born = log.lastIndexOf(childEventId);
+    return born < 0 || log.length - born > config.eventsBeforeSchool;
+  }
+
   bool _canHappen(GameState s, LifeEventSpec e) {
     final log = s.story.eventLog;
     final age = ageYears(s);
@@ -322,6 +340,7 @@ extension StoryRules on GameEngine {
         age <= e.maxAge &&
         s.story.flags.containsAll(e.needs) &&
         !e.without.any(s.story.flags.contains) &&
+        (!e.schoolAge || _childIsAtSchool(s)) &&
         (!e.once || !log.contains(e.id)) &&
         // What is urgent may come back, but never twice in a row.
         (e.urgent && log.lastOrNull != e.id ||
@@ -411,6 +430,12 @@ extension StoryRules on GameEngine {
     final money = outcomeMoney(s, outcome) - eventCost(s, choice);
     final flags = {...s.story.flags, ?outcome.addFlag}
       ..remove(outcome.removeFlag);
+    // The player brought up having a child and then let it be: nothing
+    // happened, and the next event comes when it would have.
+    final onlyTalk =
+        event.id == childEventId &&
+        outcome.addFlag == null &&
+        s.elapsedMinutes < s.story.nextEventMinute;
     final effect = outcome.effect;
     final life = s.life;
     final paid = _pay(
@@ -418,8 +443,10 @@ extension StoryRules on GameEngine {
       money,
       s.story.copyWith(
         pendingEvent: null,
-        nextEventMinute: s.elapsedMinutes + _eventPause(s),
-        eventLog: [...s.story.eventLog, event.id],
+        nextEventMinute: onlyTalk
+            ? s.story.nextEventMinute
+            : s.elapsedMinutes + _eventPause(s),
+        eventLog: onlyTalk ? s.story.eventLog : [...s.story.eventLog, event.id],
         flags: flags,
         eventMoney: s.story.eventMoney + money,
       ),
@@ -554,7 +581,8 @@ extension StoryRules on GameEngine {
       ),
       life: fresh.life.copyWith(
         dayStartWorthCents:
-            (fresh.balance + config.cashPerStar.times(stars)).cents,
+            fresh.life.dayStartWorthCents +
+            config.cashPerStar.times(stars).cents,
       ),
     );
   }

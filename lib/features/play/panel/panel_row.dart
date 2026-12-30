@@ -15,6 +15,7 @@ class PanelRow extends StatelessWidget {
     required this.subtitle,
     this.trailing,
     this.dimmed = false,
+    this.subtitleLines = 2,
     this.onTap,
     this.titleColor,
     this.italicSubtitle = false,
@@ -36,10 +37,13 @@ class PanelRow extends StatelessWidget {
   final String subtitle;
   final Widget? trailing;
 
+  /// How many lines the subtitle may take on a narrow phone.
+  final int subtitleLines;
+
   /// Greys the row out, for things not reached yet.
   final bool dimmed;
 
-  /// Height of one row, used to size the panel to three rows.
+  /// The least height of one row, used to size the panel to three rows.
   static const double height = 62;
 
   @override
@@ -55,8 +59,9 @@ class PanelRow extends StatelessWidget {
   }
 
   Widget _row(BuildContext context, Color iconColor) {
-    return SizedBox(
-      height: height,
+    return ConstrainedBox(
+      // Taller when a small phone or large text needs more lines.
+      constraints: const BoxConstraints(minHeight: height),
       child: Row(
         children: [
           Container(
@@ -70,31 +75,34 @@ class PanelRow extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: dimmed
-                        ? Theme.of(context).colorScheme.outline
-                        : titleColor,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: dimmed
+                          ? Theme.of(context).colorScheme.outline
+                          : titleColor,
+                    ),
                   ),
-                ),
-                Text(
-                  subtitle,
-                  maxLines: italicSubtitle ? 2 : 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    fontStyle: italicSubtitle ? FontStyle.italic : null,
+                  Text(
+                    subtitle,
+                    maxLines: subtitleLines,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      fontStyle: italicSubtitle ? FontStyle.italic : null,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           if (trailing != null) ...[const SizedBox(width: 8), trailing!],

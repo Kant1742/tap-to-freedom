@@ -147,7 +147,9 @@ class _WorkAreaState extends ConsumerState<WorkArea>
     // Once the cheering has had its moment, explain what changed.
     _creep?.cancel();
     _creep = Timer(WorkArea.lifestyleNoticeDelay, () {
-      if (mounted) showLifestyleCreep(context, role);
+      if (mounted && !ref.read(gameControllerProvider).isOver) {
+        showLifestyleCreep(context, role);
+      }
     });
   }
 
@@ -260,94 +262,113 @@ class _WorkAreaState extends ConsumerState<WorkArea>
   }) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          SizedBox(
-            height: size,
-            child: Stack(
-              alignment: Alignment.center,
-              clipBehavior: Clip.none,
-              children: [
-                RepaintBoundary(
-                  child: AnimatedBuilder(
-                    animation: Listenable.merge([_bounce, _cheer]),
-                    builder: (context, _) {
-                      // A small hop on every tap: up a few pixels and a
-                      // touch bigger, without squashing the body.
-                      final t = sin(_bounce.value * pi);
-                      return Transform.translate(
-                        offset: Offset(0, -5 * t),
-                        child: Transform(
-                          key: const Key('tap-bounce'),
-                          alignment: Alignment.bottomCenter,
-                          transform: Matrix4.diagonal3Values(
-                            1 + 0.025 * t,
-                            1 + 0.025 * t,
-                            1,
-                          ),
-                          child: Character(
-                            role: career.role.name,
-                            size: size,
-                            cheering: _cheer.isAnimating && _cheer.value < 0.9,
-                            motion: _motion,
-                          ),
+      // Large text needs a little more room than a small phone has.
+      child: Center(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                height: size,
+                child: Stack(
+                  alignment: Alignment.center,
+                  clipBehavior: Clip.none,
+                  children: [
+                    RepaintBoundary(
+                      child: AnimatedBuilder(
+                        animation: Listenable.merge([_bounce, _cheer]),
+                        builder: (context, _) {
+                          // A small hop on every tap: up a few pixels and a
+                          // touch bigger, without squashing the body.
+                          final t = sin(_bounce.value * pi);
+                          return Transform.translate(
+                            offset: Offset(0, -5 * t),
+                            child: Transform(
+                              key: const Key('tap-bounce'),
+                              alignment: Alignment.bottomCenter,
+                              transform: Matrix4.diagonal3Values(
+                                1 + 0.025 * t,
+                                1 + 0.025 * t,
+                                1,
+                              ),
+                              child: Character(
+                                role: career.role.name,
+                                size: size,
+                                cheering:
+                                    _cheer.isAnimating && _cheer.value < 0.9,
+                                motion: _motion,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    if (_promotion > 0)
+                      Positioned(
+                        left: -150,
+                        right: -150,
+                        top: -60,
+                        bottom: -60,
+                        child: ConfettiBurst(
+                          key: ValueKey(_promotion),
+                          pieces: 60,
                         ),
-                      );
-                    },
-                  ),
-                ),
-                if (_promotion > 0)
-                  Positioned(
-                    left: -150,
-                    right: -150,
-                    top: -60,
-                    bottom: -60,
-                    child: ConfettiBurst(key: ValueKey(_promotion), pieces: 60),
-                  ),
-                if (_newRole != null)
-                  Positioned(
-                    bottom: 6,
-                    child: _PromotionBanner(role: _newRole!, animation: _cheer),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 4),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            decoration: BoxDecoration(
-              color: colors.primaryContainer,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              career.title,
-              key: const Key('career-title'),
-              style: TextStyle(
-                color: colors.onPrimaryContainer,
-                fontSize: 16,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-          ),
-          if (showHint) const SizedBox(height: 6),
-          if (showHint)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 1),
-              decoration: BoxDecoration(
-                color: colors.surface.withValues(alpha: 0.7),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                'Tap anywhere to work',
-                style: TextStyle(
-                  color: colors.onSurfaceVariant,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
+                      ),
+                    if (_newRole != null)
+                      Positioned(
+                        bottom: 6,
+                        child: _PromotionBanner(
+                          role: _newRole!,
+                          animation: _cheer,
+                        ),
+                      ),
+                  ],
                 ),
               ),
-            ),
-        ],
+              const SizedBox(height: 4),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: colors.primaryContainer,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  career.title,
+                  key: const Key('career-title'),
+                  style: TextStyle(
+                    color: colors.onPrimaryContainer,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              if (showHint) const SizedBox(height: 6),
+              if (showHint)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 1,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.surface.withValues(alpha: 0.7),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    'Tap anywhere to work',
+                    style: TextStyle(
+                      color: colors.onSurfaceVariant,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

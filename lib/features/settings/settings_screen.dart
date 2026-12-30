@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/close_window.dart';
 import '../../app/app.dart';
 import '../../application/ads.dart';
 import '../../application/app_version.dart';
@@ -103,7 +103,7 @@ class SettingsScreen extends ConsumerWidget {
             key: const Key('setting-tips'),
             leading: const Icon(Icons.lightbulb_rounded),
             title: const Text('Show the tips again'),
-            onTap: () => context.pop(SettingsResult.showTips),
+            onTap: () => closeWindow(context, SettingsResult.showTips),
           ),
           ListTile(
             key: const Key('setting-new-life'),
@@ -175,7 +175,7 @@ class SettingsScreen extends ConsumerWidget {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
+            onPressed: () => closeWindow(context, false),
             child: const Text('Cancel'),
           ),
           FilledButton(
@@ -184,7 +184,7 @@ class SettingsScreen extends ConsumerWidget {
               backgroundColor: Theme.of(context).colorScheme.error,
               foregroundColor: Theme.of(context).colorScheme.onError,
             ),
-            onPressed: () => Navigator.of(context).pop(true),
+            onPressed: () => closeWindow(context, true),
             child: const Text('Start over'),
           ),
         ],
@@ -192,7 +192,7 @@ class SettingsScreen extends ConsumerWidget {
     );
     if (sure != true || !context.mounted) return;
     await ref.read(welcomeProvider.notifier).startNewLife();
-    if (context.mounted) context.pop();
+    if (context.mounted) closeWindow(context);
   }
 }
 
