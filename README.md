@@ -45,7 +45,7 @@ computer or a phone. Also for Android and iOS, built with Flutter.
   to reach in time.
 - **A big decision after five minutes.** Move to the big city, go abroad or stay
   near your family. It changes your pay, your costs and the view from your window.
-- **Almost 50 life events with real choices.** Find a wallet, fall in love, survive a
+- **More than 50 life events with real choices.** Find a wallet, fall in love, survive a
   recession, watch your child play Tree Number Two.
 - **A market with a memory.** Stocks, bonds and inflation replay real US market
   history from 1970 to 2025, in runs of real years. Options and crypto are there

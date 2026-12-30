@@ -207,6 +207,23 @@ void main() {
       }
     });
 
+    test('a couple can ask for a child from 24 to 35', () {
+      GameState couple(int age) {
+        final s = at(3, age: age);
+        return s.copyWith(story: s.story.copyWith(flags: {partnerFlag}));
+      }
+
+      expect(engine.canAskForChild(at(3, age: 28)), isFalse);
+      expect(engine.canAskForChild(couple(23)), isFalse);
+      expect(engine.canAskForChild(couple(24)), isTrue);
+      expect(engine.canAskForChild(couple(35)), isTrue);
+      expect(engine.canAskForChild(couple(36)), isFalse);
+      expect(engine.canAskForChild(withEvent(couple(28), 'wallet')), isFalse);
+      final parent = engine.answerEvent(engine.askForChild(couple(28)), 0);
+      expect(parent.story.flags, contains(kidsFlag));
+      expect(engine.canAskForChild(parent), isFalse);
+    });
+
     test('an answer that costs more than the cash is closed', () {
       final s = withEvent(at(0, dollars: 0), 'broken_laptop');
       expect(engine.canChoose(s, engine.pendingEvent(s)!.choices[0]), isFalse);
