@@ -26,7 +26,8 @@ class JobsTab extends StatelessWidget {
 class TeamToolsTab extends ConsumerWidget {
   const TeamToolsTab({super.key});
 
-  static const Map<String, (IconData, Color)> _looks = {
+  /// How each tool looks, here and in the office.
+  static const Map<String, (IconData, Color)> looks = {
     'chair': (Icons.chair_rounded, Color(0xFF8B5CF6)),
     'laptop': (Icons.laptop_mac_rounded, Color(0xFF0EA5E9)),
     'headphones': (Icons.headphones_rounded, Color(0xFFEC4899)),
@@ -39,7 +40,7 @@ class TeamToolsTab extends ConsumerWidget {
     final owned = ref.watch(gameControllerProvider.select((s) => s.items));
     Widget row(OneTimeItemSpec item) => _ItemRow(
       item: item,
-      look: _looks[item.id] ?? (Icons.star_rounded, Colors.amber),
+      look: looks[item.id] ?? (Icons.star_rounded, Colors.amber),
     );
     final wanted = engine.config.items.where((i) => !owned.contains(i.id));
     final bought = engine.config.items.where((i) => owned.contains(i.id));

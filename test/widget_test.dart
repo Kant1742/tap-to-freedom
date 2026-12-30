@@ -1447,6 +1447,19 @@ void main() {
     }
   });
 
+  testWidgets('headphones and Wi-Fi are badges that count as work', (
+    tester,
+  ) async {
+    await startApp(tester, saved: funded.copyWith(items: {'internet'}));
+    expect(find.byKey(const Key('tool-badge-headphones')), findsNothing);
+    final before = _text(tester, 'balance');
+    await tester.tapAt(
+      tester.getCenter(find.byKey(const Key('tool-badge-internet'))),
+    );
+    await tester.pump();
+    expect(_text(tester, 'balance'), isNot(before));
+  });
+
   testWidgets('the panel expands and collapses', (tester) async {
     await startApp(tester);
     final panel = find.byKey(const Key('game-panel'));
