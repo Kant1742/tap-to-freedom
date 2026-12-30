@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../application/game_controller.dart';
 import '../../domain/game_config.dart';
+import '../../domain/game_engine.dart';
 import '../../domain/money.dart';
 import '../../domain/scenario_rules.dart';
 import 'danger_warning.dart';
@@ -23,6 +26,7 @@ class _MoneyNoticesState extends ConsumerState<MoneyNotices> {
   late final ValueNotifier<Money?> _dividends;
   late final ValueNotifier<String?> _holiday;
   late final ValueNotifier<String?> _story;
+  late final ValueNotifier<DebtSale?> _debtSale;
 
   @override
   void initState() {
@@ -34,6 +38,8 @@ class _MoneyNoticesState extends ConsumerState<MoneyNotices> {
     _holiday.addListener(_holidayTaken);
     _story = controller.storyNotice;
     _story.addListener(_storyNews);
+    _debtSale = controller.debtSaleNotice;
+    _debtSale.addListener(_soldForDebt);
   }
 
   @override
@@ -41,7 +47,15 @@ class _MoneyNoticesState extends ConsumerState<MoneyNotices> {
     _dividends.removeListener(_paid);
     _holiday.removeListener(_holidayTaken);
     _story.removeListener(_storyNews);
+    _debtSale.removeListener(_soldForDebt);
     super.dispose();
+  }
+
+  void _soldForDebt() {
+    final sale = _debtSale.value;
+    if (sale == null || !mounted) return;
+    _debtSale.value = null;
+    unawaited(_warn(DebtSaleMessage(sale)));
   }
 
   void _storyNews() {

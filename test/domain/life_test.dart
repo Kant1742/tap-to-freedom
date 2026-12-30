@@ -2,9 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tap_to_freedom/domain/game_config.dart';
 import 'package:tap_to_freedom/domain/game_engine.dart';
 import 'package:tap_to_freedom/domain/game_state.dart';
+import 'package:tap_to_freedom/domain/investment.dart';
 import 'package:tap_to_freedom/domain/life.dart';
 import 'package:tap_to_freedom/domain/life_event.dart';
 import 'package:tap_to_freedom/domain/money.dart';
+import 'package:tap_to_freedom/domain/story_rules.dart';
+import 'package:tap_to_freedom/domain/venture.dart';
 
 import '../support/career.dart';
 import '../support/round_numbers.dart';
@@ -133,6 +136,92 @@ void main() {
       s = start.advance(s, GameConfig.minutesPerDay);
       expect(s.story.flags, contains(prisonFlag));
       expect(s.isOver, isTrue);
+    });
+
+    group('a debt that lasted too long', () {
+      const start = GameEngine(roundNumbers);
+      final fresh = start.newGame();
+      // One day before prison, with the clock at midnight.
+      GameState lastDay({
+        required int cash,
+        int deposit = 0,
+        Map<String, Holding> holdings = const {},
+        Set<String> ventures = const {},
+      }) => fresh.copyWith(
+        balance: Money.dollars(cash),
+        deposit: Money.dollars(deposit),
+        holdings: holdings,
+        story: fresh.story.copyWith(ventures: ventures),
+        life: fresh.life.copyWith(debtDays: roundNumbers.debtPrisonDays - 1),
+      );
+      Holding worth(int dollars) => Holding(
+        value: Money.dollars(dollars),
+        invested: Money.dollars(dollars),
+      );
+
+      test('is paid by selling everything, with a 15% fine', () {
+        final business = roundNumbers.ventures.firstWhere(
+          (v) => v.group == VentureGroup.business && v.requires == null,
+        );
+        DebtSale? sale;
+        final s = start.advance(
+          lastDay(
+            cash: -1000,
+            deposit: 2000,
+            holdings: {'etf': worth(500), 'bonds': worth(300)},
+            ventures: {business.id},
+          ),
+          GameConfig.minutesPerDay,
+          onDebtSale: (x) => sale = x,
+        );
+        expect(s.isOver, isFalse);
+        expect(s.life.debtDays, 0);
+        expect(s.deposit, Money.zero);
+        expect(s.holdings, isEmpty);
+        expect(s.story.ventures, isEmpty);
+        expect(sale!.fine.cents, sale!.debt.cents * 15 ~/ 100);
+        expect(sale!.left, sale!.sold - sale!.debt - sale!.fine);
+        expect(s.balance, sale!.left);
+        expect(s.balance.isNegative, isFalse);
+      });
+
+      test('is prison when the debt is covered but the fine is not', () {
+        final poor = lastDay(cash: -1000, deposit: 1149);
+        expect(start.forcedSale(poor), isNull);
+        expect(
+          start.forcedSale(poor.copyWith(deposit: const Money.dollars(1150))),
+          isNotNull,
+        );
+        var heard = false;
+        final s = start.advance(
+          lastDay(cash: -1000, deposit: 1100),
+          GameConfig.minutesPerDay,
+          onDebtSale: (_) => heard = true,
+        );
+        expect(s.story.flags, contains(prisonFlag));
+        expect(s.deposit, const Money.dollars(1100));
+        expect(heard, isFalse);
+      });
+
+      test('a business built on another one is sold too', () {
+        final top = roundNumbers.ventures.firstWhere(
+          (v) => v.group == VentureGroup.business && v.requires != null,
+        );
+        final (s, _) = start.forcedSale(
+          lastDay(cash: -1, ventures: {top.id, top.requires!}),
+        )!;
+        expect(start.ownedVentures(s, VentureGroup.business), isEmpty);
+      });
+
+      test('frozen investments cannot pay it', () {
+        final war = start.newGame(scenario: 'war');
+        final s = war.copyWith(
+          balance: const Money.dollars(-100),
+          holdings: {'etf': worth(100000)},
+        );
+        expect(start.isInvestmentBlocked(s, 'etf'), isTrue);
+        expect(start.forcedSale(s), isNull);
+      });
     });
 
     test('the trend is what happiness moved over the last day', () {

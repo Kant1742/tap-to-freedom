@@ -6,6 +6,7 @@ import '../../application/game_controller.dart';
 import '../../application/store.dart';
 import 'away_message.dart';
 import 'game_over.dart';
+import 'idle_pause.dart';
 import 'money_notices.dart';
 import 'achievement_celebration.dart';
 import 'panel/game_panel.dart';
@@ -96,6 +97,7 @@ class PlayScreen extends ConsumerWidget {
         const Positioned.fill(child: ScenarioGoalWindow()),
         const AwayMessage(),
         const MoneyNotices(),
+        const IdlePause(),
         if (ref.watch(gameControllerProvider.select((s) => s.isOver)))
           const Positioned.fill(
             child: Material(

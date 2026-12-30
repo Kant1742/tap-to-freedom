@@ -2,16 +2,32 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../application/game_controller.dart';
+import '../../domain/game_engine.dart';
 import '../../domain/scenario_rules.dart';
 
-/// Warns that staying in debt ends in prison, and says what helps.
+/// Warns that staying in debt ends in a forced sale, or in prison for someone
+/// who does not own enough, and says what helps.
 class DebtWarning extends ConsumerWidget {
   const DebtWarning({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(gameControllerProvider);
-    final days = ref.watch(gameEngineProvider).daysToPrison(state);
+    final engine = ref.watch(gameEngineProvider);
+    final days = engine.daysToPrison(state);
+    if (engine.forcedSale(state) != null) {
+      return _DangerDialog(
+        key: const Key('debt-warning'),
+        icon: Icons.gavel_rounded,
+        title: 'Debt collectors',
+        text:
+            'You owe ${(-state.balance).format()}. Pay it back within $days '
+            'days, or everything you own is sold to pay it, plus a '
+            '${engine.config.debtFinePercent}% fine.',
+        help: 'Selling something yourself is cheaper: no fine.',
+        button: 'I will pay',
+      );
+    }
     return _DangerDialog(
       key: const Key('debt-warning'),
       icon: Icons.gavel_rounded,
@@ -21,6 +37,30 @@ class DebtWarning extends ConsumerWidget {
           'days or you go to prison, and this life is over.',
       help: 'Keep working, do a gig, sell investments or live cheaper.',
       button: 'I will pay',
+    );
+  }
+}
+
+/// Tells that everything was sold to pay the debt, and what is left.
+class DebtSaleMessage extends ConsumerWidget {
+  const DebtSaleMessage(this.sale, {super.key});
+
+  final DebtSale sale;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final percent = ref.watch(gameEngineProvider).config.debtFinePercent;
+    return _DangerDialog(
+      key: const Key('debt-sale'),
+      icon: Icons.gavel_rounded,
+      title: 'Your things were sold',
+      text:
+          'You were in debt for too long. Everything you could sell brought '
+          '${sale.sold.format()}. It paid your debt of '
+          '${sale.debt.format()} and a $percent% fine of '
+          '${sale.fine.format()}.',
+      help: 'You have ${sale.left.format()} left, and no debt.',
+      button: 'Got it',
     );
   }
 }

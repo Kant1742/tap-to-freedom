@@ -81,6 +81,7 @@ final class GameConfig {
     this.debtHealthPercent = 200,
     this.debtPrisonDays = 60,
     this.debtWarningDays = 10,
+    this.debtFinePercent = 15,
     this.startingLoanExtraDays = 120,
     this.holidayEveryDays = 180,
     this.boosters = defaultBoosters,
@@ -275,6 +276,10 @@ final class GameConfig {
   /// after how many the player is warned. A day without debt takes two back.
   final int debtPrisonDays;
   final int debtWarningDays;
+
+  /// Fine on top of the debt when everything the player owns is sold to pay
+  /// it back instead of going to prison, in percent of the debt.
+  final int debtFinePercent;
 
   /// Extra days to pay back a loan the life starts with.
   final int startingLoanExtraDays;
