@@ -1460,6 +1460,33 @@ void main() {
     expect(_text(tester, 'balance'), isNot(before));
   });
 
+  testWidgets('the player can start the talk about a child', (tester) async {
+    const engine = GameEngine();
+    final life = engine.newGame();
+    await startApp(
+      tester,
+      engine: engine,
+      saved: life.copyWith(
+        elapsedMinutes: engine.minutesToAge(life, 28),
+        story: life.story.copyWith(
+          flags: {partnerFlag},
+          place: 'city',
+          nextEventMinute: 1 << 40,
+        ),
+      ),
+    );
+    await _openTab(tester, 'life', 1);
+    await tester.ensureVisible(find.byKey(const Key('have-child')));
+    await tester.tap(find.byKey(const Key('have-child')));
+    await tester.pumpAndSettle();
+    expect(find.text('Room for one more?'), findsWidgets);
+    await tester.tap(find.byKey(const Key('event-choice-0')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('event-done')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('child-row')), findsNothing);
+  });
+
   testWidgets('the panel expands and collapses', (tester) async {
     await startApp(tester);
     final panel = find.byKey(const Key('game-panel'));

@@ -290,6 +290,28 @@ extension StoryRules on GameEngine {
   LifeEventSpec? pendingEvent(GameState s) =>
       config.events.where((e) => e.id == s.story.pendingEvent).firstOrNull;
 
+  LifeEventSpec? get childEvent =>
+      config.events.where((e) => e.id == childEventId).firstOrNull;
+
+  /// Whether the player can bring up having a child: with a partner, at the
+  /// right age, and with no other event waiting for an answer.
+  bool canAskForChild(GameState s) {
+    final child = childEvent;
+    if (child == null || s.isOver || s.story.pendingEvent != null) return false;
+    final age = ageYears(s);
+    return age >= child.minAge &&
+        age <= child.maxAge &&
+        s.story.flags.containsAll(child.needs) &&
+        !child.without.any(s.story.flags.contains);
+  }
+
+  GameState askForChild(GameState s) {
+    if (!canAskForChild(s)) {
+      throw const GameRuleException('Not the time for a child.');
+    }
+    return s.copyWith(story: s.story.copyWith(pendingEvent: childEventId));
+  }
+
   bool _canHappen(GameState s, LifeEventSpec e) {
     final log = s.story.eventLog;
     final age = ageYears(s);
@@ -334,6 +356,8 @@ extension StoryRules on GameEngine {
         if (_canHappen(s, e) && (!own || e.needs.contains(flag))) ...[
           e,
           if (e.soon) ...List.filled(20, e),
+          // So does what the player has not seen yet.
+          if (!s.story.eventLog.contains(e.id)) ...[e, e, e],
           // What happens once, or needs a family, comes up more often.
           if (e.once || e.needs.isNotEmpty || e.without.isNotEmpty) ...[e, e],
         ],

@@ -108,6 +108,9 @@ const Set<String> _outdoorEvents = {
   'reunion',
   'volunteer',
   'meet',
+  'meet_dog',
+  'meet_train',
+  'meet_dance',
 };
 
 const Set<String> _allPlaces = {cityPlaceId, abroadPlaceId, familyPlaceId};
