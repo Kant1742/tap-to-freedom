@@ -190,7 +190,7 @@ const List<ScenarioSpec> defaultScenarios = [
     goalKind: GoalKind.venture,
     goal: 'Buy the cabin in the woods',
     goalVenture: 'cabin',
-    beforeAge: 38,
+    beforeAge: 39,
     stars: 3,
   ),
   ScenarioSpec(
