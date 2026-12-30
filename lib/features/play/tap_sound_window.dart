@@ -77,7 +77,7 @@ class _TapSoundChooser extends ConsumerStatefulWidget {
 }
 
 class _TapSoundChooserState extends ConsumerState<_TapSoundChooser> {
-  /// Enough taps to hear a melody, and the coin of [TapSound.everyTenth].
+  /// Enough taps to hear a melody.
   static const int _previewTaps = 16;
   static const Duration _previewGap = Duration(milliseconds: 170);
 

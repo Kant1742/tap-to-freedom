@@ -5,7 +5,7 @@ import 'dart:math' as math;
 enum TapSound {
   original('Original', 'A coin for every tap'),
   marimbaBass('Marimba with bass', 'A melody on wood, one note per tap'),
-  everyTenth('Every tenth', 'Quiet ticks, and a coin every tenth tap'),
+  ticks('Light ticks', 'A small, quiet tick for every tap'),
   longTune('Long tune', 'A longer melody, one note per tap'),
   musicBox('Music box', 'A different glassy note every tap');
 
@@ -13,6 +13,13 @@ enum TapSound {
 
   final String label;
   final String description;
+
+  /// The sound saved as [name], or null when there is none.
+  static TapSound? saved(String? name) => switch (name) {
+    // What [ticks] was called at first, with a coin on every tenth tap.
+    'everyTenth' => ticks,
+    _ => values.asNameMap()[name],
+  };
 }
 
 /// Decides which note each tap plays. Melodies go on where they stopped, so
@@ -70,10 +77,7 @@ final class TapNotes {
     TapSound.marimbaBass => {
       for (var i = 0; i < _melody.length; i++) _marimba(i),
     },
-    TapSound.everyTenth => {
-      for (var i = 0; i < _ticks; i++) _tick(i),
-      'taps/tenth',
-    },
+    TapSound.ticks => {for (var i = 0; i < _ticks; i++) _tick(i)},
     TapSound.longTune => {for (final note in _longMelody) 'taps/tune_$note'},
     TapSound.musicBox => {for (final note in _musicBox) 'taps/box_$note'},
   };
@@ -93,8 +97,7 @@ final class TapNotes {
     return switch (sound) {
       TapSound.original => coin,
       TapSound.marimbaBass => _marimba(step % _melody.length),
-      TapSound.everyTenth =>
-        step % 10 == 9 ? 'taps/tenth' : _tick(_other(_ticks)),
+      TapSound.ticks => _tick(_other(_ticks)),
       TapSound.longTune =>
         'taps/tune_${_longMelody[step % _longMelody.length]}',
       TapSound.musicBox => 'taps/box_${_musicBox[_other(_musicBox.length)]}',
