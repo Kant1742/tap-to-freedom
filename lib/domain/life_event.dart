@@ -120,6 +120,9 @@ final class LifeEventSpec {
   final bool onlyCalled;
 }
 
+/// Having a child: comes by chance, and whenever the player asks for it.
+const String childEventId = 'child';
+
 const _more = TimedEffectKind.tapMore;
 const _less = TimedEffectKind.tapLess;
 
@@ -456,10 +459,94 @@ const List<LifeEventSpec> defaultEvents = [
     ],
   ),
   LifeEventSpec(
+    id: 'meet_dog',
+    title: 'Her dog likes you',
+    text: 'A golden retriever runs off with your sandwich. She runs after the dog.',
+    minRole: 1,
+    without: [partnerFlag],
+    choices: [
+      EventChoice('Share what is left', [
+        EventOutcome(
+          'You share the sandwich, then dinner, then everything.',
+          happiness: 12,
+          addFlag: partnerFlag,
+          weight: 3,
+        ),
+        EventOutcome('The dog was the friendly one.', happiness: 2),
+      ]),
+      EventChoice('Buy a new sandwich', [
+        EventOutcome('It tastes a little lonely.', happiness: -2),
+      ]),
+    ],
+  ),
+  LifeEventSpec(
+    id: 'meet_train',
+    title: 'The last train home',
+    text: 'It is late, the train is empty, and she is reading your favorite book.',
+    minRole: 1,
+    without: [partnerFlag],
+    choices: [
+      EventChoice('Ask how she likes it', [
+        EventOutcome(
+          'You both miss your stop.',
+          happiness: 12,
+          addFlag: partnerFlag,
+          weight: 3,
+        ),
+        EventOutcome('She hates it. She has a point.', happiness: 2),
+      ]),
+      EventChoice('Look out of the window', [
+        EventOutcome('She gets off one stop before yours.', happiness: -2),
+      ]),
+    ],
+  ),
+  LifeEventSpec(
+    id: 'meet_wrong_number',
+    title: 'Wrong number',
+    text: '"I made too much lasagna, come over." It was meant for her sister.',
+    minRole: 1,
+    without: [partnerFlag],
+    choices: [
+      EventChoice('Write back: I like lasagna', costTaps: 10, [
+        EventOutcome(
+          'It is very good lasagna. So is she.',
+          happiness: 12,
+          addFlag: partnerFlag,
+          weight: 3,
+        ),
+        EventOutcome('Her sister got there first.', happiness: 2),
+      ]),
+      EventChoice('Tell her it is a wrong number', [
+        EventOutcome('You eat noodles and think of lasagna.', happiness: -2),
+      ]),
+    ],
+  ),
+  LifeEventSpec(
+    id: 'meet_dance',
+    title: 'Two left feet',
+    text: 'Your friends signed you up for a dance class. She has nobody to dance with.',
+    minRole: 1,
+    without: [partnerFlag],
+    choices: [
+      EventChoice('Take her hand', costTaps: 20, [
+        EventOutcome(
+          'You step on her feet all evening. She comes back next week.',
+          happiness: 12,
+          addFlag: partnerFlag,
+          weight: 3,
+        ),
+        EventOutcome('You learn two steps and one name.', happiness: 2),
+      ]),
+      EventChoice('Watch from the bar', [
+        EventOutcome('Everyone else is having fun.', happiness: -2),
+      ]),
+    ],
+  ),
+  LifeEventSpec(
     id: 'wedding',
     title: 'Shall we get married?',
     text: 'She says you asked first. You remember it differently.',
-    minAge: 26,
+    minAge: 23,
     soon: true,
     needs: [partnerFlag],
     once: true,
@@ -494,12 +581,11 @@ const List<LifeEventSpec> defaultEvents = [
     ],
   ),
   LifeEventSpec(
-    id: 'child',
+    id: childEventId,
     title: 'Room for one more?',
     text: 'The two of you talk about having a child, and the tea goes cold.',
-    minAge: 27,
-    maxAge: 42,
-    soon: true,
+    minAge: 24,
+    maxAge: 35,
     needs: [partnerFlag],
     without: [kidsFlag],
     choices: [
