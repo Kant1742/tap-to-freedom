@@ -61,6 +61,7 @@ void main() {
           untilMinute: 105000,
         ),
       ],
+      boosterBuys: {'coffee': 12, 'gym': 3},
       upgrades: {'standing_desk', 'cat'},
       upgradesOff: {'standing_desk'},
       napUntilMinute: 99300,

@@ -79,6 +79,7 @@ final autosaveIntervalProvider = Provider<Duration>(
 class GameController extends Notifier<GameState> {
   Timer? _ticker;
   Timer? _autosave;
+  Timer? _eventClock;
   AppLifecycleListener? _lifecycle;
   GameState? _lastSaved;
 
@@ -109,6 +110,8 @@ class GameController extends Notifier<GameState> {
         loaded?.story.scenario != null || !ref.read(welcomeEnabledProvider);
     _startTicker(interval);
     _autosave = Timer.periodic(autosaveInterval, (_) => unawaited(save()));
+    _eventClock = Timer.periodic(interval, (_) => _eventBeat());
+    if (loaded != null) _watchEvent(loaded.story.pendingEvent);
     _lifecycle = AppLifecycleListener(
       onResume: () {
         _returned();
@@ -122,12 +125,16 @@ class GameController extends Notifier<GameState> {
       _stopTicker();
       _autosave?.cancel();
       _autosave = null;
+      _eventClock?.cancel();
+      _eventClock = null;
       _lifecycle?.dispose();
       _lifecycle = null;
       awayReport.dispose();
       dividendNotice.dispose();
       holidayNotice.dispose();
       storyNotice.dispose();
+      eventSecondsLeft.dispose();
+      eventTimeUp.dispose();
       debtSaleNotice.dispose();
     });
     final engine = ref.read(gameEngineProvider);
@@ -279,6 +286,7 @@ class GameController extends Notifier<GameState> {
       }
     }
     _reportStory(before.story, after.story);
+    _watchEvent(after.story.pendingEvent);
     if (after.isOver && !before.isOver) {
       _stopTicker();
       _lastSaved = null;
@@ -367,6 +375,7 @@ class GameController extends Notifier<GameState> {
     holidayNotice.value = null;
     storyNotice.value = null;
     debtSaleNotice.value = null;
+    _watchEvent(null);
     _lastSaved = null;
     _startTicker(_interval);
     await save();
@@ -437,6 +446,62 @@ class GameController extends Notifier<GameState> {
     final money = _engine.outcomeMoney(state, outcome);
     _apply(_engine.answerEvent(state, index));
     return (outcome, money);
+  }
+
+  /// Real seconds left to answer the waiting life event; null when nothing
+  /// waits, or when it waits for as long as it takes.
+  final ValueNotifier<int?> eventSecondsLeft = ValueNotifier(null);
+
+  /// How an event turned out that ran out of time while its window was open.
+  /// The window clears it.
+  final ValueNotifier<(EventOutcome, Money)?> eventTimeUp = ValueNotifier(null);
+
+  /// The event the clock runs for, and whether its window is open.
+  String? _timedEvent;
+  bool _answering = false;
+
+  /// Gives a new event its full time.
+  void _watchEvent(String? id) {
+    if (id == _timedEvent) return;
+    _timedEvent = id;
+    final event = _engine.config.events.where((e) => e.id == id).firstOrNull;
+    // With a single answer there is nothing to decide.
+    eventSecondsLeft.value = event == null || event.choices.length < 2
+        ? null
+        : _engine.config.eventAnswerSeconds;
+  }
+
+  /// Runs [action], the window of a life event, with game time stopped. The
+  /// time to answer goes on.
+  Future<void> whileAnswering(Future<void> Function() action) async {
+    _answering = true;
+    try {
+      await whilePaused(action);
+    } finally {
+      _answering = false;
+      eventTimeUp.value = null;
+    }
+  }
+
+  /// One second less to answer. The clock waits with the game, except in the
+  /// event's own window. When time is up, the last free choice happens.
+  void _eventBeat() {
+    final left = eventSecondsLeft.value;
+    if (left == null || _leftAt != null) return;
+    if (!isRunning && !(_answering && _pauses == 1)) return;
+    if (left > 1) {
+      eventSecondsLeft.value = left - 1;
+      return;
+    }
+    final event = _engine.pendingEvent(state);
+    if (event == null) return;
+    final result = answerEvent(event.lateChoice);
+    if (result == null) return;
+    if (_answering) {
+      eventTimeUp.value = result;
+    } else {
+      storyNotice.value = '${event.title}: time is up. ${result.$1.text}';
+    }
   }
 
   /// The player brings up having a child; the talk waits for an answer.

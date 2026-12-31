@@ -504,9 +504,9 @@ const List<VentureSpec> defaultVentures = [
 /// A project's size: how many taps it takes, how many days there are for
 /// it, and what it pays on top, in percent of what the taps earn.
 enum ProjectSize {
-  small('Small', 60, 45, 25),
-  medium('Medium', 200, 135, 35),
-  large('Large', 600, 380, 50);
+  small('Small', 60, 45, 35),
+  medium('Medium', 200, 135, 50),
+  large('Large', 600, 380, 70);
 
   const ProjectSize(this.label, this.taps, this.days, this.bonusPercent);
   final String label;

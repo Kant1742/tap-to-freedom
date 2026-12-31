@@ -31,19 +31,53 @@ class LifeEventPill extends ConsumerWidget {
       ),
       onPressed: () => showLifeEvent(context, ref, event),
       icon: const Icon(Icons.mark_chat_unread_rounded, size: 18),
-      label: Text(event.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+      label: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text(
+              event.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const _TimeLeft(prefix: ' · '),
+        ],
+      ),
     );
   }
 }
 
-/// Opens [event] for an answer; time stands still meanwhile.
+/// The time left to answer, such as "1:45". Nothing for an event that waits.
+class _TimeLeft extends ConsumerWidget {
+  const _TimeLeft({required this.prefix, this.style});
+
+  final String prefix;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => ValueListenableBuilder(
+    valueListenable: ref.read(gameControllerProvider.notifier).eventSecondsLeft,
+    builder: (context, left, _) => left == null
+        ? const SizedBox.shrink()
+        : Text(
+            '$prefix${left ~/ 60}:${'${left % 60}'.padLeft(2, '0')}',
+            key: const Key('event-time-left'),
+            textAlign: TextAlign.center,
+            style: style,
+          ),
+  );
+}
+
+/// Opens [event] for an answer; the game stands still meanwhile, but the
+/// time to answer goes on.
 Future<void> showLifeEvent(
   BuildContext context,
   WidgetRef ref,
   LifeEventSpec event,
 ) => ref
     .read(gameControllerProvider.notifier)
-    .whilePaused(
+    .whileAnswering(
       () => showDialog<void>(
         context: context,
         builder: (_) => LifeEventDialog(event: event),
@@ -62,6 +96,31 @@ class LifeEventDialog extends ConsumerStatefulWidget {
 
 class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
   (EventOutcome, Money)? _result;
+  bool _late = false;
+  late final ValueNotifier<(EventOutcome, Money)?> _timeUp = ref
+      .read(gameControllerProvider.notifier)
+      .eventTimeUp;
+
+  @override
+  void initState() {
+    super.initState();
+    _timeUp.addListener(_onTimeUp);
+  }
+
+  @override
+  void dispose() {
+    _timeUp.removeListener(_onTimeUp);
+    super.dispose();
+  }
+
+  void _onTimeUp() {
+    final result = _timeUp.value;
+    if (result == null || !mounted) return;
+    setState(() {
+      _result = result;
+      _late = true;
+    });
+  }
 
   void _answer(int index) {
     final result = ref.read(gameControllerProvider.notifier).answerEvent(index);
@@ -98,6 +157,15 @@ class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
               style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 8),
+            if (_late) ...[
+              Text(
+                'Time is up: ${widget.event.choices[widget.event.lateChoice].label}',
+                key: const Key('event-late'),
+                textAlign: TextAlign.center,
+                style: text.titleMedium,
+              ),
+              const SizedBox(height: 8),
+            ],
             Text(
               result?.$1.text ?? widget.event.text,
               key: Key(result == null ? 'event-text' : 'event-result'),
@@ -105,7 +173,14 @@ class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
               style: text.bodyLarge,
             ),
             const SizedBox(height: 16),
-            if (result == null)
+            if (result == null) ...[
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: _TimeLeft(
+                  prefix: 'Time to decide: ',
+                  style: text.titleSmall,
+                ),
+              ),
               for (final (i, choice) in widget.event.choices.indexed)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
@@ -125,8 +200,8 @@ class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
                       ),
                     ),
                   ),
-                )
-            else ...[
+                ),
+            ] else ...[
               for (final (line, good) in _changes(result))
                 Text(
                   line,

@@ -220,8 +220,9 @@ class VentureRow extends ConsumerWidget {
           flavor: v.description,
           description: switch (v.group) {
             VentureGroup.team =>
-              'Works every day without using your energy, and helps with your '
-                  'projects. Earns more as you earn more per tap.',
+              'Earns every day without using your energy, and more as you earn '
+                  'more per tap. Stops when you have not worked for '
+                  '${engine.config.teamAloneDays} days.',
             VentureGroup.business =>
               'Brings money every day, whether you work or not. The price '
                   'and the income follow inflation.',

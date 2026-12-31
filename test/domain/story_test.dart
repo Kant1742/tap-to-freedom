@@ -110,6 +110,27 @@ void main() {
       );
     });
 
+    test('the team stops when the player does, and taps bring it back', () {
+      final s = engine.buyVenture(at(2), 'assistant');
+      final late = s.copyWith(
+        elapsedMinutes:
+            s.story.lastWorkMinute + (engine.config.teamAloneDays + 1) * day,
+      );
+      expect(engine.teamIncomePerDay(late), Money.zero);
+      expect(
+        engine.teamIncomePerDay(engine.click(late)),
+        greaterThan(Money.zero),
+      );
+    });
+
+    test('living without working takes passive income, not a team', () {
+      final s = engine.buyVenture(at(2), 'assistant');
+      expect(
+        engine.resultPerDay(s),
+        engine.passiveIncomePerDay(s) - engine.spendingPerDay(s),
+      );
+    });
+
     test('dreams and family make life happier', () {
       final s = at(1);
       final happier = engine.buyVenture(s, 'bike');
@@ -140,6 +161,14 @@ void main() {
       expect(s.story.project, isNull);
       expect(s.story.projectsDone, 1);
       expect(s.balance, cash + rate.times(60) + pay);
+    });
+
+    test('nobody works on a project while the player does nothing', () {
+      var s = engine.buyVenture(at(2), 'assistant');
+      s = engine.startProject(s, ProjectSize.medium);
+      final work = s.story.project!.workLeft;
+      s = engine.advance(s, 20 * day);
+      expect(s.story.project!.workLeft, work);
     });
 
     test('a late project pays nothing', () {
@@ -356,5 +385,11 @@ void main() {
     // The format before this one had none of it.
     final old = {...json, 'v': 10}..remove('story');
     expect(SaveCodec.decode(old).story, const StoryState());
+  });
+
+  test('what happens when time is up never costs money', () {
+    for (final e in const GameConfig().events) {
+      expect(e.choices[e.lateChoice].costTaps, 0, reason: e.id);
+    }
   });
 }

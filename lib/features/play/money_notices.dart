@@ -69,7 +69,7 @@ class _MoneyNoticesState extends ConsumerState<MoneyNotices> {
         SnackBar(
           key: const Key('story-notice'),
           behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 3),
+          duration: const Duration(seconds: 5),
           content: Text(news),
         ),
       );

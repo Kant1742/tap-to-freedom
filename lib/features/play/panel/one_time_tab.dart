@@ -61,13 +61,13 @@ class TeamToolsTab extends ConsumerWidget {
 class _GigRow extends ConsumerWidget {
   const _GigRow();
 
-  /// Each new offer comes at least one waiting time after the last, so it has
+  /// Each new offer comes at least [stepDays] after the last, so it has
   /// another name.
-  static String _gigName(GameState s, int cooldownDays) {
+  static String _gigName(GameState s, int cooldownDays, int stepDays) {
     final last = s.lastGigMinute;
     final offer = last == null
         ? 0
-        : 1 + last ~/ (cooldownDays * GameConfig.minutesPerDay);
+        : (last ~/ GameConfig.minutesPerDay + cooldownDays) ~/ stepDays;
     return gigNames[offer % gigNames.length];
   }
 
@@ -83,7 +83,7 @@ class _GigRow extends ConsumerWidget {
           engine.minutesUntilGig(s),
           engine.gigPay(s),
           s.gigMultiplier,
-          _gigName(s, engine.config.gigCooldownDays),
+          _gigName(s, engine.config.gigCooldownDays, engine.config.gigSkipDays),
         ),
       ),
     );
@@ -109,10 +109,11 @@ class _GigRow extends ConsumerWidget {
           color: _orange,
           title: 'Weekend gig',
           description:
-              'Extra work on the side, one offer every $days days. Each '
+              'Extra work on the side. The next offer comes $days days after '
+              'you do one, or ${engine.config.gigSkipDays} days after you skip one. Each '
               'offer pays a random ${engine.config.gigMinMultiplier}x to '
               '${engine.config.gigMaxMultiplier}x your money per tap; big '
-              'ones are rare. Skip an offer to wait for the next one.',
+              'ones are rare.',
           facts: [
             if (engine.canDoGig(s)) ...[
               ('This offer', '${s.gigMultiplier}x'),

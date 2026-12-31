@@ -456,11 +456,10 @@ final class GameEngine {
     return max(0, config.halfLivingDays - day);
   }
 
-  /// Passive income and the team's work minus spending, per in-game day.
+  /// What a day without working brings: passive income minus spending. The
+  /// team is not in it, because it stops soon after the player does.
   Money resultPerDay(GameState state) =>
-      passiveIncomePerDay(state) +
-      teamIncomePerDay(state) -
-      spendingPerDay(state);
+      passiveIncomePerDay(state) - spendingPerDay(state);
 
   // Life ---------------------------------------------------------------------
 
@@ -638,13 +637,18 @@ final class GameEngine {
   bool ownsUpgrade(GameState state, String id) =>
       state.life.upgrades.contains(id);
 
-  /// What booster [id] costs now, after inflation.
+  /// What booster [id] costs now: more with every one bought, and with
+  /// inflation.
   Money boosterPrice(GameState state, String id) {
+    final bought = state.life.boosterBuys[id] ?? 0;
     if (id == coffeeId && ownsUpgrade(state, coffeeMachineId)) {
-      return inflated(state, config.machineCoffeePrice);
+      return inflated(
+        state,
+        boosterById(id).priceAfter(bought, config.machineCoffeePrice),
+      );
     }
     if (id == gymId && ownsUpgrade(state, homeGymId)) return Money.zero;
-    return inflated(state, boosterById(id).price);
+    return inflated(state, boosterById(id).priceAfter(bought));
   }
 
   /// Energy booster [id] takes, in life points.
@@ -783,6 +787,9 @@ final class GameEngine {
                 ...life.boosterUses,
                 id: [..._usesInWindow(state, spec), now],
               },
+        boosterBuys: !upgrade && price > Money.zero
+            ? {...life.boosterBuys, id: (life.boosterBuys[id] ?? 0) + 1}
+            : null,
         upgrades: upgrade ? {...life.upgrades, id} : null,
         napUntilMinute: spec.napMinutes > 0 ? now + spec.napMinutes : null,
       ),
@@ -1035,6 +1042,7 @@ final class GameEngine {
         energy: energy,
         exhaustionsToday: state.life.exhaustionsToday + (exhausted ? 1 : 0),
       ),
+      story: state.story.copyWith(lastWorkMinute: state.elapsedMinutes),
       stats: state.stats
           .copyWith(
             taps: state.stats.taps + 1,
@@ -1230,14 +1238,19 @@ final class GameEngine {
     );
   }
 
-  /// Turns the offered gig down; the next one comes a week later.
+  /// Turns the offered gig down; the next one comes sooner than after doing
+  /// it.
   GameState skipGig(GameState state) {
     if (!canDoGig(state)) {
       throw const GameRuleException('There is no gig to skip.');
     }
     final rng = GameRandom(state.rngSeed);
     return state.copyWith(
-      lastGigMinute: state.elapsedMinutes,
+      // As if the last gig was long enough ago for only that wait to be left.
+      lastGigMinute:
+          state.elapsedMinutes -
+          max(0, config.gigCooldownDays - config.gigSkipDays) *
+              GameConfig.minutesPerDay,
       gigMultiplier: _rollGig(rng),
       rngSeed: rng.seed,
     );

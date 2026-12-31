@@ -118,4 +118,17 @@ void main() {
     expect(p.minute, inInclusiveRange(100, 170));
     expect(p.engine.ageYears(p.state), inInclusiveRange(33, 40));
   });
+
+  test('freedom takes the Money tab, and comes much sooner with Skills', () {
+    double? free({bool learns = true, bool investsMoney = true}) =>
+        (SimulatedPlayer(
+          tapsPerSecond: 3,
+          menuSeconds: 2,
+          learns: learns,
+          investsMoney: investsMoney,
+        )..playUntil(3)).freeAt;
+    expect(free(), lessThan(170));
+    expect(free(learns: false), isNull);
+    expect(free(investsMoney: false), isNull);
+  });
 }

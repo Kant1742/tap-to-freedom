@@ -78,7 +78,11 @@ GameState _life(
       upgrades: boosters,
     ),
     // Far away, so no event comes up by chance.
-    story: story.copyWith(nextEventMinute: 1 << 40),
+    story: story.copyWith(
+      nextEventMinute: 1 << 40,
+      lastWorkMinute:
+          _engine.minutesToAge(fresh, age) + day * GameConfig.minutesPerDay,
+    ),
   );
   return _engine.withNewAchievements(_engine.withWealthMilestones(state));
 }

@@ -30,6 +30,7 @@ final class StoryState {
     this.goalDays = 0,
     this.goalsReached = const {},
     this.place,
+    this.lastWorkMinute = 0,
   });
 
   /// Ventures owned, by id.
@@ -90,6 +91,9 @@ final class StoryState {
   /// `place.dart`.
   final String? place;
 
+  /// When the player last tapped to work, in game minutes.
+  final int lastWorkMinute;
+
   static const Object _keep = Object();
 
   StoryState copyWith({
@@ -117,6 +121,7 @@ final class StoryState {
     int? goalDays,
     Set<String>? goalsReached,
     Object? place = _keep,
+    int? lastWorkMinute,
   }) => StoryState(
     ventures: ventures != null ? Set.unmodifiable(ventures) : this.ventures,
     flags: flags != null ? Set.unmodifiable(flags) : this.flags,
@@ -146,6 +151,7 @@ final class StoryState {
         ? Set.unmodifiable(goalsReached)
         : this.goalsReached,
     place: identical(place, _keep) ? this.place : place as String?,
+    lastWorkMinute: lastWorkMinute ?? this.lastWorkMinute,
   );
 
   List<Object?> get _scalars => [
@@ -169,6 +175,7 @@ final class StoryState {
     goalStatus,
     goalDays,
     place,
+    lastWorkMinute,
   ];
 
   static bool _sameList(List<Object?> a, List<Object?> b) {

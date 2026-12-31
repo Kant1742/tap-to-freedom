@@ -89,6 +89,7 @@ abstract final class SaveCodec {
       'debtDays': state.life.debtDays,
       'happinessTrend': state.life.happinessTrend,
       'boosterUses': state.life.boosterUses,
+      'boosterBuys': state.life.boosterBuys,
       'effects': [
         for (final e in state.life.effects)
           {'kind': e.kind.name, 'percent': e.percent, 'until': e.untilMinute},
@@ -271,6 +272,7 @@ abstract final class SaveCodec {
     'goalDays': s.goalDays,
     'goalsReached': s.goalsReached.toList()..sort(),
     'place': s.place,
+    'lastWork': s.lastWorkMinute,
   };
 
   static StoryState _story(Map<String, Object?> json, int version) {
@@ -343,6 +345,10 @@ abstract final class SaveCodec {
       goalDays: version < 12 ? 0 : _int(raw, 'goalDays'),
       goalsReached: version < 12 ? const {} : _strings(raw, 'goalsReached'),
       place: place,
+      // Not in older saves: the player is about to work anyway.
+      lastWorkMinute: raw.containsKey('lastWork')
+          ? _int(raw, 'lastWork')
+          : _int(json, 'elapsedMinutes'),
     );
     if (story.nextEventMinute < 0 ||
         story.projectsDone < 0 ||
@@ -383,6 +389,10 @@ abstract final class SaveCodec {
       happinessTrend: version < 13 ? 0 : _int(raw, 'happinessTrend'),
       // Format 9 added boosters.
       boosterUses: version < 9 ? const {} : _uses(raw),
+      // Not in older saves: prices start climbing from now on.
+      boosterBuys: raw.containsKey('boosterBuys')
+          ? _minutes(raw, 'boosterBuys')
+          : const {},
       effects: version < 9 ? const [] : _effects(raw),
       upgrades: version < 9 ? const {} : _strings(raw, 'upgrades'),
       upgradesOff: version < 9 ? const {} : _strings(raw, 'upgradesOff'),
@@ -530,7 +540,7 @@ abstract final class SaveCodec {
         if (value is int && value >= 0)
           key: value
         else
-          key: throw FormatException('"$key" has an invalid time.'),
+          key: throw FormatException('"$key" has an invalid value.'),
     });
   }
 

@@ -24,6 +24,8 @@ final class SimulatedPlayer {
     this.engine = const GameEngine(),
     this.tapsPerSecond = 1.2,
     this.buys = true,
+    this.learns = true,
+    this.investsMoney = true,
     this.menuSeconds,
     this.place = familyPlaceId,
     int seed = 1,
@@ -37,6 +39,10 @@ final class SimulatedPlayer {
 
   /// False for a player who only taps and never spends anything.
   final bool buys;
+
+  /// False for a player who never opens Skills, or never opens Money.
+  final bool learns;
+  final bool investsMoney;
 
   /// Set for a player who does everything a real one does: taps in bursts,
   /// never at zero energy, drinks coffee and energy drinks when it runs out,
@@ -83,7 +89,7 @@ final class SimulatedPlayer {
       _chooseLife();
       if (seconds % 10 == 0) _useBoosters();
       _live();
-      if (seconds % 300 == 299) _invest();
+      if (investsMoney && seconds % 300 == 299) _invest();
     }
     state = engine.withNewAchievements(
       engine.withGoalChecked(engine.withWealthMilestones(state)),
@@ -130,6 +136,13 @@ final class SimulatedPlayer {
       // The game warns about low health; energy drinks are what costs it.
       if (id == 'energy_drink' &&
           state.life.health < engine.config.healthWarning * lifePoint) {
+        continue;
+      }
+      // Nobody pays more for energy than work with it brings.
+      final most = engine
+          .ratePerClick(state)
+          .times(engine.boosterById(id).energyGains.firstOrNull ?? 0);
+      if (engine.boosterPrice(state, id).cents > most.cents ~/ lifePoint) {
         continue;
       }
       state = engine.useBooster(state, id);
@@ -199,7 +212,8 @@ final class SimulatedPlayer {
       }
       for (final v in engine.config.ventures) {
         if (state.story.ventures.contains(v.id) ||
-            !engine.isVentureUnlocked(state, v)) {
+            !engine.isVentureUnlocked(state, v) ||
+            v.group == VentureGroup.business && !investsMoney) {
           continue;
         }
         offer(
@@ -220,7 +234,7 @@ final class SimulatedPlayer {
         );
       }
       for (final id in const ['focus', 'frugality', 'negotiation', 'stocks']) {
-        if (!engine.moneyTabsOpen(state)) break;
+        if (!learns || !engine.moneyTabsOpen(state)) break;
         if (state.skillLevel(id) >= engine.skillById(id).maxLevel) continue;
         offer(
           engine.nextSkillCost(state, id),

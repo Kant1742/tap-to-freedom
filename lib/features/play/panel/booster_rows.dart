@@ -188,7 +188,11 @@ class BoosterRow extends ConsumerWidget {
               ('Energy', '${engine.boosterEnergyCost(s, id) ~/ lifePoint}'),
             if (spec.limit != null) ('Limit', _limitLabel(spec)),
           ],
-          note: why == null || (upgrade && ownedNow) ? null : 'Now: $why',
+          note: why != null && !(upgrade && ownedNow)
+              ? 'Now: $why'
+              : spec.priceSteadiness > 0 && cost > Money.zero
+              ? 'Each one you buy makes the next one more expensive.'
+              : null,
           action: upgrade && ownedNow
               ? const DoneBadge('Owned')
               : FilledButton(
