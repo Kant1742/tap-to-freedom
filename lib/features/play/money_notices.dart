@@ -9,12 +9,13 @@ import '../../domain/game_engine.dart';
 import '../../domain/money.dart';
 import '../../domain/scenario_rules.dart';
 import '../../domain/story_rules.dart';
+import '../../domain/venture.dart';
 import 'danger_warning.dart';
 import 'lifestyle_creep.dart';
 import 'panel/game_panel.dart';
 
 /// Pops up news: dividends paid, a holiday taken, a project or deal done,
-/// the Money and Skills tabs opening, retiring becoming possible, and living costs rising when net
+/// the first hire, the Money and Skills tabs opening, retiring becoming possible, and living costs rising when net
 /// worth passes a milestone. Invisible itself.
 class MoneyNotices extends ConsumerStatefulWidget {
   const MoneyNotices({super.key});
@@ -173,6 +174,34 @@ class _MoneyNoticesState extends ConsumerState<MoneyNotices> {
           ),
         );
     });
+    ref.listen(
+      gameControllerProvider.select(
+        (s) => engine.ownedVentures(s, VentureGroup.team).isNotEmpty,
+      ),
+      (before, after) {
+        if (before != false || !after) return;
+        if (ref.read(gameControllerProvider.notifier).waitingToStart) return;
+        ScaffoldMessenger.maybeOf(context)
+          ?..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              key: const Key('team-notice'),
+              behavior: SnackBarBehavior.floating,
+              margin: const EdgeInsets.fromLTRB(
+                16,
+                0,
+                16,
+                GamePanel.tabBarHeight + 8,
+              ),
+              duration: const Duration(seconds: 6),
+              content: Text(
+                'Your team earns money while you work. If you do not tap for '
+                '${engine.config.teamAloneDays} days, it stops until you do.',
+              ),
+            ),
+          );
+      },
+    );
     ref.listen(gameControllerProvider.select(engine.canRetire), (
       before,
       after,

@@ -1227,6 +1227,38 @@ void main() {
     expect(find.byKey(const Key('life-event')), findsNothing);
   });
 
+  testWidgets('the first hire says when the team stops, the second does not', (
+    tester,
+  ) async {
+    const engine = GameEngine(GameConfig());
+    await startApp(
+      tester,
+      saved: engine.newGame().copyWith(
+        balance: const Money.dollars(100000),
+        upgradeLevels: levelsFor(2, engine.config.upgrades),
+      ),
+      engine: engine,
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byKey(const Key('balance'))),
+    );
+    final game = container.read(gameControllerProvider.notifier);
+    game.buyVenture('assistant');
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(const Key('team-notice')), findsOneWidget);
+    expect(find.textContaining('do not tap for 30 days'), findsOneWidget);
+    // The time on screen counts from the end of its entrance.
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 7));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('team-notice')), findsNothing);
+    game.buyVenture('specialist');
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(const Key('team-notice')), findsNothing);
+  });
+
   testWidgets('two real minutes to answer an event, in its window too', (
     tester,
   ) async {

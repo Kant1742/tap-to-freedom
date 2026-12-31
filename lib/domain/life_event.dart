@@ -352,7 +352,7 @@ const List<LifeEventSpec> defaultEvents = [
         EventOutcome(
           'Half a year of smaller checks.',
           effect: _less,
-          effectPercent: 15,
+          effectPercent: 30,
           effectDays: 180,
         ),
       ]),
