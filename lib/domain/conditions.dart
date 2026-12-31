@@ -256,9 +256,8 @@ const List<LifeEventSpec> hardTimesEvents = [
     id: deployedEventId,
     title: 'The letter',
     text:
-        'It is not a bill. They are sending you to the front. If you do not '
-        'go, they come and take you. Half of those they take do not come '
-        'back.',
+        'Be at the station at 7 tomorrow. If you hide, they will find you. '
+        'Half of the men on that train will never come home.',
     onlyCalled: true,
     choices: [
       EventChoice('You have no choice', [
