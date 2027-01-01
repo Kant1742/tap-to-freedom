@@ -195,6 +195,7 @@ class VentureRow extends ConsumerWidget {
       color: color,
       dimmed: !owned && !open,
       title: v.name,
+      subtitleLines: 3,
       subtitle: '$effect · ${v.description}',
       trailing: owned
           ? DoneBadge(v.group == VentureGroup.team ? 'Hired' : 'Yours')
@@ -452,7 +453,9 @@ class RetireRow extends ConsumerWidget {
       color: AppTheme.gold,
       title: 'Retire',
       subtitle: ready
-          ? 'You made it. Stop any time'
+          ? free
+                ? 'You made it. Stop any time'
+                : 'You worked long enough. Stop any time'
           : free
           ? 'You are free. Opens at age ${c.retireAge}'
           : 'From ${c.retireAge} if passive income covers your costs',

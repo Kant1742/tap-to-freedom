@@ -323,6 +323,23 @@ void main() {
         throwsArgumentError,
       );
     });
+
+    test('say what the next level really adds, bonuses included', () {
+      const real = GameEngine();
+      var s = real.newGame();
+      s = s.copyWith(
+        balance: const Money.dollars(1000000),
+        items: {'chair'},
+        skills: {'focus': 10},
+        story: s.story.copyWith(place: 'city'),
+      );
+      final upgrade = real.upgradeById('microjob');
+      final gain =
+          real.usualRatePerClick(real.buyUpgrade(s, upgrade.id)) -
+          real.usualRatePerClick(s);
+      expect(gain, greaterThan(upgrade.ratePerLevel));
+      expect(real.upgradeRate(s, upgrade), gain);
+    });
   });
 
   group('bank deposit', () {

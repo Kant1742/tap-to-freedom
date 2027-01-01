@@ -171,7 +171,8 @@ class SettingsScreen extends ConsumerWidget {
         title: const Text('Start a new life?'),
         content: const Text(
           'Your money, career, investments and stats in this life will be '
-          'gone for good. Achievements start over too.',
+          'gone for good. Achievements start over too. Only a life that '
+          'reached its end gives experience to the next one.',
         ),
         actions: [
           TextButton(

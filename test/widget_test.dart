@@ -1328,7 +1328,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('confirm-retire')));
     await tester.pumpAndSettle();
-    expect(find.text('You are free'), findsOneWidget);
+    // 65, but passive income does not cover the bills.
+    expect(find.text('You retired'), findsOneWidget);
+    expect(find.text('You are free'), findsNothing);
     // What the experience brings, in plain words; the button only says what it does.
     expect(
       _text(tester, 'next-life-bonus'),
@@ -1338,6 +1340,9 @@ void main() {
     await tester.tap(find.byKey(const Key('new-life')));
     await tester.pump();
     expect(find.byKey(const Key('game-over')), findsNothing);
+    // The new life opens on the career, not on the tab the last one ended in.
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('next-role')), findsOneWidget);
   });
 
   testWidgets('the character looks tired until energy is back to 12', (

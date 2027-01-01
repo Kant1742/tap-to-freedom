@@ -227,7 +227,8 @@ const List<ScenarioSpec> defaultScenarios = [
     tagline: 'Starting over at 45, with a bad back.',
     intro:
         'The company closed and took your savings with it. You have {cash}, '
-        'weaker health and no time to lose: after 50, health fades faster.',
+        'weaker health and your old room at your parents\' place. Do not take '
+        'too long: after 50, health fades faster.',
     startingAgeYears: 45,
     startingBalance: Money.dollars(500),
     startingHealth: 70,

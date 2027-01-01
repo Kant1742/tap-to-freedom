@@ -14,7 +14,7 @@ import 'profile_tab.dart';
 import 'skills_tab.dart';
 import 'store_tab.dart';
 
-/// The eight sections at the bottom of the screen.
+/// The tabs at the bottom of the screen.
 enum PanelTab {
   work('Work', 'Work', Icons.work_rounded, ['Career', 'Jobs', 'Team & tools']),
   money('Money', 'Money', Icons.savings_rounded, ['Investments', 'Businesses']),
@@ -198,6 +198,19 @@ class _GamePanelState extends ConsumerState<GamePanel> {
         ref.watch(gameEngineProvider).moneyTabsOpen,
       ),
     );
+    // A new life opens on the career and the character, not wherever the
+    // last life was left.
+    ref.listen(gameControllerProvider.select((s) => s.elapsedMinutes), (
+      before,
+      now,
+    ) {
+      if (before == null || now >= before) return;
+      setState(() {
+        _tab = PanelTab.work;
+        _sections.clear();
+        _expanded = false;
+      });
+    });
     final section = _sections[_tab] ?? 0;
     final sections = _tab.sections.isNotEmpty && (open || !_tab.opensLater);
     return AnimatedContainer(

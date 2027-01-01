@@ -39,7 +39,7 @@ computer or a phone. Also for Android and iOS, built with Flutter.
   promotion changes your clothes, your office and the view from the window. Your
   tools and your team move in with you.
 - **A life, not just a number.** Energy, happiness and health all matter. Choose
-  your home, food, health care and holidays, and live with the results.
+  your home, food, health care and vacations, and live with the results.
 - **14 lives to choose from.** Start fresh at 18, deep in student debt or as a
   young father, or live through a war, a layoff or a lockdown. Most have a goal
   to reach in time.
@@ -70,10 +70,10 @@ or too fast.
 | --- | --- |
 | Junior | 4 minutes |
 | Middle | 12 minutes |
-| Senior | 53 minutes |
-| Partner | 1 h 55 min |
-| General Partner | 4 h 4 min |
-| Executive | 8 h 20 min |
+| Senior | 46 minutes |
+| Partner | 1 h 49 min |
+| General Partner | 3 h 54 min |
+| Executive | more than 8 hours |
 
 Try it yourself: `dart run tool/balance_sim.dart 1.2`
 

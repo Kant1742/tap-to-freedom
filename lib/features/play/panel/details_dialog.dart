@@ -116,7 +116,7 @@ class DetailsCard extends StatelessWidget {
                           children: [
                             Expanded(child: Text(label)),
                             const SizedBox(width: 12),
-                            Flexible(
+                            Expanded(
                               child: Text(
                                 value,
                                 textAlign: TextAlign.end,

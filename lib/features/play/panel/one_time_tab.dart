@@ -77,12 +77,11 @@ class _GigRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final engine = ref.watch(gameEngineProvider);
     // Days left changes once a day; pay changes with the tap rate.
-    final (minutesLeft, pay, times, name) = ref.watch(
+    final (minutesLeft, pay, name) = ref.watch(
       gameControllerProvider.select(
         (s) => (
           engine.minutesUntilGig(s),
           engine.gigPay(s),
-          s.gigMultiplier,
           _gigName(s, engine.config.gigCooldownDays, engine.config.gigSkipDays),
         ),
       ),
@@ -100,7 +99,7 @@ class _GigRow extends ConsumerWidget {
       color: _orange,
       title: ready ? name : 'Weekend gig',
       subtitle: ready
-          ? 'Gig · ${times}x · +${pay.formatCompact()}'
+          ? 'Gig · +${pay.formatCompact()}'
           : 'Next gig in $daysLeft ${daysLeft == 1 ? 'day' : 'days'}',
       onTap: () => showDetails(context, (context, ref) {
         final s = ref.watch(gameControllerProvider);
@@ -111,14 +110,12 @@ class _GigRow extends ConsumerWidget {
           description:
               'Extra work on the side. The next offer comes $days days after '
               'you do one, or ${engine.config.gigSkipDays} days after you skip one. Each '
-              'offer pays a random ${engine.config.gigMinMultiplier}x to '
-              '${engine.config.gigMaxMultiplier}x your money per tap; big '
-              'ones are rare.',
+              'offer pays as much as ${engine.config.gigMinMultiplier} to '
+              '${engine.config.gigMaxMultiplier} taps, with a '
+              'minimum for beginners; big ones are rare.',
           facts: [
-            if (engine.canDoGig(s)) ...[
-              ('This offer', '${s.gigMultiplier}x'),
-              ('Pays', engine.gigPay(s).format()),
-            ],
+            if (engine.canDoGig(s))
+              ('This offer pays', engine.gigPay(s).format()),
             ('Gigs done', '${s.stats.gigs}'),
           ],
           note: 'The Negotiation skill raises gig pay.',
