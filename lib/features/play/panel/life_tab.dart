@@ -39,44 +39,43 @@ class LifeTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final engine = ref.watch(gameEngineProvider);
-    final style = Theme.of(context).textTheme.labelMedium?.copyWith(
-      fontWeight: FontWeight.w900,
-      color: Theme.of(context).colorScheme.outline,
-    );
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
       children: [
         if (section == 0) ...[
-          const SizedBox(height: 4),
-          const _Metrics(),
           for (final (title, kind) in const [
-            ('QUICK BOOSTS', BoosterKind.consumable),
-            ('ACTIONS', BoosterKind.action),
-            ('UPGRADES', BoosterKind.upgrade),
-          ]) ...[
-            Padding(
-              padding: const EdgeInsets.only(top: 6, bottom: 2),
-              child: Text(title, style: style),
+            ('Quick boosts', BoosterKind.consumable),
+            ('Things to do', BoosterKind.action),
+            ('Things to own', BoosterKind.upgrade),
+          ])
+            PanelCard(
+              title: title,
+              children: [
+                for (final spec in engine.boosters(kind))
+                  BoosterRow(spec: spec),
+              ],
             ),
-            for (final spec in engine.boosters(kind)) BoosterRow(spec: spec),
-          ],
+          const _Metrics(),
         ],
         if (section == 2) ...[
           const VentureSection(VentureGroup.dream),
           const VentureSection(VentureGroup.dream, owned: true),
         ],
         if (section == 1) ...[
-          const SizedBox(height: 4),
-          const _Home(),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(18),
+            child: const _Home(),
+          ),
+          const SizedBox(height: 14),
           const _ChildRow(),
-          for (final category in LifeCategory.values) ...[
-            Padding(
-              padding: const EdgeInsets.only(top: 6, bottom: 2),
-              child: Text(category.label.toUpperCase(), style: style),
+          for (final category in LifeCategory.values)
+            PanelCard(
+              title: category.label,
+              children: [
+                for (final option in engine.lifeOptions(category))
+                  _OptionRow(option: option, look: looks[category]!),
+              ],
             ),
-            for (final option in engine.lifeOptions(category))
-              _OptionRow(option: option, look: looks[category]!),
-          ],
         ],
       ],
     );
@@ -135,90 +134,79 @@ class _ChildRow extends ConsumerWidget {
     if (child == null || done || age > child.maxAge) {
       return const SizedBox.shrink();
     }
-    return PanelRow(
-      key: const Key('child-row'),
-      icon: Icons.child_friendly_rounded,
-      color: const Color(0xFFEC4899),
-      dimmed: !partner || age < child.minAge,
-      title: 'Have a child',
-      subtitle: partner
-          ? 'Between ages ${child.minAge} and ${child.maxAge}'
-          : 'You need to meet someone first',
-      trailing: partner && age >= child.minAge
-          ? FilledButton(
-              key: const Key('have-child'),
-              onPressed: ready
-                  ? () {
-                      ref.read(gameControllerProvider.notifier).askForChild();
-                      unawaited(showLifeEvent(context, ref, child));
-                    }
-                  : null,
-              child: const Text('Talk'),
-            )
-          : LockBadge(partner ? 'Age ${child.minAge}' : 'Single'),
-    );
-  }
-}
-
-/// The three metrics; each opens what moves it.
-class _Metrics extends ConsumerWidget {
-  const _Metrics();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final life = ref.watch(gameControllerProvider.select((s) => s.life));
-    Widget chip(LifeMetric metric, IconData icon, Color color, int value) =>
-        Expanded(
-          child: InkWell(
-            key: Key('metric-${metric.name}'),
-            borderRadius: BorderRadius.circular(12),
-            onTap: () => showLifeMetric(context, metric),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon, color: color, size: 18),
-                  const SizedBox(width: 4),
-                  Flexible(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        '${metric.name[0].toUpperCase()}'
-                        '${metric.name.substring(1)} ${points(value)}',
-                        style: const TextStyle(fontWeight: FontWeight.w800),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-    return Row(
+    return PanelCard(
       children: [
-        chip(LifeMetric.energy, Icons.bolt_rounded, energyColor, life.energy),
-        const SizedBox(width: 6),
-        chip(
-          LifeMetric.happiness,
-          Icons.sentiment_satisfied_rounded,
-          happinessColor,
-          life.happiness,
-        ),
-        const SizedBox(width: 6),
-        chip(
-          LifeMetric.health,
-          Icons.favorite_rounded,
-          healthColor,
-          life.health,
+        PanelRow(
+          key: const Key('child-row'),
+          icon: Icons.child_friendly_rounded,
+          color: const Color(0xFFEC4899),
+          dimmed: !partner || age < child.minAge,
+          title: 'Have a child',
+          subtitle: partner
+              ? 'Between ages ${child.minAge} and ${child.maxAge}'
+              : 'You need to meet someone first',
+          trailing: partner && age >= child.minAge
+              ? FilledButton(
+                  key: const Key('have-child'),
+                  onPressed: ready
+                      ? () {
+                          ref
+                              .read(gameControllerProvider.notifier)
+                              .askForChild();
+                          unawaited(showLifeEvent(context, ref, child));
+                        }
+                      : null,
+                  child: const Text('Talk'),
+                )
+              : LockBadge(partner ? 'Age ${child.minAge}' : 'Single'),
         ),
       ],
     );
   }
+}
+
+/// What moves energy, happiness and health, one window each.
+class _Metrics extends StatelessWidget {
+  const _Metrics();
+
+  @override
+  Widget build(BuildContext context) => PanelCard(
+    title: 'How they work',
+    children: [
+      for (final (metric, icon, color, text) in const [
+        (
+          LifeMetric.energy,
+          Icons.bolt_rounded,
+          energyColor,
+          'Each tap costs some',
+        ),
+        (
+          LifeMetric.happiness,
+          Icons.sentiment_satisfied_rounded,
+          happinessColor,
+          'Changes your pay per tap',
+        ),
+        (
+          LifeMetric.health,
+          Icons.favorite_rounded,
+          healthColor,
+          'At zero, life is over',
+        ),
+      ])
+        PanelRow(
+          key: Key('metric-${metric.name}'),
+          icon: icon,
+          color: color,
+          title: capitalized(metric.name),
+          subtitle: text,
+          onTap: () => showLifeMetric(context, metric),
+          trailing: Icon(
+            Icons.chevron_right_rounded,
+            color: Theme.of(context).colorScheme.outline,
+          ),
+        ),
+    ],
+  );
 }
 
 /// What an option does, such as "+0.75 happiness a month, energy refill
@@ -289,9 +277,34 @@ class _OptionRow extends ConsumerWidget {
       icon: icon,
       color: color,
       dimmed: !unlocked,
-      titleColor: chosen ? color : null,
-      title: '$name · ${cost.formatCompact()}/day',
-      subtitle: effects.isEmpty ? 'No extra effects' : capitalized(effects),
+      highlighted: chosen,
+      title: name,
+      subtitle: '${cost.formatCompact()} a day, $effects',
+      effects: [
+        (icon: null, color: null, text: '${cost.formatCompact()}/day'),
+        if (option.happinessPerDay != 0)
+          (
+            icon: Icons.sentiment_satisfied_rounded,
+            color: happinessColor,
+            text: '${signedPerMonth(option.happinessPerDay)}/mo',
+          ),
+        if (option.refillPercent != 0)
+          (
+            icon: Icons.bolt_rounded,
+            color: energyColor,
+            text:
+                '${option.refillPercent > 0 ? '+' : ''}'
+                '${option.refillPercent}%',
+          ),
+        if (option.healthSpeedPercent != 100)
+          (
+            icon: Icons.favorite_rounded,
+            color: healthColor,
+            text: option.healthSpeedPercent < 100
+                ? '${100 - option.healthSpeedPercent}% slower loss'
+                : '${option.healthSpeedPercent - 100}% faster loss',
+          ),
+      ],
       trailing: trailing,
       onTap: () => showDetails(context, (context, ref) {
         final s = ref.watch(gameControllerProvider);

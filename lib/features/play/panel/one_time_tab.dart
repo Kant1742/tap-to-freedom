@@ -18,8 +18,11 @@ class JobsTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-    children: const [_GigRow(), ProjectSection()],
+    padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
+    children: const [
+      PanelCard(title: 'Weekend gig', children: [_GigRow()]),
+      ProjectSection(),
+    ],
   );
 }
 
@@ -45,14 +48,21 @@ class TeamToolsTab extends ConsumerWidget {
     final wanted = engine.config.items.where((i) => !owned.contains(i.id));
     final bought = engine.config.items.where((i) => owned.contains(i.id));
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
       children: [
-        if (wanted.isNotEmpty) const PanelHeading('Tools'),
-        for (final item in wanted) row(item),
+        if (wanted.isNotEmpty)
+          PanelCard(
+            title: 'Tools to buy',
+            children: [for (final item in wanted) row(item)],
+          ),
         const VentureSection(VentureGroup.team),
         const VentureSection(VentureGroup.team, owned: true),
-        if (bought.isNotEmpty) const PanelHeading('Your tools'),
-        for (final item in bought) row(item),
+        if (bought.isNotEmpty)
+          PanelCard(
+            title: 'Your tools',
+            note: '${bought.length}',
+            children: [for (final item in bought) row(item)],
+          ),
       ],
     );
   }
@@ -99,7 +109,7 @@ class _GigRow extends ConsumerWidget {
       color: _orange,
       title: ready ? name : 'Weekend gig',
       subtitle: ready
-          ? 'Gig · +${pay.formatCompact()}'
+          ? '+${pay.formatCompact()}'
           : 'Next gig in $daysLeft ${daysLeft == 1 ? 'day' : 'days'}',
       onTap: () => showDetails(context, (context, ref) {
         final s = ref.watch(gameControllerProvider);
@@ -172,7 +182,7 @@ class _ItemRow extends ConsumerWidget {
       icon: icon,
       color: color,
       title: item.name,
-      subtitle: '+${item.tapBonusPercent}% tap income · ${item.description}',
+      subtitle: '+${item.tapBonusPercent}% per tap',
       onTap: () => showDetails(context, (context, ref) {
         final s = ref.watch(gameControllerProvider);
         final has = s.items.contains(item.id);

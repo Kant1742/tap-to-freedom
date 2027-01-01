@@ -102,6 +102,9 @@ class InvestmentRow extends ConsumerWidget {
     final (icon, color) = _lookOf(spec);
     final skill = engine.skillById(spec.skillId);
 
+    final skillLevel = ref.watch(
+      gameControllerProvider.select((s) => s.skillLevel(skill.id)),
+    );
     final frozen = ref.watch(
       gameControllerProvider.select(
         (s) => engine.isInvestmentBlocked(s, spec.id)
@@ -126,12 +129,12 @@ class InvestmentRow extends ConsumerWidget {
     if (!open) {
       return PanelRow(
         key: Key('locked-investment-${spec.id}'),
-        icon: Icons.lock_outline_rounded,
+        icon: icon,
         color: color,
         dimmed: true,
         title: spec.name,
-        subtitle: 'Learn ${skill.name} to level ${spec.requiredSkillLevel}',
-        trailing: LockBadge('Skill ${spec.requiredSkillLevel}'),
+        subtitle: '${skill.name} skill at level ${spec.requiredSkillLevel}',
+        trailing: LockBadge('$skillLevel/${spec.requiredSkillLevel}'),
         onTap: () => showInvestmentSheet(context, spec),
       );
     }

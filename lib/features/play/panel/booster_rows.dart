@@ -9,6 +9,7 @@ import '../../../domain/game_config.dart';
 import '../../../domain/life.dart';
 import '../../../domain/money.dart';
 import '../../../domain/scenario_rules.dart';
+import '../widgets/life_bars.dart';
 import 'details_dialog.dart';
 import 'panel_row.dart';
 
@@ -56,8 +57,9 @@ String _limitLabel(BoosterSpec spec) {
   return limit == 1 ? 'once $per' : '$limit $per';
 }
 
-/// What booster [spec] does, in short: "+20 energy", "health 15% slower".
-List<String> boosterEffects(BoosterSpec spec) {
+/// What the next use of booster [spec] does, in short: "+20 energy",
+/// "health 15% slower". Some help less after [uses] recent ones.
+List<String> boosterEffects(BoosterSpec spec, int uses) {
   String points(int value) {
     final v = value / lifePoint;
     return v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(2);
@@ -68,9 +70,9 @@ List<String> boosterEffects(BoosterSpec spec) {
       'no tapping for ${spec.napMinutes ~/ 60} h, 5x refill',
     if (spec.fullEnergy) 'full energy',
     if (spec.energyGains.isNotEmpty)
-      '+${points(spec.energyGains.first)} energy',
+      '+${points(BoosterSpec.nth(spec.energyGains, uses))} energy',
     if (spec.happinessGains.isNotEmpty)
-      '+${points(spec.happinessGains.first)} happiness',
+      '+${points(BoosterSpec.nth(spec.happinessGains, uses))} happiness',
     if (spec.healthCost > 0) '-${points(spec.healthCost)} health',
     if (spec.effect == TimedEffectKind.healthSlower)
       'health falls ${spec.effectPercent}% slower',
@@ -86,6 +88,39 @@ class BoosterRow extends ConsumerWidget {
   const BoosterRow({required this.spec, super.key});
 
   final BoosterSpec spec;
+
+  List<RowEffect> _effects(int energyCost, int uses) {
+    String points(int value) {
+      final v = value / lifePoint;
+      return v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(2);
+    }
+
+    RowEffect energy(String text) =>
+        (icon: Icons.bolt_rounded, color: energyColor, text: text);
+    RowEffect happy(String text) => (
+      icon: Icons.sentiment_satisfied_rounded,
+      color: happinessColor,
+      text: text,
+    );
+    RowEffect health(String text) =>
+        (icon: Icons.favorite_rounded, color: healthColor, text: text);
+    return [
+      if (energyCost > 0) energy('-${energyCost ~/ lifePoint}'),
+      if (spec.napMinutes > 0)
+        energy('5x refill, ${spec.napMinutes ~/ 60} h off'),
+      if (spec.fullEnergy) energy('Full'),
+      if (spec.energyGains.isNotEmpty)
+        energy('+${points(BoosterSpec.nth(spec.energyGains, uses))}'),
+      if (spec.refillPercent > 0) energy('+${spec.refillPercent}% refill'),
+      if (spec.happinessGains.isNotEmpty)
+        happy('+${points(BoosterSpec.nth(spec.happinessGains, uses))}'),
+      if (spec.happinessPerDay > 0)
+        happy('+${points(spec.happinessPerDay * 30)}/mo'),
+      if (spec.healthCost > 0) health('-${points(spec.healthCost)}'),
+      if (spec.effect == TimedEffectKind.healthSlower)
+        health('${spec.effectPercent}% slower loss'),
+    ];
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -152,27 +187,31 @@ class BoosterRow extends ConsumerWidget {
       );
     }
 
+    final uses = ref.watch(
+      gameControllerProvider.select((s) => engine.recentUses(s, id)),
+    );
     final energy = ref.watch(
       gameControllerProvider.select((s) => engine.boosterEnergyCost(s, id)),
     );
     final parts = [
       // The cost first, so a small phone never cuts it off.
       if (energy > 0) '-${energy ~/ lifePoint} energy',
-      ...boosterEffects(spec),
+      ...boosterEffects(spec, uses),
       if (!upgrade && left != null) '$left left',
       if (upgrade && spec.switchable && owned) off ? 'Off' : 'On',
     ];
 
     return PanelRow(
-      subtitleLines: 3,
       key: Key('booster-$id'),
       icon: icon,
       color: color,
       dimmed: !unlocked,
       title: spec.name,
+      titleNote: !upgrade && left != null ? '$left left' : null,
       subtitle: parts.isEmpty
           ? spec.description
           : capitalized(parts.join(' · ')),
+      effects: parts.isEmpty ? null : _effects(energy, uses),
       trailing: trailing,
       onTap: () => showDetails(context, (context, ref) {
         final s = ref.watch(gameControllerProvider);

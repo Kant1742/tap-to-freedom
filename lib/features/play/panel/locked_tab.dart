@@ -30,7 +30,7 @@ class LockedUntilLevel extends ConsumerWidget {
       upgradesToNextRole: null,
     ).title;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
       children: [
         PanelRow(
           key: const Key('tab-locked'),

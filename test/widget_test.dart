@@ -290,9 +290,19 @@ void main() {
     tester,
   ) async {
     await startApp(tester, saved: funded);
+    // Only what counts toward Junior is on the card of the next role.
+    final next = find.byKey(const Key('next-role'));
     expect(
-      _text(tester, 'counting-options'),
-      'Only Micro job, Online course and Certificate count toward Junior.',
+      find.descendant(of: next, matching: find.text('Next role: Junior')),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widgetList<PanelRow>(
+            find.descendant(of: next, matching: find.byType(PanelRow)),
+          )
+          .map((row) => row.title),
+      ['Micro job', 'Online course', 'Certificate'],
     );
 
     await tester.tap(find.byKey(const Key('buy-course')));
@@ -301,7 +311,10 @@ void main() {
     expect(_text(tester, 'balance'), r'$85.00');
     expect(find.text(r'$0.14'), findsOneWidget);
     expect(_text(tester, 'career-title'), 'Trainee-02');
-    expect(_text(tester, 'next-role'), 'Next role: Junior in 7 upgrades');
+    expect(
+      find.descendant(of: next, matching: find.text('1 of 8 upgrades')),
+      findsOneWidget,
+    );
     expect(find.text(r'$19'), findsOneWidget);
     await tester.tap(find.byKey(const Key('buy-course')));
     await tester.pump();
@@ -1144,10 +1157,10 @@ void main() {
     await tester.tap(find.byKey(const Key('tab-skills')));
     await tester.pump();
 
-    expect(find.text('Stocks · 0/10'), findsOneWidget);
+    expect(find.text('Stocks  0/10'), findsOneWidget);
     await tester.tap(find.byKey(const Key('learn-stocks')));
     await tester.pump();
-    expect(find.text('Stocks · 1/10'), findsOneWidget);
+    expect(find.text('Stocks  1/10'), findsOneWidget);
     expect(_text(tester, 'balance'), r'$0.00');
     // The next level costs more than what is left.
     expect(
@@ -1442,7 +1455,7 @@ void main() {
       60,
       scrollable: scrollable,
     );
-    expect(find.text('Learn Bonds to level 3'), findsOneWidget);
+    expect(find.text('Bonds skill at level 3'), findsOneWidget);
 
     await tester.scrollUntilVisible(
       find.byKey(const Key('investment-etf')),
@@ -1581,6 +1594,77 @@ void main() {
       expect(find.byKey(Key('section-$sections')), findsNothing);
       expect(find.byKey(const Key('balance')), findsOneWidget);
       expect(find.byType(Character), findsOneWidget);
+    }
+  });
+
+  testWidgets('a boost that helps less each time shows what the next one '
+      'gives', (tester) async {
+    await startApp(
+      tester,
+      saved: const GameState(
+        balance: Money.dollars(9000),
+        deposit: Money.zero,
+        elapsedMinutes: 0,
+        life: LifeState(energy: 0, happiness: 50 * lifePoint),
+      ),
+    );
+    await _openTab(tester, 'life', 0);
+    for (final (id, metric, gains) in [
+      ('coffee', 'energy', ['+20', '+12', '+6']),
+      ('sweets', 'happiness', ['+0.30', '+0.15', '+0.05']),
+    ]) {
+      final row = find.byKey(Key('booster-$id'));
+      await tester.ensureVisible(row);
+      await tester.pump();
+      for (final (i, gain) in gains.indexed) {
+        // Short for the eye, in words for screen readers.
+        expect(
+          tester.widget<PanelRow>(row).subtitle,
+          startsWith('$gain $metric'),
+        );
+        expect(
+          find.descendant(of: row, matching: find.text(gain)),
+          findsOneWidget,
+          reason: '$id number ${i + 1}',
+        );
+        await tester.tap(find.byKey(Key('boost-$id')));
+        await tester.pump();
+      }
+    }
+  });
+
+  testWidgets('the open tab moves to its next section, and each tab '
+      'remembers the one it was left on', (tester) async {
+    await startApp(
+      tester,
+      engine: const GameEngine(GameConfig(events: [], places: [])),
+      saved: funded,
+    );
+    Future<void> tap(String tab, int open) async {
+      await tester.tap(find.byKey(Key('tab-$tab')));
+      await tester.pump();
+      final panel = tester.widget<KeyedSubtree>(
+        find.byKey(const Key('panel-content')),
+      );
+      expect((panel.child.key! as ValueKey).value, (
+        PanelTab.values.byName(tab),
+        open,
+      ));
+    }
+
+    await tap('work', 1);
+    await tap('work', 2);
+    await tap('work', 0);
+    await tap('work', 1);
+    // Another tab opens on its own section, and Work is where it was left.
+    await tap('life', 0);
+    await tap('life', 1);
+    await tap('work', 1);
+    await tap('life', 1);
+    // A tab with one list stays as it is, and so does a locked one.
+    for (final tab in ['skills', 'money']) {
+      await tap(tab, 0);
+      await tap(tab, 0);
     }
   });
 
@@ -1747,7 +1831,7 @@ void main() {
           matching: find.byType(Text),
         ),
       ))
-        t.data,
+        t.data ?? t.textSpan!.toPlainText(),
     ];
     final order = [
       for (final n in [
@@ -1825,7 +1909,13 @@ void main() {
 
     await _openTab(tester, 'profile', 1);
     await tester.pump();
-    expect(_text(tester, 'achievement-count'), startsWith('1 of '));
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('achievement-count')),
+        matching: find.textContaining('1 of '),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a red dot shows a new award until the list was open', (
