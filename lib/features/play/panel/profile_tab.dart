@@ -32,8 +32,6 @@ class ProfileTab extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
       children: [
-        _NetWorthCard(state: state, engine: engine),
-        const SizedBox(height: 12),
         PanelCard(
           children: [
             PanelRow(
@@ -84,6 +82,8 @@ class ProfileTab extends ConsumerWidget {
               ),
           ],
         ),
+        _NetWorthCard(state: state, engine: engine),
+        const SizedBox(height: 12),
         for (final (title, rows) in profileSections(state, engine))
           _SectionCard(title: title, children: rows),
       ],
