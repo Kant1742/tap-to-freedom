@@ -28,6 +28,7 @@ final class GameConfig {
     this.bankRateBelowInflationBp = 100,
     this.bankRateMinBp = 50,
     this.awayMaxRealSeconds = 3 * 60 * 60,
+    this.newVisitRealSeconds = 60 * 60,
     this.awayMinutesPerSecond = 60,
     this.marketWiggleBp = 600,
     this.items = defaultItems,
@@ -160,6 +161,10 @@ final class GameConfig {
 
   /// Longest real time the bank earns interest while the app is closed.
   final int awayMaxRealSeconds;
+
+  /// A break this long in real time ends the visit: the player is welcomed
+  /// back after it.
+  final int newVisitRealSeconds;
 
   /// Game minutes that pass for the bank per real second with the app
   /// closed: slower than while playing, so staying away never beats it.

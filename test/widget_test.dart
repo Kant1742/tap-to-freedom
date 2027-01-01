@@ -21,6 +21,7 @@ import 'package:tap_to_freedom/domain/game_stats.dart';
 import 'package:tap_to_freedom/domain/life.dart';
 import 'package:tap_to_freedom/domain/life_event.dart';
 import 'package:tap_to_freedom/domain/money.dart';
+import 'package:tap_to_freedom/domain/visit.dart';
 import 'package:tap_to_freedom/domain/scenario.dart';
 import 'package:tap_to_freedom/domain/story_state.dart';
 import 'package:tap_to_freedom/features/play/panel/details_dialog.dart';
@@ -1544,7 +1545,7 @@ void main() {
         deposit: const Money.dollars(100000),
         elapsedMinutes: 600,
         lastSeenMs: DateTime.now()
-            .subtract(const Duration(hours: 1))
+            .subtract(const Duration(minutes: 30))
             .millisecondsSinceEpoch,
       ),
     );
@@ -1554,6 +1555,34 @@ void main() {
     await tester.tap(find.text('Nice!'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('away-message')), findsNothing);
+  });
+
+  testWidgets('a long break is welcomed back with the next goals', (
+    tester,
+  ) async {
+    await startApp(
+      tester,
+      saved: GameState(
+        balance: Money.zero,
+        deposit: Money.zero,
+        elapsedMinutes: 600,
+        stats: const GameStats(workEarned: Money.dollars(900)),
+        visit: const Visit(earnedBefore: Money.dollars(40)),
+        lastSeenMs: DateTime.now()
+            .subtract(const Duration(hours: 9))
+            .millisecondsSinceEpoch,
+      ),
+    );
+    await tester.pump();
+    expect(find.byKey(const Key('welcome-back')), findsOneWidget);
+    expect(find.text('While you were away'), findsNothing);
+    expect(find.text(r'Earned $860'), findsOneWidget);
+    expect(find.text('Bank interest'), findsNothing);
+    expect(find.text('Become Junior'), findsOneWidget);
+    expect(find.text(r'$0 of $500 a day'), findsOneWidget);
+    await tester.tap(find.text("Let's go"));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('welcome-back')), findsNothing);
   });
 
   testWidgets('the outfit follows the career role', (tester) async {
