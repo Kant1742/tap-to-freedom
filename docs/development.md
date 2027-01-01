@@ -138,8 +138,8 @@ Pass the relevant rewarded unit IDs with `--dart-define` using
 
 ## Google Play images
 
-`docs/store_listing` holds the 8 phone screenshots, the feature graphic and the
-icon for the store page. They are made from the real game screens. After a change
+`docs/store_listing` holds the 8 phone screenshots, the feature graphic, the
+icon and the texts (`texts.md`) for the store page. The pictures are made from the real game screens. After a change
 to the game's look, draw them again:
 
 ```sh
