@@ -145,6 +145,7 @@ to the game's look, draw them again:
 ```sh
 flutter test tool/screenshots_test.dart
 node tool/store_listing/compose.js    # needs Node.js and Playwright
+node tool/store_listing/icons.js      # the app icon, also for Android, iOS and the web
 ```
 
 Captions follow Google's rules: no "best", "free" or "install now", and at most
