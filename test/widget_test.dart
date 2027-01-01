@@ -1584,6 +1584,38 @@ void main() {
     }
   });
 
+  testWidgets('a boost that helps less each time shows what the next one '
+      'gives', (tester) async {
+    await startApp(
+      tester,
+      saved: const GameState(
+        balance: Money.dollars(9000),
+        deposit: Money.zero,
+        elapsedMinutes: 0,
+        life: LifeState(energy: 0, happiness: 50 * lifePoint),
+      ),
+    );
+    await _openTab(tester, 'life', 0);
+    for (final (id, metric, gains) in [
+      ('coffee', 'energy', ['+20', '+12', '+6']),
+      ('sweets', 'happiness', ['+0.30', '+0.15', '+0.05']),
+    ]) {
+      final row = find.byKey(Key('booster-$id'));
+      await tester.ensureVisible(row);
+      await tester.pump();
+      for (final (i, gain) in gains.indexed) {
+        final text = '$gain $metric';
+        expect(
+          find.descendant(of: row, matching: find.textContaining(text)),
+          findsOneWidget,
+          reason: '$id number ${i + 1}',
+        );
+        await tester.tap(find.byKey(Key('boost-$id')));
+        await tester.pump();
+      }
+    }
+  });
+
   testWidgets('the open tab moves to its next section, and each tab '
       'remembers the one it was left on', (tester) async {
     await startApp(
