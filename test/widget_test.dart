@@ -1062,17 +1062,17 @@ void main() {
     await tester.tap(find.byKey(const Key('buy-microjob')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 1500));
-    expect(find.text('Achievement reached!'), findsNothing);
+    expect(find.byKey(const Key('achievement-window')), findsNothing);
 
     // Then the window about the new role, and only then the achievement.
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pumpAndSettle();
     expect(find.text('Got it'), findsOneWidget);
-    expect(find.text('Achievement reached!'), findsNothing);
+    expect(find.byKey(const Key('achievement-window')), findsNothing);
 
     await tester.tap(find.text('Got it'));
     await tester.pumpAndSettle();
-    expect(find.text('Achievement reached!'), findsOneWidget);
+    expect(find.byKey(const Key('achievement-window')), findsOneWidget);
   });
 
   testWidgets('a new role is celebrated with a banner and a fanfare', (
@@ -1107,11 +1107,9 @@ void main() {
     // Then the promotion's lifestyle creep is explained.
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('lifestyle-creep')), findsOneWidget);
-    expect(find.textContaining('increases by 20%'), findsOneWidget);
-    expect(
-      _text(tester, 'unlocked-options'),
-      'New career options: Networking, Mentor, MBA',
-    );
+    expect(find.text('+20%'), findsOneWidget);
+    expect(find.text('New in Career'), findsOneWidget);
+    expect(find.text('Networking, Mentor, MBA'), findsOneWidget);
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('lifestyle-creep')), findsNothing);
@@ -1236,7 +1234,7 @@ void main() {
     await tester.tap(find.byKey(const Key('event-choice-1')));
     await tester.pumpAndSettle();
     expect(find.text('Easy money. You sleep badly.'), findsOneWidget);
-    expect(find.text('-8 happiness'), findsOneWidget);
+    expect(find.text('-8'), findsOneWidget);
     await tester.tap(find.byKey(const Key('event-done')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('life-event')), findsNothing);
@@ -1336,7 +1334,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pump();
     expect(find.byKey(const Key('life-event')), findsNothing);
-    expect(find.textContaining('A lost wallet: time is up.'), findsOneWidget);
+    expect(find.text('A lost wallet: time is up'), findsOneWidget);
     await tester.pumpAndSettle();
   });
 

@@ -2,10 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/close_window.dart';
+import '../../app/theme.dart';
 import '../../application/game_controller.dart';
 import '../../domain/money.dart';
 import '../../domain/scenario_rules.dart';
 import '../../domain/venture.dart';
+import 'news_window.dart';
 
 /// Tells the player that a promotion raised their living costs, and which
 /// career options it unlocked. Tapping outside closes it.
@@ -55,108 +57,92 @@ class _LifestyleCreepDialog extends ConsumerWidget {
         for (final u in engine.config.upgrades)
           if (u.unlockRoleIndex == index) u.name,
     ];
-    final places = [
-      if (promotion) ...[
-        if (index == projectsRoleIndex) 'projects (Work, Jobs)',
-        if (index == dealsRoleIndex) 'deals (Money, Businesses)',
+    List<String> ventures(VentureGroup group) => [
+      if (promotion)
         for (final v in engine.config.ventures)
-          if (v.unlockRoleIndex == index &&
+          if (v.group == group &&
+              v.unlockRoleIndex == index &&
               v.requires == null &&
               !engine.conditionsOf(state).blockedVentures.contains(v.id))
-            v.name.toLowerCase(),
-      ],
+            v.name,
     ];
-    final colors = Theme.of(context).colorScheme;
+    final jobs = [
+      if (promotion && index == projectsRoleIndex) 'Projects',
+      ...ventures(VentureGroup.team),
+    ];
+    final businesses = [
+      if (promotion && index == dealsRoleIndex) 'Deals',
+      ...ventures(VentureGroup.business),
+    ];
+    final dreams = ventures(VentureGroup.dream);
 
-    return Dialog(
+    return NewsWindow(
       key: const Key('lifestyle-creep'),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Scrolls on small phones; the button always shows.
-            Flexible(
-              child: SingleChildScrollView(
-                child: Column(
-                  children: [
-                    Container(
-                      width: 64,
-                      height: 64,
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: LinearGradient(
-                          colors: [Color(0xFFF9A8D4), Color(0xFFEC4899)],
-                        ),
-                      ),
-                      child: const Icon(
-                        Icons.shopping_bag_rounded,
-                        size: 34,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'Lifestyle creep',
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      promotion
-                          ? "You're more experienced and can afford more things to "
-                                'improve your life. Your spending increases by '
-                                '$percent%.'
-                          : 'Your net worth passed ${milestone!.formatCompact()}. You '
-                                'feel richer, so you spend more: your spending '
-                                'increases by $percent%.',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyLarge,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      '${engine.halfPaidDaysLeft(state) > 0 ? 'Living costs once your parents stop helping: ' : 'Your living costs: '}'
-                      '${engine.regularSpendingPerDay(state).format()} a day',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        color: colors.error,
-                      ),
-                    ),
-                    if (unlocked.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        'New career options: ${unlocked.join(', ')}',
-                        key: const Key('unlocked-options'),
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          color: colors.primary,
-                        ),
-                      ),
-                    ],
-                    if (places.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        'Also new: ${places.join(', ')}',
-                        key: const Key('unlocked-ventures'),
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 4),
-            TextButton(
-              onPressed: () => closeWindow(context),
-              child: const Text('Got it'),
-            ),
-          ],
+      tone: NewsTone.spending,
+      speech: promotion
+          ? 'I earn more now, so I spend more too. Oops.'
+          : 'I have ${milestone!.formatCompact()} now! I can afford nicer '
+                'things.',
+      mood: promotion ? NewsMood.calm : NewsMood.happy,
+      title: 'Lifestyle creep',
+      facts: [
+        (
+          icon: Icons.trending_up_rounded,
+          color: AppTheme.loss,
+          label: 'Your spending',
+          value: '+$percent%',
+          valueColor: AppTheme.loss,
         ),
+        (
+          icon: Icons.home_rounded,
+          color: const Color(0xFFDB2777),
+          label: engine.halfPaidDaysLeft(state) > 0
+              ? "Living costs without parents' help"
+              : 'Living costs',
+          value: '${engine.regularSpendingPerDay(state).format()} a day',
+          valueColor: null,
+        ),
+        if (unlocked.isNotEmpty)
+          _opened(Icons.school_rounded, const Color(0xFF3B82F6), 'Career', [
+            ...unlocked,
+          ]),
+        if (jobs.isNotEmpty)
+          _opened(Icons.work_rounded, const Color(0xFFF97316), 'Work', jobs),
+        if (businesses.isNotEmpty)
+          _opened(
+            Icons.storefront_rounded,
+            AppTheme.gain,
+            'Businesses',
+            businesses,
+          ),
+        if (dreams.isNotEmpty)
+          _opened(
+            Icons.auto_awesome_rounded,
+            const Color(0xFF8B5CF6),
+            'Dreams',
+            dreams,
+          ),
+      ],
+      button: FilledButton(
+        onPressed: () => closeWindow(context),
+        child: const Text('Got it'),
       ),
     );
   }
+
+  static NewsFact _opened(
+    IconData icon,
+    Color color,
+    String where,
+    List<String> names,
+  ) => (
+    icon: icon,
+    color: color,
+    label: 'New in $where',
+    // A long list would push the button far down.
+    value: names.length > 3
+        ? '${names.first} and ${names.length - 1} more'
+        : names.join(', '),
+    valueColor: null,
+  );
 }

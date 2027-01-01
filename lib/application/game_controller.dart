@@ -70,6 +70,16 @@ final autosaveIntervalProvider = Provider<Duration>(
   (ref) => const Duration(seconds: 10),
 );
 
+/// A short message about a project, a deal or an event that ended. [good]
+/// is null when it is neither good nor bad.
+final class StoryNews {
+  const StoryNews(this.title, this.text, {this.good});
+
+  final String title;
+  final String text;
+  final bool? good;
+}
+
 /// Holds the running game and turns player actions and the passing of real
 /// time into engine calls.
 ///
@@ -303,21 +313,22 @@ class GameController extends Notifier<GameState> {
   void _reportStory(StoryState before, StoryState after) {
     final project = before.project;
     if (project != null && after.project == null) {
+      final name = project.nameAfter(before.projectsDone);
       storyNotice.value = after.projectsDone > before.projectsDone
-          ? '${project.nameAfter(before.projectsDone)}: done! +${project.pay.format()}'
-          : '${project.nameAfter(before.projectsDone)}: out of time. No bonus.';
+          ? StoryNews('+${project.pay.format()}', '$name: done!', good: true)
+          : StoryNews('Out of time', '$name: no bonus.', good: false);
     }
     final deal = before.deal;
     if (deal != null && after.deal == null) {
       final result = after.dealProfit - before.dealProfit;
       storyNotice.value = result.isNegative
-          ? 'Your deal failed. You lost ${(-result).format()}.'
-          : 'Your deal paid off! +${result.format()}';
+          ? StoryNews(result.format(), 'Your deal failed.', good: false)
+          : StoryNews('+${result.format()}', 'Your deal paid off!', good: true);
     }
   }
 
   /// How a project or deal just ended, for a notice. The notice clears it.
-  final ValueNotifier<String?> storyNotice = ValueNotifier(null);
+  final ValueNotifier<StoryNews?> storyNotice = ValueNotifier(null);
 
   /// A forced sale that just paid back the debt, for a message. The message
   /// clears it.
@@ -500,7 +511,10 @@ class GameController extends Notifier<GameState> {
     if (_answering) {
       eventTimeUp.value = result;
     } else {
-      storyNotice.value = '${event.title}: time is up. ${result.$1.text}';
+      storyNotice.value = StoryNews(
+        '${event.title}: time is up',
+        result.$1.text,
+      );
     }
   }
 

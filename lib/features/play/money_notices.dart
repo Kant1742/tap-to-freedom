@@ -12,7 +12,7 @@ import '../../domain/story_rules.dart';
 import '../../domain/venture.dart';
 import 'danger_warning.dart';
 import 'lifestyle_creep.dart';
-import 'panel/game_panel.dart';
+import 'news_window.dart';
 
 /// Pops up news: dividends paid, a holiday taken, a project or deal done,
 /// the first hire, the Money and Skills tabs opening, retiring becoming possible, and living costs rising when net
@@ -27,7 +27,7 @@ class MoneyNotices extends ConsumerStatefulWidget {
 class _MoneyNoticesState extends ConsumerState<MoneyNotices> {
   late final ValueNotifier<Money?> _dividends;
   late final ValueNotifier<String?> _holiday;
-  late final ValueNotifier<String?> _story;
+  late final ValueNotifier<StoryNews?> _story;
   late final ValueNotifier<DebtSale?> _debtSale;
 
   @override
@@ -64,48 +64,51 @@ class _MoneyNoticesState extends ConsumerState<MoneyNotices> {
     final news = _story.value;
     if (news == null || !mounted) return;
     _story.value = null;
-    ScaffoldMessenger.maybeOf(context)
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          key: const Key('story-notice'),
-          behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 5),
-          content: Text(news),
-        ),
-      );
+    showSmallNews(
+      context,
+      key: const Key('story-notice'),
+      icon: switch (news.good) {
+        true => Icons.check_rounded,
+        false => Icons.close_rounded,
+        null => Icons.schedule_rounded,
+      },
+      tone: switch (news.good) {
+        true => NewsTone.money,
+        false => NewsTone.danger,
+        null => NewsTone.story,
+      },
+      title: news.title,
+      text: news.text,
+      seconds: 5,
+    );
   }
 
   void _holidayTaken() {
     final name = _holiday.value;
     if (name == null || !mounted) return;
     _holiday.value = null;
-    ScaffoldMessenger.maybeOf(context)
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          key: const Key('holiday-notice'),
-          behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 3),
-          content: Text('Vacation! $name refilled your energy.'),
-        ),
-      );
+    showSmallNews(
+      context,
+      key: const Key('holiday-notice'),
+      icon: Icons.beach_access_rounded,
+      tone: NewsTone.calm,
+      title: 'Vacation!',
+      text: '$name refilled your energy.',
+    );
   }
 
   void _paid() {
     final amount = _dividends.value;
     if (amount == null || !mounted) return;
     _dividends.value = null;
-    ScaffoldMessenger.maybeOf(context)
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          key: const Key('dividend-notice'),
-          behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 3),
-          content: Text('You received ${amount.format()} in dividends'),
-        ),
-      );
+    showSmallNews(
+      context,
+      key: const Key('dividend-notice'),
+      icon: Icons.savings_rounded,
+      tone: NewsTone.money,
+      title: '+${amount.format()}',
+      text: 'Your dividends arrived',
+    );
   }
 
   /// Shows a warning; time waits until it is closed.
@@ -161,18 +164,15 @@ class _MoneyNoticesState extends ConsumerState<MoneyNotices> {
       if (before != false || !after) return;
       // A new life that starts with the tabs open is no news.
       if (ref.read(gameControllerProvider.notifier).waitingToStart) return;
-      ScaffoldMessenger.maybeOf(context)
-        ?..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            key: Key('money-tabs-notice'),
-            behavior: SnackBarBehavior.floating,
-            // Above the tab bar, so the tabs it talks about can be tapped.
-            margin: EdgeInsets.fromLTRB(16, 0, 16, GamePanel.tabBarHeight + 8),
-            duration: Duration(seconds: 4),
-            content: Text('New: the Money and Skills tabs are open!'),
-          ),
-        );
+      showSmallNews(
+        context,
+        key: const Key('money-tabs-notice'),
+        icon: Icons.lock_open_rounded,
+        tone: NewsTone.money,
+        title: 'New tabs!',
+        text: 'Money and Skills are open now.',
+        seconds: 4,
+      );
     });
     ref.listen(
       gameControllerProvider.select(
@@ -181,25 +181,17 @@ class _MoneyNoticesState extends ConsumerState<MoneyNotices> {
       (before, after) {
         if (before != false || !after) return;
         if (ref.read(gameControllerProvider.notifier).waitingToStart) return;
-        ScaffoldMessenger.maybeOf(context)
-          ?..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              key: const Key('team-notice'),
-              behavior: SnackBarBehavior.floating,
-              margin: const EdgeInsets.fromLTRB(
-                16,
-                0,
-                16,
-                GamePanel.tabBarHeight + 8,
-              ),
-              duration: const Duration(seconds: 6),
-              content: Text(
-                'Your team earns money while you work. If you do not tap for '
-                '${engine.config.teamAloneDays} days, it stops until you do.',
-              ),
-            ),
-          );
+        showSmallNews(
+          context,
+          key: const Key('team-notice'),
+          icon: Icons.groups_rounded,
+          tone: NewsTone.calm,
+          title: 'Your team earns while you work',
+          text:
+              'If you do not tap for ${engine.config.teamAloneDays} days, it stops '
+              'until you do.',
+          seconds: 6,
+        );
       },
     );
     ref.listen(gameControllerProvider.select(engine.canRetire), (
@@ -207,19 +199,15 @@ class _MoneyNoticesState extends ConsumerState<MoneyNotices> {
       after,
     ) {
       if (before != false || !after) return;
-      ScaffoldMessenger.maybeOf(context)
-        ?..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            key: Key('retire-notice'),
-            behavior: SnackBarBehavior.floating,
-            margin: EdgeInsets.fromLTRB(16, 0, 16, GamePanel.tabBarHeight + 8),
-            duration: Duration(seconds: 6),
-            content: Text(
-              'You can retire now, at the top of the Money tab. Or keep going!',
-            ),
-          ),
-        );
+      showSmallNews(
+        context,
+        key: const Key('retire-notice'),
+        icon: Icons.beach_access_rounded,
+        tone: NewsTone.money,
+        title: 'You can retire now',
+        text: 'At the top of the Money tab. Or keep going!',
+        seconds: 6,
+      );
     });
     return const SizedBox.shrink();
   }
