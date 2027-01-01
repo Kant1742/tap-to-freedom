@@ -20,6 +20,7 @@ import 'package:tap_to_freedom/domain/life_event.dart';
 import 'package:tap_to_freedom/domain/money.dart';
 import 'package:tap_to_freedom/domain/story_rules.dart';
 import 'package:tap_to_freedom/domain/place_rules.dart';
+import 'package:tap_to_freedom/domain/scenario.dart';
 import 'package:tap_to_freedom/domain/story_state.dart';
 import 'package:tap_to_freedom/domain/venture.dart';
 import 'package:tap_to_freedom/features/play/widgets/character.dart';
@@ -378,7 +379,7 @@ void main() {
         flags: const {'partner', 'kids'},
       ),
     ),
-    ['tab-life'],
+    ['tab-life', 'section-1'],
   );
   shot(
     '5-businesses',
@@ -444,11 +445,13 @@ void main() {
     String? scrollTo,
     bool open = false,
     int work = 0,
+    bool choosing = false,
+    bool scrollEnd = false,
   }) => shot(
     name,
     // Without a chosen scenario the game does not ask where to live, which
     // would be on every picture.
-    _engine.canChoosePlace(state)
+    !choosing && _engine.canChoosePlace(state)
         ? state.copyWith(story: state.story.copyWith(scenario: null))
         : state,
     taps,
@@ -457,6 +460,8 @@ void main() {
     scrollTo: scrollTo,
     open: open,
     work: work,
+    choosing: choosing,
+    scrollEnd: scrollEnd,
   );
 
   GameState rich(int dollars, {String? event}) => _life(
@@ -476,11 +481,19 @@ void main() {
       },
       flags: const {'partner', 'kids'},
       pendingEvent: event,
+      // Reached long ago, so its window does not cover the picture.
+      goalStatus: GoalStatus.reached,
     ),
   );
 
   storeShot('start', _life(0, age: 18, day: 20, dollars: 164), [], work: 3);
   storeShot('executive', rich(48300000), []);
+  // The scenarios, all levels open.
+  final lives = choosing.copyWith(
+    story: choosing.story.copyWith(goalsReached: {'early_retirement'}),
+  );
+  storeShot('lives top', lives, [], choosing: true);
+  storeShot('lives end', lives, [], choosing: true, scrollEnd: true);
   storeShot(
     'date',
     _life(
@@ -530,22 +543,31 @@ void main() {
       dollars: 126000,
       extraUpgrades: 5,
       items: _tools,
-      choices: _best,
+      choices: {
+        'housing': 'house',
+        'food': 'meal_plan',
+        'healthCare': 'good_insurance',
+        'holidays': 'abroad',
+      },
       boosters: {'cat'},
       story: StoryState(
         ventures: {
           ..._team.take(4),
-          'rental',
-          'company',
+          // Enough businesses to live well without working.
+          for (final v in _engine.config.ventures)
+            if (v.group == VentureGroup.business &&
+                v.cost < const Money.dollars(2000000))
+              v.id,
           'guitar',
           'car',
           'bike',
           'garden',
         },
         flags: const {'partner', 'kids'},
+        goalStatus: GoalStatus.reached,
       ),
     ),
-    ['tab-life'],
+    ['tab-life', 'section-1'],
   );
   final worked = rich(48300000);
   storeShot(
@@ -573,8 +595,8 @@ void main() {
         age: age,
         dollars: 1000,
         extraUpgrades: 2,
-        // The Wi-Fi sign looks out of place without the rest of the screen.
-        items: {..._tools.take(role)}..remove('internet'),
+        // Their signs look out of place without the rest of the screen.
+        items: {..._tools.take(role)}..removeAll(['headphones', 'internet']),
         story: StoryState(ventures: {..._team.take(role)}),
       ),
       [],
@@ -582,8 +604,8 @@ void main() {
   }
 
   // The character alone, without a background, for the main image.
-  for (final (i, role) in careerLadder.indexed) {
-    testWidgets('character $i', (tester) async {
+  void figure(String name, String role, {bool cheering = false}) {
+    testWidgets(name, (tester) async {
       tester.view
         ..physicalSize = const Size(100, 100)
         ..devicePixelRatio = 1;
@@ -596,7 +618,7 @@ void main() {
             // With room above, as the hair is a little higher than the size.
             child: Align(
               alignment: Alignment.bottomCenter,
-              child: Character(role: role.name, size: 90, cheering: i == 6),
+              child: Character(role: role, size: 90, cheering: cheering),
             ),
           ),
         ),
@@ -604,9 +626,16 @@ void main() {
       final drawing = tester.renderObject<RenderRepaintBoundary>(
         find.byKey(const Key('character')),
       );
-      await tester.runAsync(
-        () => _save(drawing, 8, 'build/store_listing/raw/character $i.png'),
-      );
+      await tester.runAsync(() async {
+        await _save(drawing, 8, 'build/store_listing/raw/$name.png');
+        // Large enough for a face that fills the app icon.
+        await _save(drawing, 30, 'build/store_listing/raw/large $name.png');
+      });
     });
   }
+
+  for (final (i, role) in careerLadder.indexed) {
+    figure('character $i', role.name, cheering: i == 6);
+  }
+  figure('calm executive', careerLadder.last.name);
 }

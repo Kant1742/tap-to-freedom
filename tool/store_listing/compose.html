@@ -43,6 +43,17 @@
   const popUp = (name, y, h, top) =>
     crop(name, [120, y, 930, h], 40, top, 1000, 'border-radius:90px', 'card');
 
+  // Rows of the choice of scenario: the screen, top edge and height of each.
+  const lives = (rows) => {
+    let top = 690;
+    return rows.map(([name, y, h], i) => {
+      const row = crop(name, [48, y, 1074, h], 40, top, 1000,
+        `transform:rotate(${[-1.5, 1, -0.8, 1.4, -1][i]}deg)`, 'card');
+      top += h * 1000 / 1074 + 44;
+      return row;
+    }).join('');
+  };
+
   document.body.innerHTML = [
     // The whole game in one look: before and after.
     `<section class="shot" id="1-broke-to-rich" style="background:#dccbb5">
@@ -53,7 +64,7 @@
         ${crop('executive', cash, 470, 1690, 580, 'transform:rotate(2deg);border-radius:46px', 'card')}
       </div>
       <div class="big" style="left:56px;top:64px;color:#14361f">Age 18.<br>Broke.</div>
-      <div class="big" style="left:510px;top:1225px;color:#fff">Age 52.</div>
+      <div class="big" style="left:510px;top:1225px;color:#fff">Age 50.</div>
     </section>`,
 
     shot('2-ask-her-out', '#ff5c8a', '#fff', 'Love costs<br>$2.56K', phone('date') + popUp('date', 765, 1001, 770)),
@@ -63,19 +74,21 @@
         crop(`role ${role}`, [0, 664, 1170, 322], 40 + (6 - i) * 43, 400 + i * 214, 742, 'border-radius:26px'),
       ).join('')),
 
-    shot('4-buy-a-bank', '#1b2a6b', '#fff', 'Too rich?<br>Buy a bank', `
+    shot('4-pick-your-problems', '#e5383b', '#fff', 'Pick your<br>problems', `
+      ${phone('lives top', 'filter:brightness(.55)')}
+      ${lives([['lives top', 847, 160], ['lives top', 1039, 160], ['lives end', 872, 160], ['lives end', 2052, 215], ['lives end', 2309, 160]])}`),
+
+    shot('5-buy-a-bank', '#1b2a6b', '#fff', 'Too rich?<br>Buy a bank', `
       ${phone('executive')}
       ${crop('empire', [30, 415, 1110, 175], 40, 1335, 1000, 'transform:rotate(-2deg)', 'card')}
       ${crop('empire', [30, 600, 1110, 175], 40, 1525, 1000, 'transform:rotate(1.5deg)', 'card')}
       ${crop('empire', [30, 790, 1110, 175], 40, 1715, 1000, 'transform:rotate(-1deg)', 'card')}`),
 
-    shot('5-school-play', '#7c3aed', '#fff', 'Good boss<br>or good dad?', phone('play') + popUp('play', 812, 908, 800)),
-
-    shot('6-island', '#0e9fb5', '#fff', 'Buy an island.<br>Meet the goat', phone('island') + popUp('island', 671, 1190, 590)),
+    shot('6-school-play', '#7c3aed', '#fff', 'Good boss<br>or good dad?', phone('play') + popUp('play', 812, 908, 800)),
 
     shot('7-family', '#1f9d53', '#fff', 'Build a life,<br>not just a fortune', `
       ${phone('family')}
-      ${crop('family', [42, 1880, 1086, 350], 10, 1586, 1060, 'transform:rotate(-1deg)', 'card')}`),
+      ${crop('family', [48, 1765, 1074, 348], 20, 1500, 1040, 'transform:rotate(-1deg)', 'card')}`),
 
     shot('8-free', '#f26a12', '#fff', 'Now quit.<br>For good', phone('free')),
 
