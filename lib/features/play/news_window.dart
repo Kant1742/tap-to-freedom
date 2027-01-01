@@ -370,8 +370,8 @@ class _Facts extends StatelessWidget {
   }
 }
 
-/// A short message that leaves by itself: a white card over the tab bar,
-/// with an icon in the color of what it is about.
+/// A short message that leaves by itself: a small card over the tab bar, in
+/// the color of what it is about.
 void showSmallNews(
   BuildContext context, {
   required Key key,
@@ -414,11 +414,17 @@ class _SmallNews extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final light = Theme.of(context).brightness == Brightness.light;
+    final color = tone.colors.last;
     return Material(
-      color: panelCardColor(context),
+      // Tinted, so it does not melt into the white list behind it.
+      color: Color.lerp(panelCardColor(context), color, light ? 0.16 : 0.25),
       elevation: 5,
       shadowColor: Colors.black45,
-      borderRadius: BorderRadius.circular(17),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(17),
+        side: BorderSide(color: color.withValues(alpha: 0.55), width: 1.5),
+      ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(8, 7, 14, 7),
         child: Row(
@@ -448,7 +454,9 @@ class _SmallNews extends StatelessWidget {
                       fontSize: 15,
                       height: 1.2,
                       fontWeight: FontWeight.w900,
-                      color: tone.colors.last,
+                      color: light
+                          ? Color.lerp(color, Colors.black, 0.2)
+                          : tone.colors.first,
                     ),
                   ),
                   if (text != null)
