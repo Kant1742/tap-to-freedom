@@ -273,6 +273,15 @@ abstract final class SaveCodec {
     'goalsReached': s.goalsReached.toList()..sort(),
     'place': s.place,
     'lastWork': s.lastWorkMinute,
+    'answers': [
+      for (final a in s.answers)
+        {
+          'event': a.event,
+          'choice': a.choice,
+          'outcome': a.outcome,
+          'minute': a.minute,
+        },
+    ],
     'memories': {
       for (final MapEntry(:key, :value) in s.memories.entries)
         key: {'minute': value.minute, 'times': value.times},
@@ -356,6 +365,7 @@ abstract final class SaveCodec {
           ? _int(raw, 'lastWork')
           : _int(json, 'elapsedMinutes'),
       // Not in older saves.
+      answers: raw.containsKey('answers') ? _answers(raw) : const [],
       memories: raw.containsKey('memories') ? _memories(raw) : const {},
       soldToRival: raw['soldToRival'] as String?,
     );
@@ -368,6 +378,25 @@ abstract final class SaveCodec {
       throw const FormatException('Save story has impossible values.');
     }
     return story;
+  }
+
+  static List<EventAnswer> _answers(Map<String, Object?> story) {
+    final raw = story['answers'];
+    if (raw is! List) {
+      throw const FormatException('Save field "answers" is invalid.');
+    }
+    return List.unmodifiable([
+      for (final a in raw)
+        switch (a) {
+          {'event': final String event} && final Map<String, Object?> m => (
+            event: event,
+            choice: _int(m, 'choice'),
+            outcome: _int(m, 'outcome'),
+            minute: _int(m, 'minute'),
+          ),
+          _ => throw const FormatException('An answer is invalid.'),
+        },
+    ]);
   }
 
   static Map<String, Memory> _memories(Map<String, Object?> story) {

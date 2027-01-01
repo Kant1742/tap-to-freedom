@@ -349,11 +349,30 @@ extension StoryRules on GameEngine {
     return s.copyWith(story: s.story.copyWith(pendingEvent: childEventId));
   }
 
-  /// A baby does not go to school at once: a few other things happen first.
-  bool _childIsAtSchool(GameState s) {
-    final log = s.story.eventLog;
-    final born = log.lastIndexOf(childEventId);
-    return born < 0 || log.length - born > config.eventsBeforeSchool;
+  /// The player's age at game minute [minute], with its fraction.
+  double ageAt(GameState s, int minute) =>
+      ageOnDay(s, minute ~/ GameConfig.minutesPerDay);
+
+  /// How old the child is; null without one.
+  double? childAge(GameState s) {
+    if (!s.story.flags.contains(kidsFlag)) return null;
+    final now = ageAt(s, s.elapsedMinutes);
+    final born = s.story.answers
+        .where((a) => a.event == childEventId && a.choice == 0)
+        .lastOrNull;
+    if (born != null) return now - ageAt(s, born.minute);
+    // Some scenarios start with a baby. In saves from before answers were
+    // kept the birth is not known: most come around 30.
+    return s.story.eventLog.contains(childEventId)
+        ? max(0, now - 30)
+        : now - startingAge(s);
+  }
+
+  bool _childFits(GameState s, LifeEventSpec e) {
+    final from = e.childFrom;
+    if (from == null) return true;
+    final age = childAge(s);
+    return age != null && age >= from && age < e.childTo + 1;
   }
 
   /// Whether the choice [e] is about was made, long enough ago.
@@ -361,9 +380,7 @@ extension StoryRules on GameEngine {
     final memory = s.story.memories[e.recalls];
     return memory != null &&
         memory.times >= e.recallTimes &&
-        ageOnDay(s, s.elapsedMinutes ~/ GameConfig.minutesPerDay) -
-                ageOnDay(s, memory.minute ~/ GameConfig.minutesPerDay) >=
-            e.yearsLater;
+        ageAt(s, s.elapsedMinutes) - ageAt(s, memory.minute) >= e.yearsLater;
   }
 
   bool _canHappen(GameState s, LifeEventSpec e) {
@@ -379,7 +396,7 @@ extension StoryRules on GameEngine {
         (e.recalls == null || _isRecalled(s, e)) &&
         (!e.needsTeam || ownedVentures(s, VentureGroup.team).isNotEmpty) &&
         (!e.needsBusiness || biggestBusiness(s) != null) &&
-        (!e.schoolAge || _childIsAtSchool(s)) &&
+        _childFits(s, e) &&
         (!e.once || !log.contains(e.id)) &&
         // What is urgent may come back, but never twice in a row.
         (e.urgent && log.lastOrNull != e.id ||
@@ -529,6 +546,17 @@ extension StoryRules on GameEngine {
             ? s.story.nextEventMinute
             : s.elapsedMinutes + _eventPause(s),
         eventLog: onlyTalk ? s.story.eventLog : [...s.story.eventLog, event.id],
+        answers: onlyTalk
+            ? null
+            : [
+                ...s.story.answers,
+                (
+                  event: event.id,
+                  choice: index,
+                  outcome: choice.outcomes.indexOf(outcome),
+                  minute: s.elapsedMinutes,
+                ),
+              ],
         flags: flags,
         eventMoney: s.story.eventMoney + money - usual,
         memories: _memoriesAfter(s, event, outcome, late: late),

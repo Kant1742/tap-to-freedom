@@ -117,19 +117,25 @@ void main() {
             ),
           ),
         ),
-        // The event with the longest text and answers.
-        () => showDialog<void>(
-          context: context,
-          builder: (_) => LifeEventDialog(
-            event: engine.config.events.reduce((a, b) {
-              int size(LifeEventSpec e) => e.choices.fold(
-                e.title.length + e.text.length,
-                (sum, c) => sum + c.label.length,
-              );
-              return size(a) >= size(b) ? a : b;
-            }),
+        // The events with the longest text and answers: of all, of those that
+        // warn they may come back, and the one with an offer.
+        for (final events in [
+          engine.config.events,
+          engine.config.events.where((e) => e.mayComeBack),
+          engine.config.events.where((e) => e.needsBusiness),
+        ])
+          () => showDialog<void>(
+            context: context,
+            builder: (_) => LifeEventDialog(
+              event: events.reduce((a, b) {
+                int size(LifeEventSpec e) => e.choices.fold(
+                  e.title.length + e.text.length,
+                  (sum, c) => sum + c.label.length,
+                );
+                return size(a) >= size(b) ? a : b;
+              }),
+            ),
           ),
-        ),
       ]) {
         unawaited(show());
         await settle(tester);

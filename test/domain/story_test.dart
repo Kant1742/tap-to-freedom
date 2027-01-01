@@ -267,26 +267,52 @@ void main() {
       expect(after.story.eventLog, s.story.eventLog);
     });
 
-    test('school starts some time after the baby is born', () {
-      Set<String?> soon(List<String> log) {
-        final s = at(3, age: 28);
+    test('school comes only while the child is 6 to 12', () {
+      Set<String?> soon(int childAge, {bool scenarioBaby = false}) {
+        final start = at(3);
+        final s = scenarioBaby
+            ? at(3, age: 18 + childAge)
+            : at(3, age: 28 + childAge);
         final parent = s.copyWith(
           story: s.story.copyWith(
             flags: {partnerFlag, kidsFlag},
-            eventLog: log,
+            eventLog: scenarioBaby ? [] : [childEventId],
+            answers: scenarioBaby
+                ? []
+                : [
+                    (
+                      event: childEventId,
+                      choice: 0,
+                      outcome: 0,
+                      minute: engine.minutesToAge(start, 28),
+                    ),
+                  ],
             nextEventMinute: 0,
           ),
         );
         return {
-          for (var seed = 0; seed < 400; seed++)
+          for (var seed = 0; seed < 100; seed++)
             engine.storyDay(parent.copyWith(rngSeed: seed)).story.pendingEvent,
         };
       }
 
-      final school = {'school', 'school_play'};
-      expect(soon(['child']).intersection(school), isEmpty);
-      expect(soon(['child', 'wallet', 'party']).intersection(school), isEmpty);
-      expect(soon(['child', 'a', 'b', 'c']).intersection(school), school);
+      const school = {'school', 'school_play'};
+      for (final baby in [false, true]) {
+        for (final (age, comes) in [(3, false), (8, true), (14, false)]) {
+          expect(
+            soon(age, scenarioBaby: baby).intersection(school),
+            comes ? school : isEmpty,
+            reason: 'child of $age',
+          );
+        }
+      }
+    });
+
+    test('every answer is kept with its choice, outcome and time', () {
+      final s = withEvent(at(5, age: 40), 'school_play');
+      expect(engine.answerEvent(s, 1).story.answers, [
+        (event: 'school_play', choice: 1, outcome: 0, minute: s.elapsedMinutes),
+      ]);
     });
 
     GameState remembers(
@@ -506,6 +532,7 @@ void main() {
         ventureSpent: Money.cents(5),
         eventMoney: Money.cents(-6),
         legacyStars: 7,
+        answers: [(event: 'wallet', choice: 1, outcome: 0, minute: 9)],
         memories: {loanMemory: (minute: 9, times: 2)},
         soldToRival: 'rental',
       ),

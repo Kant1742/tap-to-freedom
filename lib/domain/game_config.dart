@@ -107,10 +107,9 @@ final class GameConfig {
     this.dealDays = 200,
     this.events = const [...defaultEvents, ...laterEvents, ...hardTimesEvents],
     this.firstEventDay = 60,
-    this.eventEveryDays = const [110, 130, 150, 180, 150, 150, 150],
+    this.eventEveryDays = const [110, 130, 150, 180, 170, 170, 170],
     this.eventRepeatGap = 14,
     this.eventAnswerSeconds = 120,
-    this.eventsBeforeSchool = 3,
     this.retireAge = 50,
     this.retireAnywayAge = 65,
     this.tapPercentPerStar = 2,
@@ -364,9 +363,6 @@ final class GameConfig {
   /// Real seconds the player has to answer a life event. After that the last
   /// free choice happens by itself.
   final int eventAnswerSeconds;
-
-  /// Life events between the birth of a child and its first day at school.
-  final int eventsBeforeSchool;
 
   /// The age from which the financially free, and everyone, can retire.
   final int retireAge;

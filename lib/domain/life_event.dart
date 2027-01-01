@@ -127,7 +127,8 @@ final class LifeEventSpec {
     this.once = false,
     this.soon = false,
     this.urgent = false,
-    this.schoolAge = false,
+    this.childFrom,
+    this.childTo = 200,
     this.onlyCalled = false,
     this.mayComeBack = false,
     this.recalls,
@@ -166,8 +167,9 @@ final class LifeEventSpec {
   /// Comes before all others whenever it can happen, and again each time.
   final bool urgent;
 
-  /// Needs a child who is no longer a baby.
-  final bool schoolAge;
+  /// Needs a child from this age, up to [childTo]. Null: any age, or none.
+  final int? childFrom;
+  final int childTo;
 
   /// Never comes by chance; the rules bring it.
   final bool onlyCalled;
@@ -292,7 +294,6 @@ const List<LifeEventSpec> defaultEvents = [
   LifeEventSpec(
     id: 'friend_loan',
     mayComeBack: true,
-    once: true,
     title: 'A friend needs money',
     text: 'An old friend asks for a loan to open a food truck.',
     choices: [
@@ -745,7 +746,9 @@ const List<LifeEventSpec> defaultEvents = [
     id: 'school',
     title: 'Which school?',
     text: 'One is around the corner. The other has a robotics lab.',
-    schoolAge: true,
+    childFrom: 6,
+    childTo: 12,
+    soon: true,
     needs: [kidsFlag],
     without: [kidsGrownFlag],
     once: true,
@@ -763,7 +766,9 @@ const List<LifeEventSpec> defaultEvents = [
     mayComeBack: true,
     title: 'The school play',
     text: 'Your child is Tree Number Two. It clashes with a meeting.',
-    schoolAge: true,
+    childFrom: 6,
+    childTo: 12,
+    soon: true,
     needs: [kidsFlag],
     without: [kidsGrownFlag],
     choices: [

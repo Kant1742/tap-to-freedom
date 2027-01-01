@@ -6,6 +6,12 @@ import 'venture.dart';
 /// how many times.
 typedef Memory = ({int minute, int times});
 
+/// What the player answered to a life event: the event's id, the number of
+/// the choice and of the outcome in `life_event.dart`, both from 0, and when,
+/// in game minutes. New choices and outcomes go at the end of their lists, so
+/// old answers keep their meaning.
+typedef EventAnswer = ({String event, int choice, int outcome, int minute});
+
 /// Everything around the job: team, businesses, dreams, the project and
 /// the deal running now, family, life events, and how the life ends.
 final class StoryState {
@@ -35,6 +41,7 @@ final class StoryState {
     this.goalsReached = const {},
     this.place,
     this.lastWorkMinute = 0,
+    this.answers = const [],
     this.memories = const {},
     this.soldToRival,
   });
@@ -100,6 +107,10 @@ final class StoryState {
   /// When the player last tapped to work, in game minutes.
   final int lastWorkMinute;
 
+  /// How every life event was answered, oldest first. Empty for the part of
+  /// a life played before this was saved.
+  final List<EventAnswer> answers;
+
   /// Choices that come back years later, by name.
   final Map<String, Memory> memories;
 
@@ -135,6 +146,7 @@ final class StoryState {
     Set<String>? goalsReached,
     Object? place = _keep,
     int? lastWorkMinute,
+    List<EventAnswer>? answers,
     Map<String, Memory>? memories,
     Object? soldToRival = _keep,
   }) => StoryState(
@@ -167,6 +179,7 @@ final class StoryState {
         : this.goalsReached,
     place: identical(place, _keep) ? this.place : place as String?,
     lastWorkMinute: lastWorkMinute ?? this.lastWorkMinute,
+    answers: answers != null ? List.unmodifiable(answers) : this.answers,
     memories: memories != null ? Map.unmodifiable(memories) : this.memories,
     soldToRival: identical(soldToRival, _keep)
         ? this.soldToRival
@@ -220,6 +233,7 @@ final class StoryState {
           _sameSet(other.flags, flags) &&
           _sameSet(other.goalsReached, goalsReached) &&
           _sameList(other.eventLog, eventLog) &&
+          _sameList(other.answers, answers) &&
           _sameMemories(other.memories, memories) &&
           _sameList(other._scalars, _scalars);
 
@@ -229,6 +243,7 @@ final class StoryState {
     Object.hashAllUnordered(flags),
     Object.hashAllUnordered(goalsReached),
     Object.hashAll(eventLog),
+    Object.hashAll(answers),
     Object.hashAllUnordered(memories.keys),
     Object.hashAll(_scalars),
   );
