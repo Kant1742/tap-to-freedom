@@ -171,8 +171,30 @@ const List<LifeEventSpec> defaultEvents = [
           energy: -50,
         ),
       ]),
-      EventChoice('Sleep instead', [
-        EventOutcome('Earplugs in. You wake up fresh.', energy: 60),
+      // 4 to 8 hours, each as likely; more sleep, more energy.
+      EventChoice('Try to sleep instead', [
+        EventOutcome(
+          'You slept 4 hours. The bass came through the wall until three.',
+          happiness: -3,
+          energy: 20,
+        ),
+        EventOutcome(
+          'You slept 5 hours. They know one song, and now you do too.',
+          happiness: -1,
+          energy: 30,
+        ),
+        EventOutcome(
+          'You slept 6 hours. Somebody finally found the volume button.',
+          energy: 40,
+        ),
+        EventOutcome(
+          'You slept 7 hours. The earplugs did their job.',
+          energy: 50,
+        ),
+        EventOutcome(
+          'You slept 8 hours. You wake up fresh. Your neighbors do not.',
+          energy: 60,
+        ),
       ]),
     ],
   ),
