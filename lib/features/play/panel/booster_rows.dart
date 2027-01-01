@@ -57,8 +57,9 @@ String _limitLabel(BoosterSpec spec) {
   return limit == 1 ? 'once $per' : '$limit $per';
 }
 
-/// What booster [spec] does, in short: "+20 energy", "health 15% slower".
-List<String> boosterEffects(BoosterSpec spec) {
+/// What the next use of booster [spec] does, in short: "+20 energy",
+/// "health 15% slower". Some help less after [uses] recent ones.
+List<String> boosterEffects(BoosterSpec spec, int uses) {
   String points(int value) {
     final v = value / lifePoint;
     return v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(2);
@@ -69,9 +70,9 @@ List<String> boosterEffects(BoosterSpec spec) {
       'no tapping for ${spec.napMinutes ~/ 60} h, 5x refill',
     if (spec.fullEnergy) 'full energy',
     if (spec.energyGains.isNotEmpty)
-      '+${points(spec.energyGains.first)} energy',
+      '+${points(BoosterSpec.nth(spec.energyGains, uses))} energy',
     if (spec.happinessGains.isNotEmpty)
-      '+${points(spec.happinessGains.first)} happiness',
+      '+${points(BoosterSpec.nth(spec.happinessGains, uses))} happiness',
     if (spec.healthCost > 0) '-${points(spec.healthCost)} health',
     if (spec.effect == TimedEffectKind.healthSlower)
       'health falls ${spec.effectPercent}% slower',
@@ -186,13 +187,16 @@ class BoosterRow extends ConsumerWidget {
       );
     }
 
+    final uses = ref.watch(
+      gameControllerProvider.select((s) => engine.recentUses(s, id)),
+    );
     final energy = ref.watch(
       gameControllerProvider.select((s) => engine.boosterEnergyCost(s, id)),
     );
     final parts = [
       // The cost first, so a small phone never cuts it off.
       if (energy > 0) '-${energy ~/ lifePoint} energy',
-      ...boosterEffects(spec),
+      ...boosterEffects(spec, uses),
       if (!upgrade && left != null) '$left left',
       if (upgrade && spec.switchable && owned) off ? 'Off' : 'On',
     ];
