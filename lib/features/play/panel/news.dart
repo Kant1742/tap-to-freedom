@@ -6,20 +6,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../../application/game_controller.dart';
 import 'panel_row.dart';
 
-const Color _darkGold = Color(0xFF5A3A00);
-
 /// Something that waits for the player in a section of a tab, each in its
-/// own color: green for money, gold for achievements.
+/// own color: green for money. Achievements have their own window instead.
 enum News {
   gig(
     icon: Icons.attach_money_rounded,
     colors: [Color(0xFF16A34A), Color(0xFF15803D)],
     ink: Colors.white,
-  ),
-  achievement(
-    icon: Icons.emoji_events_rounded,
-    colors: [Color(0xFFFFD54A), Color(0xFFF5A301)],
-    ink: _darkGold,
   );
 
   const News({required this.icon, required this.colors, required this.ink});
@@ -39,20 +32,12 @@ enum News {
   );
 }
 
-/// Whether a gig is ready, and how many achievements are new.
-typedef Waiting = ({bool gig, int achievements});
-
-final Provider<Waiting> waitingProvider = Provider((ref) {
-  final engine = ref.watch(gameEngineProvider);
-  return ref.watch(
-    gameControllerProvider.select(
-      (s) => (
-        gig: engine.canDoGig(s),
-        achievements: max(0, s.achievements.length - s.story.awardsSeen),
-      ),
-    ),
-  );
-});
+/// Whether a gig is ready.
+final Provider<bool> gigReadyProvider = Provider(
+  (ref) => ref.watch(
+    gameControllerProvider.select(ref.watch(gameEngineProvider).canDoGig),
+  ),
+);
 
 /// What the player was just taken to, so it can light up. Null otherwise.
 class SpotlightNotifier extends Notifier<News?> {
@@ -195,12 +180,12 @@ class _TipPainter extends CustomPainter {
   bool shouldRepaint(_TipPainter old) => old.color != color;
 }
 
-/// Lights [child] up three times in the color of [news], to say "this one".
-/// Does nothing while [news] is null.
+/// Lights [child] up three times in [color], to say "this one". Does
+/// nothing while [color] is null.
 class Spotlight extends StatefulWidget {
-  const Spotlight({required this.news, required this.child, super.key});
+  const Spotlight({required this.color, required this.child, super.key});
 
-  final News? news;
+  final Color? color;
   final Widget child;
 
   @override
@@ -217,13 +202,13 @@ class _SpotlightState extends State<Spotlight>
   @override
   void initState() {
     super.initState();
-    if (widget.news != null) _light.forward();
+    if (widget.color != null) _light.forward();
   }
 
   @override
   void didUpdateWidget(Spotlight old) {
     super.didUpdateWidget(old);
-    if (widget.news != null && old.news == null) _light.forward(from: 0);
+    if (widget.color != null && old.color == null) _light.forward(from: 0);
   }
 
   @override
@@ -234,7 +219,7 @@ class _SpotlightState extends State<Spotlight>
 
   @override
   Widget build(BuildContext context) {
-    final color = (widget.news ?? News.gig).colors.first;
+    final color = widget.color ?? Colors.transparent;
     return AnimatedBuilder(
       animation: _light,
       builder: (context, child) {

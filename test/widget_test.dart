@@ -25,6 +25,7 @@ import 'package:tap_to_freedom/domain/scenario.dart';
 import 'package:tap_to_freedom/domain/story_state.dart';
 import 'package:tap_to_freedom/features/play/panel/game_panel.dart';
 import 'package:tap_to_freedom/features/play/panel/life_tab.dart';
+import 'package:tap_to_freedom/features/play/news_window.dart';
 import 'package:tap_to_freedom/features/play/panel/news.dart';
 import 'package:tap_to_freedom/features/play/panel/panel_row.dart';
 import 'package:tap_to_freedom/features/play/widgets/character.dart';
@@ -1230,6 +1231,11 @@ void main() {
     final before = _elapsedMinutes(tester);
     await tester.pump(const Duration(seconds: 3));
     expect(_elapsedMinutes(tester), before);
+    // It can still go either way, so the character thinks.
+    expect(
+      tester.widget<NewsWindow>(find.byType(NewsWindow)).mood,
+      NewsMood.thinking,
+    );
 
     await tester.tap(find.byKey(const Key('event-choice-1')));
     await tester.pumpAndSettle();
@@ -1920,14 +1926,22 @@ void main() {
     await tester.pump();
     expect(find.byKey(const Key('achievement-window')), findsNothing);
 
-    // Only then a bubble leads to it in the list, where it lights up.
+    // The window said it all: no bubble and no mark after it. In the list
+    // the new one lights up.
     await tester.pump(const Duration(milliseconds: 500));
-    await tester.tap(find.byKey(const Key('bubble-achievement')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(NewsBubble), findsNothing);
     expect(
-      tester.widget<Spotlight>(find.byType(Spotlight).first).news,
-      News.achievement,
+      find.descendant(
+        of: find.byKey(const Key('tab-profile')),
+        matching: find.byType(NewsMark),
+      ),
+      findsNothing,
+    );
+    await _openTab(tester, 'profile', 1);
+    await tester.pump();
+    expect(
+      tester.widget<Spotlight>(find.byType(Spotlight).first).color,
+      isNotNull,
     );
     expect(
       find.descendant(
@@ -1936,30 +1950,6 @@ void main() {
       ),
       findsOneWidget,
     );
-  });
-
-  testWidgets('a mark shows a new achievement until the list was open', (
-    tester,
-  ) async {
-    await startApp(
-      tester,
-      saved: funded.copyWith(
-        achievements: {'taps_1000'},
-        lastGigMinute: 0,
-        story: const StoryState(awardsSeen: 0),
-      ),
-    );
-    Finder markOn(String tab) => find.descendant(
-      of: find.byKey(Key('tab-$tab')),
-      matching: find.byType(NewsMark),
-    );
-    expect(markOn('profile'), findsOneWidget);
-    // What was there when the game opened is no news.
-    expect(find.byType(NewsBubble), findsNothing);
-    await _openTab(tester, 'profile', 1);
-    await tester.pump();
-    await _openTab(tester, 'life');
-    expect(markOn('profile'), findsNothing);
   });
 
   testWidgets('a bubble says a gig is ready and leads to it', (tester) async {
@@ -1993,12 +1983,15 @@ void main() {
         matching: find.byType(Spotlight),
       ),
     );
-    expect(light.news, News.gig);
+    expect(light.color, News.gig.colors.first);
 
     // Coming back later, it is an ordinary row again.
     await _openTab(tester, 'life');
     await _openTab(tester, 'work', 1);
-    expect(tester.widget<Spotlight>(find.byType(Spotlight).first).news, isNull);
+    expect(
+      tester.widget<Spotlight>(find.byType(Spotlight).first).color,
+      isNull,
+    );
   });
 
   testWidgets('a bubble nobody taps leaves only the mark', (tester) async {

@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme.dart';
 import '../../../application/game_controller.dart';
 import '../../../application/platform.dart';
-import '../achievement_celebration.dart';
 import 'achievements_tab.dart';
 import 'career_tab.dart';
 import 'life_tab.dart';
@@ -63,21 +62,18 @@ enum PanelTab {
 
 /// What waits in [tab], if anything.
 News? newsIn(WidgetRef ref, PanelTab tab) {
-  final waiting = ref.watch(waitingProvider);
   return News.values
-      .where((news) => _placeOf(news).$1 == tab && _isWaiting(waiting, news))
+      .where((news) => _placeOf(news).$1 == tab && _isWaiting(ref, news))
       .firstOrNull;
 }
 
 /// The tab and section where [news] waits.
 (PanelTab, int) _placeOf(News news) => switch (news) {
   News.gig => (PanelTab.work, 1),
-  News.achievement => (PanelTab.profile, 1),
 };
 
-bool _isWaiting(Waiting waiting, News news) => switch (news) {
-  News.gig => waiting.gig,
-  News.achievement => waiting.achievements > 0,
+bool _isWaiting(WidgetRef ref, News news) => switch (news) {
+  News.gig => ref.watch(gigReadyProvider),
 };
 
 /// The sections of a tab as folder tabs, in place of its title. The open
@@ -213,9 +209,6 @@ class _GamePanelState extends ConsumerState<GamePanel> {
   /// The bubbles on screen, each with the time it has left.
   final Map<News, Timer> _bubbles = {};
 
-  /// New achievements whose window is still open: their bubble comes after.
-  bool _achievementLater = false;
-
   @override
   void dispose() {
     for (final timer in _bubbles.values) {
@@ -236,30 +229,6 @@ class _GamePanelState extends ConsumerState<GamePanel> {
     if (timer == null) return;
     timer.cancel();
     setState(() => _bubbles.remove(news));
-  }
-
-  /// Something new waits, or nothing does any more.
-  void _waitingChanged(Waiting? before, Waiting now) {
-    if (now.gig && before?.gig == false) _showBubble(News.gig);
-    if (!now.gig) _hideBubble(News.gig);
-    if (now.achievements > (before?.achievements ?? 0)) {
-      _achievementLater = ref.read(celebratingProvider);
-      if (!_achievementLater) _showBubble(News.achievement);
-    }
-    if (now.achievements == 0) {
-      _achievementLater = false;
-      _hideBubble(News.achievement);
-    }
-  }
-
-  void _celebratingChanged(bool celebrating) {
-    if (celebrating) {
-      _achievementLater |= _bubbles.containsKey(News.achievement);
-      _hideBubble(News.achievement);
-    } else if (_achievementLater) {
-      _achievementLater = false;
-      _showBubble(News.achievement);
-    }
   }
 
   /// Takes the player straight to [news], which lights up there.
@@ -317,11 +286,12 @@ class _GamePanelState extends ConsumerState<GamePanel> {
         _sections.clear();
         _expanded = false;
       });
-      _achievementLater = false;
       News.values.forEach(_hideBubble);
     });
-    ref.listen(waitingProvider, _waitingChanged);
-    ref.listen(celebratingProvider, (_, now) => _celebratingChanged(now));
+    ref.listen(
+      gigReadyProvider,
+      (_, ready) => ready ? _showBubble(News.gig) : _hideBubble(News.gig),
+    );
     final section = _sections[_tab] ?? 0;
     final sections = _tab.sections.isNotEmpty && (open || !_tab.opensLater);
     return AnimatedContainer(
@@ -455,7 +425,6 @@ class _Bubble extends ConsumerWidget {
     final fromSide = right
         ? tabs.length - 1 - tabs.indexOf(tab)
         : tabs.indexOf(tab);
-    final count = ref.watch(waitingProvider).achievements;
     final text = !shown
         ? ''
         : switch (news) {
@@ -467,8 +436,6 @@ class _Bubble extends ConsumerWidget {
                     '${engine.tapsWorth(s, pay)}x';
               }),
             ),
-            News.achievement =>
-              count == 1 ? 'New achievement' : '$count new achievements',
           };
     return Positioned(
       left: _side,

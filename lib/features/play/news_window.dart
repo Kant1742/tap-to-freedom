@@ -25,7 +25,7 @@ enum NewsTone {
 
 /// The face the character makes while telling the news.
 enum NewsMood {
-  calm(CharacterPose(headTurn: 0.35)),
+  calm(CharacterPose(headTurn: 0.35, smile: 0.3)),
   happy(
     CharacterPose(
       headTurn: 0.35,
@@ -37,6 +37,18 @@ enum NewsMood {
   ),
   worried(
     CharacterPose(headTurn: 0.35, headTilt: 0.05, smile: -0.7, browLift: 0.9),
+  ),
+
+  /// A hand at the chin, looking up and away.
+  thinking(
+    CharacterPose(
+      headTurn: 0.35,
+      headTilt: 0.07,
+      smile: -0.12,
+      browLift: 0.5,
+      gaze: Offset(0.8, -0.8),
+      leftArm: ArmPose(0.35, 3.28, towards: 0.6),
+    ),
   );
 
   const NewsMood(this.pose);

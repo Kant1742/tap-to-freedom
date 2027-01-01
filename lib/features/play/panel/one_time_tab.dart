@@ -174,7 +174,9 @@ class _GigRow extends ConsumerWidget {
             ),
     );
     return Spotlight(
-      news: ref.watch(spotlightProvider) == News.gig ? News.gig : null,
+      color: ref.watch(spotlightProvider) == News.gig
+          ? News.gig.colors.first
+          : null,
       child: ready
           ? Column(
               mainAxisSize: MainAxisSize.min,

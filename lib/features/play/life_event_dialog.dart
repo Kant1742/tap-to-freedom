@@ -132,20 +132,44 @@ class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
     setState(() => _result = result);
   }
 
-  /// War, layoffs and the like: nothing to smile about.
-  bool get _hard => hardTimesEvents.any((e) => e.id == widget.event.id);
-
-  NewsMood _mood((EventOutcome, Money)? result) {
-    if (result == null) return _hard ? NewsMood.worried : NewsMood.calm;
+  /// How the character takes the news: never cheerful about something bad,
+  /// and thinking while it can still go either way.
+  (NewsMood, String) _reaction((EventOutcome, Money)? result) {
+    final event = widget.event;
+    final hard = hardTimesEvents.any((e) => e.id == event.id);
+    if (result == null) {
+      return switch (event.mood) {
+        EventMood.good => (NewsMood.happy, 'Oh, what do I say?'),
+        EventMood.bad when hard => (
+          NewsMood.worried,
+          'What happens to me now?',
+        ),
+        EventMood.bad => (NewsMood.worried, 'Oh no. What now?'),
+        EventMood.unclear => (NewsMood.thinking, 'Hmm, what to do?'),
+      };
+    }
     final (o, money) = result;
-    final points =
-        o.happiness +
-        o.health +
-        o.energy +
-        money.cents.sign +
-        (o.effect == TimedEffectKind.tapLess ? -1 : 0);
-    if (points < 0) return NewsMood.worried;
-    return points > 0 && !_hard ? NewsMood.happy : NewsMood.calm;
+    final signs = [
+      o.happiness.sign,
+      o.health.sign,
+      o.energy.sign,
+      money.cents.sign,
+      switch (o.effect) {
+        TimedEffectKind.tapMore => 1,
+        TimedEffectKind.tapLess => -1,
+        _ => 0,
+      },
+    ];
+    final good = signs.contains(1);
+    final bad = signs.contains(-1);
+    if (bad && !good) {
+      return (
+        NewsMood.worried,
+        hard ? 'So that is how it went.' : 'That did not go well.',
+      );
+    }
+    if (good && !bad && !hard) return (NewsMood.happy, 'That went well!');
+    return (NewsMood.thinking, 'So that is how it went.');
   }
 
   @override
@@ -153,15 +177,12 @@ class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
     final engine = ref.watch(gameEngineProvider);
     final state = ref.watch(gameControllerProvider);
     final result = _result;
+    final (mood, speech) = _reaction(result);
     return NewsWindow(
       key: const Key('life-event-dialog'),
       tone: NewsTone.story,
-      mood: _mood(result),
-      speech: result != null
-          ? 'So that is how it went.'
-          : _hard
-          ? 'What happens to me now?'
-          : 'What do I do now?',
+      mood: mood,
+      speech: speech,
       title: widget.event.title,
       text: Column(
         children: [

@@ -64,7 +64,7 @@ class _AchievementsTabState extends ConsumerState<AchievementsTab> {
               for (final a in done)
                 Spotlight(
                   key: ValueKey(a.id),
-                  news: _new.contains(a.id) ? News.achievement : null,
+                  color: _new.contains(a.id) ? AppTheme.gold : null,
                   child: _AchievementRow(
                     spec: a,
                     done: true,

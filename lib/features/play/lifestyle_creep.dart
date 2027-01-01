@@ -81,9 +81,8 @@ class _LifestyleCreepDialog extends ConsumerWidget {
       tone: NewsTone.spending,
       speech: promotion
           ? 'I got promoted, and so did my bills.'
-          : 'I have ${milestone!.formatCompact()} now! I can afford nicer '
-                'things.',
-      mood: promotion ? NewsMood.calm : NewsMood.happy,
+          : 'I have ${milestone!.formatCompact()} now, and bills to match.',
+      mood: NewsMood.worried,
       title: 'Lifestyle creep',
       facts: [
         (

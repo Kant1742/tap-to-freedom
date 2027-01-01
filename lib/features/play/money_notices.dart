@@ -67,15 +67,17 @@ class _MoneyNoticesState extends ConsumerState<MoneyNotices> {
     showSmallNews(
       context,
       key: const Key('story-notice'),
-      icon: switch (news.good) {
-        true => Icons.check_rounded,
-        false => Icons.close_rounded,
-        null => Icons.schedule_rounded,
+      icon: switch (news.kind) {
+        StoryKind.projectDone => Icons.assignment_turned_in_rounded,
+        StoryKind.projectLate => Icons.assignment_late_rounded,
+        StoryKind.dealWon => Icons.handshake_rounded,
+        StoryKind.dealLost => Icons.trending_down_rounded,
+        StoryKind.event => Icons.schedule_rounded,
       },
-      tone: switch (news.good) {
-        true => NewsTone.money,
-        false => NewsTone.danger,
-        null => NewsTone.story,
+      tone: switch (news.kind) {
+        StoryKind.projectDone || StoryKind.dealWon => NewsTone.money,
+        StoryKind.projectLate || StoryKind.dealLost => NewsTone.danger,
+        StoryKind.event => NewsTone.story,
       },
       title: news.title,
       text: news.text,

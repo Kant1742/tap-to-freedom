@@ -73,6 +73,10 @@ final class EventChoice {
   final int costTaps;
 }
 
+/// Whether an event is good or bad news when it comes. Most are neither
+/// until the player has chosen.
+enum EventMood { good, bad, unclear }
+
 /// Something that happens in life and asks for a decision. Every event has
 /// at least one choice that costs nothing.
 final class LifeEventSpec {
@@ -81,6 +85,7 @@ final class LifeEventSpec {
     required this.title,
     required this.text,
     required this.choices,
+    this.mood = EventMood.unclear,
     this.minRole = 0,
     this.minAge = 0,
     this.maxAge = 200,
@@ -98,6 +103,7 @@ final class LifeEventSpec {
   final String title;
   final String text;
   final List<EventChoice> choices;
+  final EventMood mood;
 
   /// The answer that happens by itself when time is up: the last free one.
   int get lateChoice => choices.lastIndexWhere((c) => c.costTaps == 0);
@@ -153,6 +159,7 @@ const List<LifeEventSpec> defaultEvents = [
   ),
   LifeEventSpec(
     id: 'party',
+    mood: EventMood.good,
     title: 'Party next door',
     text: 'Music, laughter and the smell of pizza. You are invited.',
     maxAge: 35,
@@ -171,6 +178,7 @@ const List<LifeEventSpec> defaultEvents = [
   ),
   LifeEventSpec(
     id: 'broken_laptop',
+    mood: EventMood.bad,
     title: 'Coffee on the keyboard',
     text: 'Your laptop makes a sound laptops should not make.',
     choices: [
@@ -239,6 +247,7 @@ const List<LifeEventSpec> defaultEvents = [
   ),
   LifeEventSpec(
     id: 'viral',
+    mood: EventMood.good,
     title: 'Your post went viral',
     text: 'Two million people read what you wrote at 2 in the morning.',
     minRole: 1,
@@ -312,6 +321,7 @@ const List<LifeEventSpec> defaultEvents = [
   ),
   LifeEventSpec(
     id: 'burnout',
+    mood: EventMood.bad,
     title: 'Running on empty',
     text: 'You stare at the screen and cannot remember what day it is.',
     minRole: 2,
@@ -336,6 +346,7 @@ const List<LifeEventSpec> defaultEvents = [
   ),
   LifeEventSpec(
     id: 'recession',
+    mood: EventMood.bad,
     title: 'Recession',
     text: 'Companies close, clients wait and everyone is nervous.',
     minRole: 3,
@@ -360,6 +371,7 @@ const List<LifeEventSpec> defaultEvents = [
   ),
   LifeEventSpec(
     id: 'audit',
+    mood: EventMood.bad,
     title: 'Tax audit',
     text: 'A polite letter asks for seven years of receipts.',
     minRole: 3,
@@ -430,6 +442,7 @@ const List<LifeEventSpec> defaultEvents = [
   ),
   LifeEventSpec(
     id: 'storm',
+    mood: EventMood.bad,
     title: 'Storm damage',
     text: 'Half a tree is in your living room.',
     minRole: 2,
@@ -446,6 +459,7 @@ const List<LifeEventSpec> defaultEvents = [
   // Love and family.
   LifeEventSpec(
     id: 'meet',
+    mood: EventMood.good,
     title: 'The woman at the coffee shop',
     text: 'She reaches for the same cup as you, and you both laugh.',
     minRole: 1,
@@ -467,6 +481,7 @@ const List<LifeEventSpec> defaultEvents = [
   ),
   LifeEventSpec(
     id: 'meet_dog',
+    mood: EventMood.good,
     title: 'Her dog likes you',
     text: 'A golden retriever runs off with your sandwich. She runs after the dog.',
     minRole: 1,
@@ -488,6 +503,7 @@ const List<LifeEventSpec> defaultEvents = [
   ),
   LifeEventSpec(
     id: 'meet_train',
+    mood: EventMood.good,
     title: 'The last train home',
     text: 'It is late, the train is empty, and she is reading your favorite book.',
     minRole: 1,
@@ -509,6 +525,7 @@ const List<LifeEventSpec> defaultEvents = [
   ),
   LifeEventSpec(
     id: 'meet_wrong_number',
+    mood: EventMood.good,
     title: 'Wrong number',
     text: '"I made too much lasagna, come over." It was meant for her sister.',
     minRole: 1,
@@ -530,6 +547,7 @@ const List<LifeEventSpec> defaultEvents = [
   ),
   LifeEventSpec(
     id: 'meet_dance',
+    mood: EventMood.good,
     title: 'Two left feet',
     text: 'Your friends signed you up for a dance class. She has nobody to dance with.',
     minRole: 1,
@@ -551,6 +569,7 @@ const List<LifeEventSpec> defaultEvents = [
   ),
   LifeEventSpec(
     id: 'wedding',
+    mood: EventMood.good,
     title: 'Shall we get married?',
     text: 'She says you asked first. You remember it differently.',
     minAge: 23,
@@ -571,6 +590,7 @@ const List<LifeEventSpec> defaultEvents = [
   ),
   LifeEventSpec(
     id: 'argument',
+    mood: EventMood.bad,
     title: 'You work too much',
     text: 'She ate dinner alone again.',
     needs: [partnerFlag],
@@ -652,6 +672,7 @@ const List<LifeEventSpec> defaultEvents = [
   ),
   LifeEventSpec(
     id: 'kids_leave',
+    mood: EventMood.bad,
     title: 'An empty room',
     text: 'The last box is in the car. Your child waves all the way to the corner.',
     minAge: 56,
@@ -678,6 +699,7 @@ const List<LifeEventSpec> defaultEvents = [
   ),
   LifeEventSpec(
     id: 'grandchild',
+    mood: EventMood.good,
     title: 'A very small visitor',
     text: 'You are a grandfather. The baby already has your nose.',
     minAge: 61,
@@ -732,6 +754,7 @@ const List<LifeEventSpec> defaultEvents = [
   ),
   LifeEventSpec(
     id: 'health_scare',
+    mood: EventMood.bad,
     title: 'The doctor frowns',
     text: '"We should look at this more closely."',
     minAge: 45,
@@ -783,6 +806,7 @@ const List<LifeEventSpec> defaultEvents = [
   ),
   LifeEventSpec(
     id: 'class_talk',
+    mood: EventMood.good,
     title: 'Back to your old school',
     text: 'Your teacher asks you to tell the class how you did it.',
     minRole: 3,
@@ -806,6 +830,7 @@ const List<LifeEventSpec> defaultEvents = [
   ),
   LifeEventSpec(
     id: 'parents_anniversary',
+    mood: EventMood.good,
     title: "Your parents' anniversary",
     text: 'They paid your first bills. Now it is your turn to surprise them.',
     minAge: 38,
@@ -825,6 +850,7 @@ const List<LifeEventSpec> defaultEvents = [
   ),
   LifeEventSpec(
     id: 'new_hobby',
+    mood: EventMood.good,
     title: 'A free Saturday',
     text: 'For the first time in years, there is nothing on the calendar.',
     minRole: 4,
@@ -910,6 +936,7 @@ const List<LifeEventSpec> defaultEvents = [
   ),
   LifeEventSpec(
     id: 'statue',
+    mood: EventMood.good,
     title: 'A statue of you',
     text: 'Your hometown wants to put you on the main square, in bronze.',
     minRole: 6,
