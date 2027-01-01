@@ -509,6 +509,11 @@ final class GameEngine {
     );
   }
 
+  /// How many achievements of the list are reached. Old saves can hold more:
+  /// ones that are not in the game any more.
+  int reachedAchievements(GameState state) =>
+      achievements.where((a) => state.achievements.contains(a.id)).length;
+
   /// The bonuses of every achievement reached, added up.
   AchievementBonus achievementBonus(GameState state) => achievements
       .where((a) => state.achievements.contains(a.id))

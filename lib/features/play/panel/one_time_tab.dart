@@ -8,6 +8,7 @@ import '../../../domain/game_state.dart';
 import '../../../domain/one_time_item.dart';
 import '../../../domain/venture.dart';
 import 'details_dialog.dart';
+import 'news.dart';
 import 'panel_row.dart';
 import 'venture_rows.dart';
 
@@ -103,57 +104,60 @@ class _GigRow extends ConsumerWidget {
     final controller = ref.read(gameControllerProvider.notifier);
     final ready = minutesLeft == 0;
 
-    return PanelRow(
-      key: const Key('gig'),
-      icon: Icons.emoji_people_rounded,
-      color: _orange,
-      title: ready ? name : 'Weekend gig',
-      subtitle: ready
-          ? '+${pay.formatCompact()}'
-          : 'Next gig in $daysLeft ${daysLeft == 1 ? 'day' : 'days'}',
-      onTap: () => showDetails(context, (context, ref) {
-        final s = ref.watch(gameControllerProvider);
-        return DetailsCard(
-          icon: Icons.emoji_people_rounded,
-          color: _orange,
-          title: 'Weekend gig',
-          description:
-              'Extra work on the side. The next offer comes $days days after '
-              'you do one, or ${engine.config.gigSkipDays} days after you skip one. Each '
-              'offer pays as much as ${engine.config.gigMinMultiplier} to '
-              '${engine.config.gigMaxMultiplier} taps, with a '
-              'minimum for beginners; big ones are rare.',
-          facts: [
-            if (engine.canDoGig(s))
-              ('This offer pays', engine.gigPay(s).format()),
-            ('Gigs done', '${s.stats.gigs}'),
-          ],
-          note: 'The Negotiation skill raises gig pay.',
-        );
-      }),
-      trailing: ready
-          ? Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextButton(
-                  key: const Key('skip-gig'),
-                  onPressed: controller.skipGig,
-                  child: const Text('Skip'),
-                ),
-                PriceButton(
-                  key: const Key('do-gig'),
-                  icon: Icons.bolt_rounded,
-                  label: 'Do it',
-                  onPressed: controller.doGig,
-                ),
-              ],
-            )
-          : PriceButton(
-              key: const Key('do-gig'),
-              icon: Icons.bolt_rounded,
-              label: '${daysLeft}d',
-              onPressed: null,
-            ),
+    return Spotlight(
+      news: ref.watch(spotlightProvider) == News.gig ? News.gig : null,
+      child: PanelRow(
+        key: const Key('gig'),
+        icon: Icons.emoji_people_rounded,
+        color: _orange,
+        title: ready ? name : 'Weekend gig',
+        subtitle: ready
+            ? '+${pay.formatCompact()}'
+            : 'Next gig in $daysLeft ${daysLeft == 1 ? 'day' : 'days'}',
+        onTap: () => showDetails(context, (context, ref) {
+          final s = ref.watch(gameControllerProvider);
+          return DetailsCard(
+            icon: Icons.emoji_people_rounded,
+            color: _orange,
+            title: 'Weekend gig',
+            description:
+                'Extra work on the side. The next offer comes $days days after '
+                'you do one, or ${engine.config.gigSkipDays} days after you skip one. Each '
+                'offer pays as much as ${engine.config.gigMinMultiplier} to '
+                '${engine.config.gigMaxMultiplier} taps, with a '
+                'minimum for beginners; big ones are rare.',
+            facts: [
+              if (engine.canDoGig(s))
+                ('This offer pays', engine.gigPay(s).format()),
+              ('Gigs done', '${s.stats.gigs}'),
+            ],
+            note: 'The Negotiation skill raises gig pay.',
+          );
+        }),
+        trailing: ready
+            ? Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextButton(
+                    key: const Key('skip-gig'),
+                    onPressed: controller.skipGig,
+                    child: const Text('Skip'),
+                  ),
+                  PriceButton(
+                    key: const Key('do-gig'),
+                    icon: Icons.bolt_rounded,
+                    label: 'Do it',
+                    onPressed: controller.doGig,
+                  ),
+                ],
+              )
+            : PriceButton(
+                key: const Key('do-gig'),
+                icon: Icons.bolt_rounded,
+                label: '${daysLeft}d',
+                onPressed: null,
+              ),
+      ),
     );
   }
 }

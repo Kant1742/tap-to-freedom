@@ -89,7 +89,7 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
       ('Earned by working', state.stats.workEarned.format()),
       (
         'Achievements',
-        '${state.achievements.length} of ${engine.achievements.length}',
+        '${engine.reachedAchievements(state)} of ${engine.achievements.length}',
       ),
     ];
     final pages = <(String, List<Widget>)>[

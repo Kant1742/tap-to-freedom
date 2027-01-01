@@ -100,7 +100,6 @@ final class AchievementSpec {
 }
 
 int _taps(GameState s, GameEngine e) => s.stats.taps;
-int _upgrades(GameState s, GameEngine e) => s.upgradesBought;
 int _items(GameState s, GameEngine e) => s.items.length;
 int _career(GameState s, GameEngine e) => e.careerProgress(s);
 int _gigs(GameState s, GameEngine e) => s.stats.gigs;
@@ -158,20 +157,12 @@ int _retired(GameState s, GameEngine e) => s.story.retired ? 1 : 0;
 
 const List<AchievementSpec> defaultAchievements = [
   AchievementSpec(
-    id: 'taps_100',
-    title: 'Getting the hang of it',
-    description: 'Tap 100 times.',
-    measure: _taps,
-    goal: 100,
-    bonus: AchievementBonus(maxEnergy: 2),
-  ),
-  AchievementSpec(
     id: 'taps_1000',
     title: 'Hard worker',
     description: 'Tap 1,000 times.',
     measure: _taps,
     goal: 1000,
-    bonus: AchievementBonus(maxEnergy: 3),
+    bonus: AchievementBonus(maxEnergy: 5),
   ),
   AchievementSpec(
     id: 'taps_10000',
@@ -181,14 +172,6 @@ const List<AchievementSpec> defaultAchievements = [
     goal: 10000,
     bonus: AchievementBonus(refillPercent: 5),
   ),
-  AchievementSpec(
-    id: 'first_upgrade',
-    title: 'Self-improvement',
-    description: 'Buy your first career upgrade.',
-    measure: _upgrades,
-    goal: 1,
-    bonus: AchievementBonus(tapPercent: 1),
-  ),
   // The upgrade counts below match the career ladder (tested).
   AchievementSpec(
     id: 'junior',
@@ -196,7 +179,7 @@ const List<AchievementSpec> defaultAchievements = [
     description: 'Get promoted to Junior.',
     measure: _career,
     goal: 8,
-    bonus: AchievementBonus(tapPercent: 2),
+    bonus: AchievementBonus(tapPercent: 3),
   ),
   AchievementSpec(
     id: 'middle',
@@ -235,9 +218,9 @@ const List<AchievementSpec> defaultAchievements = [
   AchievementSpec(
     id: 'first_gig',
     title: 'Side hustle',
-    description: 'Do your first gig.',
+    description: 'Do 5 gigs.',
     measure: _gigs,
-    goal: 1,
+    goal: 5,
     bonus: AchievementBonus(maxEnergy: 2),
   ),
   AchievementSpec(
@@ -278,10 +261,10 @@ const List<AchievementSpec> defaultAchievements = [
   ),
   AchievementSpec(
     id: 'first_month',
-    title: 'Made it a month',
-    description: 'Get through your first 30 days.',
+    title: 'Made it a year',
+    description: 'Get through your first 365 days.',
     measure: _days,
-    goal: 30,
+    goal: 365,
     unit: MeasureUnit.days,
     bonus: AchievementBonus(refillPercent: 5),
   ),

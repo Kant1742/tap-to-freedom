@@ -11,6 +11,20 @@ import '../../domain/achievement.dart';
 import 'widgets/confetti.dart';
 import 'widgets/work_area.dart';
 
+/// Whether an achievement's window is open, or about to be.
+class CelebratingNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void set(bool value) {
+    if (state != value) state = value;
+  }
+}
+
+final celebratingProvider = NotifierProvider<CelebratingNotifier, bool>(
+  CelebratingNotifier.new,
+);
+
 /// Shows a window with confetti and a sparkle sound for every achievement
 /// reached, one after another. Each stays until the player closes it;
 /// tapping around it keeps working.
@@ -36,6 +50,10 @@ class _AchievementCelebrationState extends ConsumerState<AchievementCelebration>
     duration: const Duration(milliseconds: 600),
   );
 
+  void _tell() => ref
+      .read(celebratingProvider.notifier)
+      .set(_current != null || _afterPromotion);
+
   void _reached(
     Set<String> before,
     Set<String> after, {
@@ -57,6 +75,7 @@ class _AchievementCelebrationState extends ConsumerState<AchievementCelebration>
         WorkArea.lifestyleNoticeDelay + const Duration(milliseconds: 100),
         _promotionSeen,
       );
+      _tell();
     } else {
       _showNext();
     }
@@ -67,6 +86,7 @@ class _AchievementCelebrationState extends ConsumerState<AchievementCelebration>
     _promotionTimer?.cancel();
     _afterPromotion = false;
     if (_current != null) setState(() => _current = null);
+    _tell();
   }
 
   void _promotionSeen() {
@@ -87,9 +107,11 @@ class _AchievementCelebrationState extends ConsumerState<AchievementCelebration>
   void _showNext() {
     if (_queue.isEmpty) {
       setState(() => _current = null);
+      _tell();
       return;
     }
     setState(() => _current = _queue.removeAt(0));
+    _tell();
     _intro.forward(from: 0);
     ref.read(gameSoundsProvider).achievement();
     ref.read(gameHapticsProvider).medium();
@@ -111,7 +133,7 @@ class _AchievementCelebrationState extends ConsumerState<AchievementCelebration>
       ),
       (before, after) {
         if (before == null) return;
-        // Awards are never lost, so this is a new life. What the last one
+        // Achievements are never lost, so this is a new life. What the last one
         // still had to show is over.
         if (!after.$1.containsAll(before.$1)) return _clear();
         _reached(before.$1, after.$1, promoted: after.$2 > before.$2);

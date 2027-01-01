@@ -111,12 +111,12 @@ void main() {
   group('achievements', () {
     test('are recorded once, when reached', () {
       var s = engine.newGame();
-      for (var i = 0; i < 99; i++) {
+      for (var i = 0; i < 999; i++) {
         s = engine.click(s);
       }
       expect(engine.withNewAchievements(s).achievements, isEmpty);
       s = engine.withNewAchievements(engine.click(s));
-      expect(s.achievements, {'taps_100'});
+      expect(s.achievements, {'taps_1000'});
       expect(identical(engine.withNewAchievements(s), s), isTrue);
     });
 
@@ -144,7 +144,7 @@ void main() {
       for (var i = 0; i < 25; i++) {
         s = engine.click(s);
       }
-      expect(engine.achievementById('taps_100')!.progress(s, engine), 0.25);
+      expect(engine.achievementById('taps_1000')!.progress(s, engine), 0.025);
     });
 
     test('every id is unique', () {

@@ -245,8 +245,8 @@ List<(String, List<Widget>)> profileSections(
           ),
           ('Life events', count(story.eventLog.length), null),
           (
-            'Awards',
-            '${state.achievements.length} of ${engine.achievements.length}',
+            'Achievements',
+            '${engine.reachedAchievements(state)} of ${engine.achievements.length}',
             null,
           ),
           if (story.legacyStars > 0)

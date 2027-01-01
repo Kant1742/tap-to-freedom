@@ -128,14 +128,14 @@ void main() {
     expect(find.byType(PlayScreen), findsOneWidget);
   });
 
-  testWidgets('awards of a finished life do not show in the next one', (
+  testWidgets('achievements of a finished life do not show in the next one', (
     tester,
   ) async {
     await start(tester, engine.newGame(), 1);
     final game = ProviderScope.containerOf(
       tester.element(find.byType(PlayScreen)),
     ).read(gameControllerProvider.notifier);
-    for (var i = 0; i < 100; i++) {
+    for (var i = 0; i < 1000; i++) {
       game.click();
     }
     await settle(tester);

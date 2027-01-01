@@ -42,7 +42,7 @@ abstract final class SaveCodec {
     'spendingRemainder': state.spendingRemainder,
     'items': state.items.toList()..sort(),
     'lastGigMinute': state.lastGigMinute,
-    'achievements': state.achievements.toList()..sort(),
+    'achievements': state.achievements.toList(),
     'perks': state.perks.toList()..sort(),
     'grantedPurchases': state.grantedPurchases.toList()..sort(),
     'skills': {
