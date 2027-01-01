@@ -279,7 +279,7 @@ const List<AchievementSpec> defaultAchievements = [
   AchievementSpec(
     id: 'first_month',
     title: 'Made it a month',
-    description: 'Live on your own for 30 days.',
+    description: 'Get through your first 30 days.',
     measure: _days,
     goal: 30,
     unit: MeasureUnit.days,
@@ -358,8 +358,8 @@ const List<AchievementSpec> defaultAchievements = [
   ),
   AchievementSpec(
     id: 'ten_years',
-    title: 'A decade on your own',
-    description: 'Live on your own for 10 years.',
+    title: 'A decade later',
+    description: 'Live for 10 years.',
     measure: _years,
     goal: 10,
     bonus: AchievementBonus(maxEnergy: 5),

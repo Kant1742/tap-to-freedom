@@ -99,34 +99,27 @@ class PlayScreen extends ConsumerWidget {
         const MoneyNotices(),
         const IdlePause(),
         if (ref.watch(gameControllerProvider.select((s) => s.isOver)))
-          const Positioned.fill(
-            child: Material(
-              type: MaterialType.transparency,
-              child: GameOverOverlay(),
-            ),
-          ),
-        if (showWelcome)
-          const Positioned.fill(
-            child: Material(
-              type: MaterialType.transparency,
-              child: WelcomeOverlay(),
-            ),
-          ),
-        if (ref.watch(tipsProvider))
-          const Positioned.fill(
-            child: Material(
-              type: MaterialType.transparency,
-              child: TipsOverlay(),
-            ),
-          ),
+          const _Cover(child: GameOverOverlay()),
+        if (showWelcome) const _Cover(child: WelcomeOverlay()),
+        if (ref.watch(tipsProvider)) const _Cover(child: TipsOverlay()),
         if (ref.watch(tapSoundMissingProvider))
-          const Positioned.fill(
-            child: Material(
-              type: MaterialType.transparency,
-              child: TapSoundWindow(),
-            ),
-          ),
+          const _Cover(child: TapSoundWindow()),
       ],
     );
   }
+}
+
+/// A window over the whole screen. Screen readers do not reach what is
+/// behind it.
+class _Cover extends StatelessWidget {
+  const _Cover({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Positioned.fill(
+    child: BlockSemantics(
+      child: Material(type: MaterialType.transparency, child: child),
+    ),
+  );
 }

@@ -135,9 +135,13 @@ final class GameEngine {
   Money _withRaise(GameState state, Money amount) =>
       Money.cents((amount.cents * state.economy.wageFactor).round());
 
-  /// Extra money per tap from each level of [upgrade], after pay rises.
-  Money upgradeRate(GameState state, UpgradeSpec upgrade) =>
-      _withRaise(state, upgrade.ratePerLevel);
+  /// What one more level of [upgrade] adds to the money per tap, with every
+  /// bonus of the player's.
+  Money upgradeRate(GameState state, UpgradeSpec upgrade) {
+    final base = _baseRatePerClick(state);
+    return _rateFrom(state, base + upgrade.ratePerLevel) -
+        _rateFrom(state, base);
+  }
 
   // Derived values -----------------------------------------------------------
 
@@ -149,11 +153,17 @@ final class GameEngine {
 
   /// Money per tap without "In the zone". Gigs and the Lucky coin are paid
   /// from this rate.
-  Money usualRatePerClick(GameState state) {
-    final base = config.upgrades.fold(
-      config.baseRatePerClick,
-      (rate, u) => rate + u.ratePerLevel.times(state.upgradeLevel(u.id)),
-    );
+  Money usualRatePerClick(GameState state) =>
+      _rateFrom(state, _baseRatePerClick(state));
+
+  /// The first pay plus what every upgrade owned adds to it.
+  Money _baseRatePerClick(GameState state) => config.upgrades.fold(
+    config.baseRatePerClick,
+    (rate, u) => rate + u.ratePerLevel.times(state.upgradeLevel(u.id)),
+  );
+
+  /// Money per tap from [base], with every bonus and loss.
+  Money _rateFrom(GameState state, Money base) {
     var cents =
         base.cents *
         tapBonusPercent(state) *

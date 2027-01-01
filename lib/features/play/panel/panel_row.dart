@@ -5,6 +5,10 @@ import '../../../app/theme.dart';
 import '../../../domain/money.dart';
 import '../widgets/tap_field.dart';
 
+/// [text] with its first letter as a capital.
+String capitalized(String text) =>
+    text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
+
 /// One line of a panel tab: a round icon, a title with a detail line, and
 /// an action on the right.
 class PanelRow extends StatelessWidget {

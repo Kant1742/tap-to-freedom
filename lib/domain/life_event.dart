@@ -330,7 +330,7 @@ const List<LifeEventSpec> defaultEvents = [
           health: -2,
           weight: 2,
         ),
-        EventOutcome('A good night of sleep was enough.', energy: 60),
+        EventOutcome("A good night's sleep was enough.", energy: 60),
       ]),
     ],
   ),

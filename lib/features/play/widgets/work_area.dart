@@ -170,6 +170,13 @@ class _WorkAreaState extends ConsumerState<WorkArea>
     final career = ref.watch(
       gameControllerProvider.select((s) => engine.career(s)),
     );
+    final teamStopped = ref.watch(
+      gameControllerProvider.select(
+        (s) =>
+            engine.isTeamIdle(s) &&
+            engine.ownedVentures(s, VentureGroup.team).isNotEmpty,
+      ),
+    );
     ref.listen(
       gameControllerProvider.select(
         (s) => (engine.roleIndex(s), engine.ageYears(s)),
@@ -205,17 +212,16 @@ class _WorkAreaState extends ConsumerState<WorkArea>
             ? constraints.maxHeight
             : double.infinity;
         // From Middle up, everyone knows how to work.
-        final showHint =
-            height >= 150 &&
-            roleIndexOf(career.role.name) < roleIndexOf('Middle');
+        final hint = height < 150
+            ? null
+            : teamStopped
+            ? 'Your team stopped. Tap to work'
+            : roleIndexOf(career.role.name) < roleIndexOf('Middle')
+            ? 'Tap anywhere to work'
+            : null;
+        final showHint = hint != null;
         final size = (height - (showHint ? 84 : 52)).clamp(36.0, 184.0);
-        final person = _build(
-          context,
-          career,
-          colors,
-          size,
-          showHint: showHint,
-        );
+        final person = _build(context, career, colors, size, hint: hint);
         if (!constraints.hasBoundedHeight) return person;
         // The floor starts just above the character's feet, wherever the
         // free space puts them.
@@ -258,7 +264,7 @@ class _WorkAreaState extends ConsumerState<WorkArea>
     CareerPosition career,
     ColorScheme colors,
     double size, {
-    required bool showHint,
+    required String? hint,
   }) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -346,8 +352,8 @@ class _WorkAreaState extends ConsumerState<WorkArea>
                   ),
                 ),
               ),
-              if (showHint) const SizedBox(height: 6),
-              if (showHint)
+              if (hint != null) const SizedBox(height: 6),
+              if (hint != null)
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
@@ -358,7 +364,7 @@ class _WorkAreaState extends ConsumerState<WorkArea>
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
-                    'Tap anywhere to work',
+                    hint,
                     style: TextStyle(
                       color: colors.onSurfaceVariant,
                       fontSize: 13,

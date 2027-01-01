@@ -649,7 +649,7 @@ class _Line extends StatelessWidget {
         children: [
           Expanded(child: Text(label, style: style)),
           const SizedBox(width: 12),
-          Flexible(
+          Expanded(
             flex: small ? 2 : 1,
             child: Text(
               value,

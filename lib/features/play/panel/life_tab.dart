@@ -174,7 +174,7 @@ class _Metrics extends ConsumerWidget {
             borderRadius: BorderRadius.circular(12),
             onTap: () => showLifeMetric(context, metric),
             child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
               decoration: BoxDecoration(
                 color: color.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(12),
@@ -291,7 +291,7 @@ class _OptionRow extends ConsumerWidget {
       dimmed: !unlocked,
       titleColor: chosen ? color : null,
       title: '$name · ${cost.formatCompact()}/day',
-      subtitle: effects.isEmpty ? 'No extra effects' : effects,
+      subtitle: effects.isEmpty ? 'No extra effects' : capitalized(effects),
       trailing: trailing,
       onTap: () => showDetails(context, (context, ref) {
         final s = ref.watch(gameControllerProvider);
@@ -304,7 +304,7 @@ class _OptionRow extends ConsumerWidget {
           description: engine.lifeOptionText(s, option).$2,
           facts: [
             ('Cost', '${engine.lifeCost(s, option.id).format()} a day'),
-            ('Effects', effects.isEmpty ? 'None' : effects),
+            ('Effects', effects.isEmpty ? 'None' : capitalized(effects)),
           ],
           note: canChoose
               ? 'Costs rise with inflation and your lifestyle. You can '

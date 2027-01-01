@@ -193,7 +193,7 @@ List<(String, List<Widget>)> profileSections(
       [
         _Tiles([
           ('Taps', count(s.taps), const Key('stat-taps')),
-          ('Per tap now', engine.ratePerClick(state).formatCompact(), null),
+          ('Per tap now', _perTap(engine.ratePerClick(state)), null),
           ('Upgrades', count(state.upgradesBought), null),
           ('Gigs done', count(s.gigs), null),
           ('Projects done', count(story.projectsDone), null),
@@ -225,7 +225,7 @@ List<(String, List<Widget>)> profileSections(
       [
         _Tiles([
           ('Age', '${engine.ageYears(state)}', null),
-          ('Years on your own', count(engine.yearsLived(state).floor()), null),
+          ('Years lived', count(engine.yearsLived(state).floor()), null),
           ('Job', engine.career(state).title, null),
           ('Health', '${state.life.health ~/ lifePoint} / 100', null),
           ('Happiness', '${state.life.happiness ~/ lifePoint} / 100', null),
@@ -274,6 +274,10 @@ List<(String, List<Widget>)> profileSections(
     ),
   ];
 }
+
+/// Small pay with its cents, like the tile at the top; big pay in short.
+String _perTap(Money rate) =>
+    rate < const Money.dollars(1000) ? rate.format() : rate.formatCompact();
 
 String _grouped(int n) {
   final digits = n.toString();

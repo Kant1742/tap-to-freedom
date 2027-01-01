@@ -170,7 +170,9 @@ class BoosterRow extends ConsumerWidget {
       color: color,
       dimmed: !unlocked,
       title: spec.name,
-      subtitle: parts.isEmpty ? spec.description : parts.join(' · '),
+      subtitle: parts.isEmpty
+          ? spec.description
+          : capitalized(parts.join(' · ')),
       trailing: trailing,
       onTap: () => showDetails(context, (context, ref) {
         final s = ref.watch(gameControllerProvider);

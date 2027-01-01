@@ -333,7 +333,7 @@ const List<BoosterSpec> defaultBoosters = [
     id: coffeeMachineId,
     kind: BoosterKind.upgrade,
     name: 'Coffee machine',
-    description: r'Coffee costs $4 and no longer makes you crash.',
+    description: 'Coffee costs 80% less and no longer makes you crash.',
     price: Money.dollars(300),
     unlockRoleIndex: 1,
   ),
@@ -370,8 +370,8 @@ const List<BoosterSpec> defaultBoosters = [
     kind: BoosterKind.upgrade,
     name: 'Cat',
     description:
-        r'Ignores you lovingly. +0.75 happiness a month; food and litter '
-        r'cost $3 a day.',
+        'Ignores you lovingly. +0.75 happiness a month; food and litter '
+        'add a little to your living costs.',
     price: Money.dollars(1000),
     unlockRoleIndex: 1,
     happinessPerDay: 15 * _p ~/ 600,

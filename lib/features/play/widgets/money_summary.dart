@@ -4,8 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme.dart';
 import '../../../application/game_controller.dart';
 import '../../../domain/money.dart';
-import '../../../domain/story_rules.dart';
-import '../../../domain/venture.dart';
 import '../work_feedback.dart';
 import 'life_bars.dart';
 
@@ -29,10 +27,6 @@ class MoneySummary extends ConsumerWidget {
     final freeDays = engine.freeDaysLeft(state);
     final halfDays = engine.halfPaidDaysLeft(state);
     final inDebt = state.balance.isNegative;
-    final team = engine.teamIncomePerDay(state);
-    final teamStopped =
-        engine.isTeamIdle(state) &&
-        engine.ownedVentures(state, VentureGroup.team).isNotEmpty;
 
     return Column(
       children: [
@@ -113,12 +107,8 @@ class MoneySummary extends ConsumerWidget {
             _Tile(
               icon: Icons.savings_rounded,
               color: const Color(0xFF3B82F6),
-              label: teamStopped
-                  ? 'Team stopped: tap'
-                  : team > Money.zero
-                  ? 'Income + team / day'
-                  : 'Income / day',
-              value: (engine.passiveIncomePerDay(state) + team).format(),
+              label: 'Income / day',
+              value: engine.passiveIncomePerDay(state).format(),
             ),
             const SizedBox(width: 8),
             _Tile(
@@ -214,6 +204,9 @@ class _Tile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Long amounts and labels shrink to fit; the lines keep their height, so
+    // the three tiles stay equally tall.
+    final scaler = MediaQuery.textScalerOf(context);
     return Expanded(
       child: Container(
         padding: const EdgeInsets.fromLTRB(8, 7, 8, 7),
@@ -224,32 +217,38 @@ class _Tile extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Icon(icon, color: color, size: 18),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      value,
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w900,
+            SizedBox(
+              height: scaler.scale(23),
+              child: Row(
+                children: [
+                  Icon(icon, color: color, size: 18),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        value,
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w900,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                label,
-                maxLines: 1,
-                style: Theme.of(context).textTheme.labelSmall,
+            SizedBox(
+              height: scaler.scale(16),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: Theme.of(context).textTheme.labelSmall,
+                ),
               ),
             ),
           ],
@@ -284,13 +283,16 @@ class _ResultBar extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           const Expanded(
-            child: Text(
-              'Result without working',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontWeight: FontWeight.w700),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Result without working',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
             ),
           ),
+          const SizedBox(width: 8),
           Text(
             '${good ? '+' : ''}${result.format()} / day',
             style: TextStyle(color: color, fontWeight: FontWeight.w900),

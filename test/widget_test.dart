@@ -1259,6 +1259,30 @@ void main() {
     expect(find.byKey(const Key('team-notice')), findsNothing);
   });
 
+  testWidgets('a stopped team is said by the character, not in the income', (
+    tester,
+  ) async {
+    const engine = GameEngine(GameConfig());
+    final fresh = engine.newGame();
+    final hired = fresh.copyWith(
+      elapsedMinutes: 200 * GameConfig.minutesPerDay,
+      upgradeLevels: levelsFor(2, engine.config.upgrades),
+      story: fresh.story.copyWith(
+        ventures: {'assistant'},
+        lastWorkMinute: 100 * GameConfig.minutesPerDay,
+      ),
+    );
+    await startApp(tester, saved: hired, engine: engine);
+    expect(find.text('Your team stopped. Tap to work'), findsOneWidget);
+    await tester.tap(find.byType(Character));
+    await tester.pump();
+    expect(find.text('Your team stopped. Tap to work'), findsNothing);
+    // Back at work, the team still is not in the income.
+    expect(find.text('Income / day'), findsOneWidget);
+    expect(find.text(r'$0.00'), findsOneWidget);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('two real minutes to answer an event, in its window too', (
     tester,
   ) async {
@@ -1328,7 +1352,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('confirm-retire')));
     await tester.pumpAndSettle();
-    expect(find.text('You are free'), findsOneWidget);
+    // 65, but passive income does not cover the bills.
+    expect(find.text('You retired'), findsOneWidget);
+    expect(find.text('You are free'), findsNothing);
     // What the experience brings, in plain words; the button only says what it does.
     expect(
       _text(tester, 'next-life-bonus'),
@@ -1338,6 +1364,9 @@ void main() {
     await tester.tap(find.byKey(const Key('new-life')));
     await tester.pump();
     expect(find.byKey(const Key('game-over')), findsNothing);
+    // The new life opens on the career, not on the tab the last one ended in.
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('next-role')), findsOneWidget);
   });
 
   testWidgets('the character looks tired until energy is back to 12', (

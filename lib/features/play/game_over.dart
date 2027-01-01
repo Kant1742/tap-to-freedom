@@ -37,6 +37,11 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
     final retired = state.story.retired;
     final flags = state.story.flags;
     final (icon, title, reason) = switch (null) {
+      _ when retired && !engine.isFree(state) => (
+        Icons.beach_access_rounded,
+        'You retired',
+        'You worked long enough. Now others can.',
+      ),
       _ when retired => (
         Icons.beach_access_rounded,
         'You are free',
@@ -78,7 +83,7 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
           },
         ),
       ('Age', '${engine.ageYears(state)}'),
-      ('Years on your own', '$years'),
+      ('Years lived', '$years'),
       ('Job', engine.career(state).title),
       ('Net worth', engine.netWorth(state).format()),
       ('Earned by working', state.stats.workEarned.format()),

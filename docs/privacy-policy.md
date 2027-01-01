@@ -1,6 +1,6 @@
 # Tap to Freedom: Privacy Policy
 
-**Effective date:** 24 December 2026
+**Effective date:** 1 January 2027
 **Developer:** Kant Studio
 **Contact:** kantstudiodevelopment@gmail.com
 
@@ -19,8 +19,10 @@ what information the game handles and why.
 The game saves your progress (money, career, investments, life choices,
 achievements and statistics) and your settings (sound, vibration, whether
 you have seen the tips) in the game's private storage on your device. This
-information is not sent to the developer or to anyone else. It is deleted
-when you uninstall the game or clear its data. In the web version it is kept
+information is not sent to the developer. If your phone backs up app data to
+your own Google or Apple account, your progress can be part of that backup, so
+it comes back when you reinstall the game. Otherwise it is deleted when you
+uninstall the game or clear its data. In the web version it is kept
 in your browser's storage for the game's site, and clearing that site's data
 deletes it. The web version has no ads and no purchases. "Start a new life" in
 Settings also replaces your saved progress.
@@ -66,7 +68,8 @@ knowingly collect personal information from them.
 
 Because the developer holds no personal information about you, there is
 nothing to access or delete on the developer's side. Your on-device data
-can be deleted by uninstalling the game. For information held by Google or
+can be deleted by clearing the game's data, and any backup in your Google
+or Apple account settings. For information held by Google or
 Apple, use their privacy tools linked above. You can contact the
 developer with any question at the address above.
 
