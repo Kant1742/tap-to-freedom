@@ -19,12 +19,14 @@ import 'package:tap_to_freedom/domain/life.dart';
 import 'package:tap_to_freedom/domain/life_event.dart';
 import 'package:tap_to_freedom/domain/money.dart';
 import 'package:tap_to_freedom/domain/story_rules.dart';
+import 'package:tap_to_freedom/domain/place.dart';
 import 'package:tap_to_freedom/domain/place_rules.dart';
-import 'package:tap_to_freedom/domain/scenario.dart';
 import 'package:tap_to_freedom/domain/story_state.dart';
 import 'package:tap_to_freedom/domain/venture.dart';
 import 'package:tap_to_freedom/features/play/widgets/character.dart';
 import 'package:tap_to_freedom/features/play/widgets/work_area.dart';
+
+import '../test/support/simulated_player.dart';
 
 const _engine = GameEngine();
 const _tools = {'chair', 'laptop', 'headphones', 'internet'};
@@ -86,6 +88,48 @@ GameState _life(
     ),
   );
   return _engine.withNewAchievements(_engine.withWealthMilestones(state));
+}
+
+/// A life played fast by the simulated player, for pictures of the rich years.
+class _FastLife {
+  final _player = SimulatedPlayer(tapsPerSecond: 5, place: cityPlaceId);
+
+  /// Plays on until [reached], and returns the game then with all
+  /// investments sold, so the money is in cash.
+  GameState at(bool Function(GameEngine, GameState) reached) {
+    final engine = _player.engine;
+    while (!reached(engine, _player.state)) {
+      if (_player.state.isOver) throw StateError('The life ended too early.');
+      _player.playUntil((_player.seconds + 10) / 3600);
+      if (engine.ageYears(_player.state) >= 26 &&
+          engine.canAskForChild(_player.state)) {
+        _player.state = engine.askForChild(_player.state);
+      }
+    }
+    var state = _player.state;
+    for (final id in state.holdings.keys.toList()) {
+      state = engine.sell(state, id, 100);
+    }
+    if (state.deposit > Money.zero) {
+      state = engine.withdrawFromBank(state, state.deposit);
+    }
+    debugPrint(
+      '${engine.ageYears(state)} years, ${engine.career(state).title}, '
+      '${(_player.minute / 60).toStringAsFixed(1)} h: cash '
+      '${state.balance.format()}, net worth ${engine.netWorth(state).format()}',
+    );
+    return engine.withNewAchievements(
+      state.copyWith(
+        // Rested, as after a few hours without a tap.
+        life: state.life.copyWith(energy: engine.maxEnergy(state)),
+        // No event comes up by chance.
+        story: state.story.copyWith(
+          pendingEvent: null,
+          nextEventMinute: 1 << 40,
+        ),
+      ),
+    );
+  }
 }
 
 Future<void> _save(
@@ -464,30 +508,20 @@ void main() {
     scrollEnd: scrollEnd,
   );
 
-  GameState rich(int dollars, {String? event}) => _life(
-    6,
-    age: 50,
-    dollars: dollars,
-    extraUpgrades: 9,
-    happiness: 96,
-    health: 79,
-    items: _tools,
-    choices: _best,
-    boosters: {'cat'},
-    story: StoryState(
-      ventures: {
-        for (final v in _engine.config.ventures)
-          if (v.cost < const Money.dollars(5000000)) v.id,
-      },
-      flags: const {'partner', 'kids'},
-      pendingEvent: event,
-      // Reached long ago, so its window does not cover the picture.
-      goalStatus: GoalStatus.reached,
-    ),
+  // The rich years are one real life, so every number on those pictures can
+  // be reached: a fast player with 5 taps a second, a wife and a child.
+  final fast = _FastLife();
+  final family = fast.at((e, s) => e.ageYears(s) >= 37);
+  final father = fast.at((e, s) => e.ageYears(s) >= 40);
+  // Rich enough for a bank, and about to buy one.
+  final buyer = fast.at(
+    (e, s) => s.story.ventures.contains('car_brand') && e.roleIndex(s) == 6,
   );
+  final winner = fast.at((e, s) => e.ageYears(s) >= 50);
 
   storeShot('start', _life(0, age: 18, day: 20, dollars: 164), [], work: 3);
-  storeShot('executive', rich(48300000), []);
+  storeShot('executive', buyer, []);
+  storeShot('winner', winner, []);
   // The scenarios, all levels open.
   final lives = choosing.copyWith(
     story: choosing.story.copyWith(goalsReached: {'early_retirement'}),
@@ -508,77 +542,12 @@ void main() {
   );
   storeShot(
     'play',
-    _life(
-      5,
-      age: 40,
-      dollars: 1240000,
-      extraUpgrades: 3,
-      items: _tools,
-      choices: _best,
-      story: StoryState(
-        ventures: {..._team.take(5), 'rental', 'company'},
-        flags: const {'partner', 'kids'},
-        pendingEvent: 'school_play',
-      ),
-    ),
+    father.copyWith(story: father.story.copyWith(pendingEvent: 'school_play')),
     ['life-event'],
   );
-  storeShot('empire', rich(148300000), [
-    'tab-money',
-    'section-1',
-    'panel-expand',
-  ]);
-  storeShot(
-    'island',
-    rich(148300000),
-    ['tab-life', 'section-2'],
-    scrollTo: 'venture-island',
-    open: true,
-  );
-  storeShot(
-    'family',
-    _life(
-      4,
-      age: 33,
-      dollars: 126000,
-      extraUpgrades: 5,
-      items: _tools,
-      choices: {
-        'housing': 'house',
-        'food': 'meal_plan',
-        'healthCare': 'good_insurance',
-        'holidays': 'abroad',
-      },
-      boosters: {'cat'},
-      story: StoryState(
-        ventures: {
-          ..._team.take(4),
-          // Enough businesses to live well without working.
-          for (final v in _engine.config.ventures)
-            if (v.group == VentureGroup.business &&
-                v.cost < const Money.dollars(2000000))
-              v.id,
-          'guitar',
-          'car',
-          'bike',
-          'garden',
-        },
-        flags: const {'partner', 'kids'},
-        goalStatus: GoalStatus.reached,
-      ),
-    ),
-    ['tab-life', 'section-1'],
-  );
-  final worked = rich(48300000);
-  storeShot(
-    'free',
-    _engine.retire(
-      worked.copyWith(
-        stats: worked.stats.copyWith(workEarned: const Money.dollars(21460300)),
-      ),
-    ),
-    [],
-  );
+  storeShot('empire', buyer, ['tab-money', 'section-1', 'panel-expand']);
+  storeShot('family', family, ['tab-life', 'section-1']);
+  storeShot('free', _engine.retire(winner), []);
   for (final (role, age) in [
     (0, 18),
     (1, 19),
