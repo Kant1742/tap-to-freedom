@@ -89,7 +89,7 @@ class BoosterRow extends ConsumerWidget {
 
   final BoosterSpec spec;
 
-  List<RowEffect> _effects(int energyCost) {
+  List<RowEffect> _effects(int energyCost, int uses) {
     String points(int value) {
       final v = value / lifePoint;
       return v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(2);
@@ -110,10 +110,10 @@ class BoosterRow extends ConsumerWidget {
         energy('5x refill, ${spec.napMinutes ~/ 60} h off'),
       if (spec.fullEnergy) energy('Full'),
       if (spec.energyGains.isNotEmpty)
-        energy('+${points(spec.energyGains.first)}'),
+        energy('+${points(BoosterSpec.nth(spec.energyGains, uses))}'),
       if (spec.refillPercent > 0) energy('+${spec.refillPercent}% refill'),
       if (spec.happinessGains.isNotEmpty)
-        happy('+${points(spec.happinessGains.first)}'),
+        happy('+${points(BoosterSpec.nth(spec.happinessGains, uses))}'),
       if (spec.happinessPerDay > 0)
         happy('+${points(spec.happinessPerDay * 30)}/mo'),
       if (spec.healthCost > 0) health('-${points(spec.healthCost)}'),
@@ -211,7 +211,7 @@ class BoosterRow extends ConsumerWidget {
       subtitle: parts.isEmpty
           ? spec.description
           : capitalized(parts.join(' · ')),
-      effects: parts.isEmpty ? null : _effects(energy),
+      effects: parts.isEmpty ? null : _effects(energy, uses),
       trailing: trailing,
       onTap: () => showDetails(context, (context, ref) {
         final s = ref.watch(gameControllerProvider);
