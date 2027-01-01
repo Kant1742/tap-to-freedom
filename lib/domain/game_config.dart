@@ -3,6 +3,7 @@ import 'booster.dart';
 import 'conditions.dart';
 import 'investment.dart';
 import 'life.dart';
+import 'later_events.dart';
 import 'life_event.dart';
 import 'one_time_item.dart';
 import 'place.dart';
@@ -96,6 +97,7 @@ final class GameConfig {
     this.homeGymEnergy = 15,
     this.ventures = defaultVentures,
     this.ventureResalePercent = 80,
+    this.buyBackPercent = 300,
     this.taxPercentPerLevel = 3,
     this.teamAloneDays = 30,
     this.partnerHappiness = lifePoint ~/ 60,
@@ -103,9 +105,9 @@ final class GameConfig {
     this.kidsCostPerDay = const Money.dollars(14),
     this.dealTaps = 1000,
     this.dealDays = 200,
-    this.events = const [...defaultEvents, ...hardTimesEvents],
+    this.events = const [...defaultEvents, ...laterEvents, ...hardTimesEvents],
     this.firstEventDay = 60,
-    this.eventEveryDays = const [110, 130, 150, 180, 200, 210, 220],
+    this.eventEveryDays = const [110, 130, 150, 180, 150, 150, 150],
     this.eventRepeatGap = 14,
     this.eventAnswerSeconds = 120,
     this.eventsBeforeSchool = 3,
@@ -330,6 +332,10 @@ final class GameConfig {
   /// selling a business brings.
   final List<VentureSpec> ventures;
   final int ventureResalePercent;
+
+  /// What a business sold to the rival costs to buy back, in percent of
+  /// its usual price.
+  final int buyBackPercent;
 
   /// Extra business income per level of the Tax skill, in percent.
   final int taxPercentPerLevel;

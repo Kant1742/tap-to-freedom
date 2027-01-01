@@ -289,6 +289,135 @@ void main() {
       expect(soon(['child', 'a', 'b', 'c']).intersection(school), school);
     });
 
+    GameState remembers(
+      GameState s,
+      String key, {
+      required int since,
+      int times = 1,
+      Set<String> flags = const {},
+    }) => s.copyWith(
+      story: s.story.copyWith(
+        flags: flags,
+        nextEventMinute: 0,
+        memories: {key: (minute: engine.minutesToAge(s, since), times: times)},
+      ),
+    );
+    String? comes(GameState s) => engine.storyDay(s).story.pendingEvent;
+
+    test('every choice the life remembers comes back in an event', () {
+      final recalled = {for (final e in engine.config.events) ?e.recalls};
+      final remembered = {
+        for (final e in engine.config.events)
+          for (final c in e.choices)
+            for (final o in c.outcomes) ?o.remember,
+      };
+      expect(recalled, remembered);
+    });
+
+    test('a loan comes back ten years later, once', () {
+      var s = engine.answerEvent(withEvent(at(5, age: 30), 'friend_loan'), 0);
+      expect(s.story.memories.keys, [loanMemory]);
+      expect(
+        comes(remembers(at(5, age: 39), loanMemory, since: 30)),
+        isNot('food_truck'),
+      );
+      s = remembers(at(5, age: 41), loanMemory, since: 30);
+      expect(comes(s), 'food_truck');
+      final after = engine.answerEvent(engine.storyDay(s), 0);
+      expect(after.story.memories, isEmpty);
+    });
+
+    test('what the clock answers is not remembered', () {
+      final s = withEvent(at(5, age: 40), 'school_play');
+      expect(engine.answerEvent(s, 1).story.memories.keys, [missedPlayMemory]);
+      expect(engine.answerEvent(s, 1, late: true).story.memories, isEmpty);
+    });
+
+    test('going to a later school play makes up for a missed one', () {
+      final missed = engine.answerEvent(
+        withEvent(at(5, age: 40), 'school_play'),
+        1,
+      );
+      final saw = engine.answerEvent(withEvent(missed, 'school_play'), 0);
+      expect(saw.story.memories.keys, [sawPlayMemory]);
+    });
+
+    test('a missed play can cost half the joy of a grown child', () {
+      const flags = {kidsFlag, kidsGrownFlag};
+      final s = remembers(
+        at(5, age: 58),
+        missedPlayMemory,
+        since: 40,
+        flags: flags,
+      );
+      expect(comes(s), 'quiet_sunday');
+      final cold = engine.answerEvent(engine.storyDay(s), 1);
+      expect(
+        engine.storyHappinessPerDay(cold),
+        engine.storyHappinessPerDay(s) ~/ 2,
+      );
+    });
+
+    test('she packs only after two promises, and takes a quarter', () {
+      GameState promised(int times) => remembers(
+        at(5, age: 40),
+        promiseMemory,
+        since: 35,
+        times: times,
+        flags: {partnerFlag},
+      );
+      expect(comes(promised(1)), isNot('suitcase'));
+      expect(comes(promised(2)), 'suitcase');
+      final s = engine.storyDay(promised(2));
+      final alone = engine.answerEvent(s, 1);
+      expect(engine.hasPartner(alone), isFalse);
+      expect(alone.balance.cents, closeTo(s.balance.cents * 3 / 4, 1));
+      // A weekend for two in between clears the promises.
+      final weekend = engine.answerEvent(withEvent(promised(1), 'argument'), 0);
+      expect(weekend.story.memories, isEmpty);
+    });
+
+    test('the rival pays double, and is no bargain to buy back from', () {
+      var s = at(6, age: 50);
+      s = s.copyWith(
+        story: s.story.copyWith(
+          ventures: {'rental'},
+          ventureSpent: const Money.dollars(1000000),
+        ),
+      );
+      final usual = engine.ventureResale(s, 'rental');
+      final price = engine.venturePrice(s, 'rental');
+      final sold = engine.answerEvent(withEvent(s, 'rival_offer'), 0);
+      expect(sold.story.ventures, isEmpty);
+      expect(sold.balance, s.balance + usual.times(2));
+      expect(engine.venturePrice(sold, 'rental'), price.times(3));
+      final back = engine.buyVenture(
+        sold.copyWith(balance: price.times(4)),
+        'rental',
+      );
+      expect(engine.ventureResale(back, 'rental'), usual);
+      expect(back.story.soldToRival, isNull);
+    });
+
+    test('the late moments wait for their age, a team and a business', () {
+      Set<String?> late(GameState s) => {
+        for (var seed = 0; seed < 200; seed++)
+          engine
+              .storyDay(
+                s.copyWith(
+                  rngSeed: seed,
+                  story: s.story.copyWith(nextEventMinute: 0),
+                ),
+              )
+              .story
+              .pendingEvent,
+      };
+      const ids = {'right_hand', 'front_page', 'rival_offer', 'mother'};
+      expect(late(at(5, age: 41)).intersection(ids), isEmpty);
+      expect(late(at(4, age: 52)).intersection(ids), isEmpty);
+      expect(late(at(5, age: 52)).intersection(ids), {'front_page', 'mother'});
+    });
+
     test('an answer that costs more than the cash is closed', () {
       final s = withEvent(at(0, dollars: 0), 'broken_laptop');
       expect(engine.canChoose(s, engine.pendingEvent(s)!.choices[0]), isFalse);
@@ -377,6 +506,8 @@ void main() {
         ventureSpent: Money.cents(5),
         eventMoney: Money.cents(-6),
         legacyStars: 7,
+        memories: {loanMemory: (minute: 9, times: 2)},
+        soldToRival: 'rental',
       ),
     );
     final json =

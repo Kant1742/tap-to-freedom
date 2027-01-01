@@ -2,6 +2,10 @@ import 'money.dart';
 import 'scenario.dart';
 import 'venture.dart';
 
+/// A choice the life remembers: when it was last made, in game minutes, and
+/// how many times.
+typedef Memory = ({int minute, int times});
+
 /// Everything around the job: team, businesses, dreams, the project and
 /// the deal running now, family, life events, and how the life ends.
 final class StoryState {
@@ -31,6 +35,8 @@ final class StoryState {
     this.goalsReached = const {},
     this.place,
     this.lastWorkMinute = 0,
+    this.memories = const {},
+    this.soldToRival,
   });
 
   /// Ventures owned, by id.
@@ -94,6 +100,13 @@ final class StoryState {
   /// When the player last tapped to work, in game minutes.
   final int lastWorkMinute;
 
+  /// Choices that come back years later, by name.
+  final Map<String, Memory> memories;
+
+  /// The business a rival bought, by id. He sells it back only at a high
+  /// price.
+  final String? soldToRival;
+
   static const Object _keep = Object();
 
   StoryState copyWith({
@@ -122,6 +135,8 @@ final class StoryState {
     Set<String>? goalsReached,
     Object? place = _keep,
     int? lastWorkMinute,
+    Map<String, Memory>? memories,
+    Object? soldToRival = _keep,
   }) => StoryState(
     ventures: ventures != null ? Set.unmodifiable(ventures) : this.ventures,
     flags: flags != null ? Set.unmodifiable(flags) : this.flags,
@@ -152,6 +167,10 @@ final class StoryState {
         : this.goalsReached,
     place: identical(place, _keep) ? this.place : place as String?,
     lastWorkMinute: lastWorkMinute ?? this.lastWorkMinute,
+    memories: memories != null ? Map.unmodifiable(memories) : this.memories,
+    soldToRival: identical(soldToRival, _keep)
+        ? this.soldToRival
+        : soldToRival as String?,
   );
 
   List<Object?> get _scalars => [
@@ -176,6 +195,7 @@ final class StoryState {
     goalDays,
     place,
     lastWorkMinute,
+    soldToRival,
   ];
 
   static bool _sameList(List<Object?> a, List<Object?> b) {
@@ -185,6 +205,9 @@ final class StoryState {
     }
     return true;
   }
+
+  static bool _sameMemories(Map<String, Memory> a, Map<String, Memory> b) =>
+      a.length == b.length && a.keys.every((k) => a[k] == b[k]);
 
   static bool _sameSet(Set<String> a, Set<String> b) =>
       a.length == b.length && a.containsAll(b);
@@ -197,6 +220,7 @@ final class StoryState {
           _sameSet(other.flags, flags) &&
           _sameSet(other.goalsReached, goalsReached) &&
           _sameList(other.eventLog, eventLog) &&
+          _sameMemories(other.memories, memories) &&
           _sameList(other._scalars, _scalars);
 
   @override
@@ -205,6 +229,7 @@ final class StoryState {
     Object.hashAllUnordered(flags),
     Object.hashAllUnordered(goalsReached),
     Object.hashAll(eventLog),
+    Object.hashAllUnordered(memories.keys),
     Object.hashAll(_scalars),
   );
 }

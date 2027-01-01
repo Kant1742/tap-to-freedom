@@ -7,6 +7,8 @@ import '../../application/game_controller.dart';
 import '../../application/game_sounds.dart';
 import '../../domain/booster.dart';
 import '../../domain/conditions.dart';
+import '../../domain/game_engine.dart';
+import '../../domain/game_state.dart';
 import '../../domain/life_event.dart';
 import '../../domain/money.dart';
 import '../../domain/story_rules.dart';
@@ -200,9 +202,30 @@ class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
             result?.$1.text ?? widget.event.text,
             key: Key(result == null ? 'event-text' : 'event-result'),
           ),
+          if (result == null && widget.event.mayComeBack)
+            const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: Row(
+                key: Key('event-may-come-back'),
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.history_rounded, size: 18, color: _later),
+                  SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      'This may come back one day',
+                      style: TextStyle(
+                        color: _later,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
-      facts: result == null ? const [] : _changes(result),
+      facts: result == null ? _offer(engine, state) : _changes(result),
       button: result == null
           ? null
           : FilledButton(
@@ -246,6 +269,32 @@ class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
         ],
       ],
     );
+  }
+
+  static const Color _later = Color(0xFF7C3AED);
+
+  /// What the rival wants to buy, and for how much.
+  List<NewsFact> _offer(GameEngine engine, GameState state) {
+    final business = widget.event.needsBusiness
+        ? engine.biggestBusiness(state)
+        : null;
+    if (business == null) return const [];
+    return [
+      (
+        icon: Icons.storefront_rounded,
+        color: const Color(0xFF2563EB),
+        label: business.name,
+        value: '${engine.businessIncome(state, business).formatCompact()}/day',
+        valueColor: null,
+      ),
+      (
+        icon: Icons.monetization_on_rounded,
+        color: AppTheme.gold,
+        label: 'He offers',
+        value: engine.businessOffer(state, business, 200).formatCompact(),
+        valueColor: AppTheme.gain,
+      ),
+    ];
   }
 
   /// What the outcome changed, green when it is good and red when it is bad.

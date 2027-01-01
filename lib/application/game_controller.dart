@@ -458,14 +458,14 @@ class GameController extends Notifier<GameState> {
 
   /// Answers the waiting life event, and says how it turned out: the
   /// outcome and the money it brought. Null if nothing was waiting.
-  (EventOutcome, Money)? answerEvent(int index) {
+  (EventOutcome, Money)? answerEvent(int index, {bool late = false}) {
     final event = _engine.pendingEvent(state);
     if (event == null || state.isOver) return null;
     final choice = event.choices[index];
     if (!_engine.canChoose(state, choice)) return null;
     final outcome = _engine.eventOutcome(state, choice);
     final money = _engine.outcomeMoney(state, outcome);
-    _apply(_engine.answerEvent(state, index));
+    _apply(_engine.answerEvent(state, index, late: late));
     return (outcome, money);
   }
 
@@ -516,7 +516,7 @@ class GameController extends Notifier<GameState> {
     }
     final event = _engine.pendingEvent(state);
     if (event == null) return;
-    final result = answerEvent(event.lateChoice);
+    final result = answerEvent(event.lateChoice, late: true);
     if (result == null) return;
     if (_answering) {
       eventTimeUp.value = result;
