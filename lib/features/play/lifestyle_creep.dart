@@ -80,7 +80,7 @@ class _LifestyleCreepDialog extends ConsumerWidget {
       key: const Key('lifestyle-creep'),
       tone: NewsTone.spending,
       speech: promotion
-          ? 'I earn more now, so I spend more too. Oops.'
+          ? 'I got promoted, and so did my bills.'
           : 'I have ${milestone!.formatCompact()} now! I can afford nicer '
                 'things.',
       mood: promotion ? NewsMood.calm : NewsMood.happy,
