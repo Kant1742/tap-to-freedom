@@ -14,8 +14,9 @@ import '../../../application/tap_sound.dart';
 import '../../../domain/scenario_rules.dart';
 import '../work_feedback.dart';
 
-/// Makes the whole top area a place to work: a tap anywhere on it earns
-/// money, the money tiles and the person included. The +\$X amounts are
+/// Makes [child] a place to work, such as the whole top area with the money
+/// tiles and the person: a tap anywhere on it earns money, except on a
+/// [NotWork]. The +\$X amounts are
 /// drawn by [WorkFloaters], placed over the whole screen.
 ///
 /// Taps are read straight from the pointer, not through a gesture detector,
@@ -35,7 +36,11 @@ class _TapFieldState extends ConsumerState<TapField> {
   /// Where each finger that may become a tap went down.
   final Map<int, Offset> _downs = {};
 
+  /// Fingers that went down on a button, which hears of them first.
+  final Set<int> _onButtons = {};
+
   void _down(PointerDownEvent event) {
+    if (_onButtons.remove(event.pointer)) return;
     _downs[event.pointer] = event.position;
   }
 
@@ -66,6 +71,23 @@ class _TapFieldState extends ConsumerState<TapField> {
       child: widget.child,
     );
   }
+}
+
+/// A button inside a [TapField]: a tap on it does its own thing and earns
+/// nothing.
+class NotWork extends StatelessWidget {
+  const NotWork({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    onPointerDown: (event) => context
+        .findAncestorStateOfType<_TapFieldState>()
+        ?._onButtons
+        .add(event.pointer),
+    child: child,
+  );
 }
 
 /// Vibrations closer together than this are skipped: the phone would merge

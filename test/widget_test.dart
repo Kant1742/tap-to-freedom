@@ -23,6 +23,7 @@ import 'package:tap_to_freedom/domain/life_event.dart';
 import 'package:tap_to_freedom/domain/money.dart';
 import 'package:tap_to_freedom/domain/scenario.dart';
 import 'package:tap_to_freedom/domain/story_state.dart';
+import 'package:tap_to_freedom/features/play/panel/details_dialog.dart';
 import 'package:tap_to_freedom/features/play/panel/game_panel.dart';
 import 'package:tap_to_freedom/features/play/panel/life_tab.dart';
 import 'package:tap_to_freedom/features/play/news_window.dart';
@@ -2062,6 +2063,41 @@ void main() {
           .first,
     );
     expect(find.descendant(of: row, matching: find.text('3')), findsOneWidget);
+  });
+
+  testWidgets('a tap on the stats in Profile is work, buttons and scrolling '
+      'are not', (tester) async {
+    await startApp(tester);
+    await tester.tap(find.byKey(const Key('tab-profile')));
+    await tester.pumpAndSettle();
+    final game = ProviderScope.containerOf(
+      tester.element(find.byKey(const Key('game-panel'))),
+    );
+    int taps() => game.read(gameControllerProvider).stats.taps;
+
+    final worth = find.text('Net worth');
+    // Two fingers at once are two taps.
+    final one = await tester.startGesture(tester.getCenter(worth), pointer: 7);
+    final two = await tester.startGesture(
+      tester.getCenter(worth) + const Offset(40, 10),
+      pointer: 8,
+    );
+    await one.up();
+    await two.up();
+    await tester.pump();
+    expect(taps(), 2);
+
+    await tester.drag(worth, const Offset(0, -60));
+    await tester.pumpAndSettle();
+    expect(taps(), 2);
+    await tester.drag(find.text('Net worth'), const Offset(0, 90));
+    await tester.pumpAndSettle();
+    expect(taps(), 2);
+
+    await tester.tap(find.byKey(const Key('scenario')));
+    await tester.pumpAndSettle();
+    expect(find.byType(DetailsCard), findsOneWidget);
+    expect(taps(), 2);
   });
 
   testWidgets('a web build without a store hides what does not work there', (
