@@ -175,6 +175,8 @@ final class GameEngine {
     if (swing != 0) cents = cents * max(50, 100 + swing) ~/ 100;
     cents = cents * conditionsOf(state).tapPercent ~/ 100;
     cents = cents * (placeOf(state)?.tapPercent ?? 100) ~/ 100;
+    final tools = activeUpgrades(state).fold(0, (sum, b) => sum + b.tapPercent);
+    cents = cents * (100 + tools) ~/ 100;
     if (state.perks.contains(doubleIncomePerk)) cents *= 2;
     if (state.perks.contains(bossCousinPerk)) {
       cents = cents * (100 + config.bossCousinPercent) ~/ 100;
@@ -509,6 +511,11 @@ final class GameEngine {
     );
   }
 
+  /// How many achievements of the list are reached. Old saves can hold more:
+  /// ones that are not in the game any more.
+  int reachedAchievements(GameState state) =>
+      achievements.where((a) => state.achievements.contains(a.id)).length;
+
   /// The bonuses of every achievement reached, added up.
   AchievementBonus achievementBonus(GameState state) => achievements
       .where((a) => state.achievements.contains(a.id))
@@ -566,15 +573,10 @@ final class GameEngine {
   }
 
   /// Whether the player has no energy left to work.
-  bool isTired(GameState state) => state.life.energy < tapEnergyCost(state);
+  bool isTired(GameState state) => state.life.energy < tapEnergyCost;
 
   /// Energy one tap costs, in life points.
-  int tapEnergyCost(GameState state) =>
-      lifePoint *
-      (100 +
-          activeUpgrades(state)
-              .fold(0, (sum, b) => sum + b.tapEnergyPercent)) ~/
-      100;
+  int get tapEnergyCost => lifePoint;
 
   /// Whether the player is asleep and cannot work.
   bool isNapping(GameState state) =>
@@ -1043,7 +1045,7 @@ final class GameEngine {
     final tired = isTired(state);
     final earned = tapPay(state);
     final balance = state.balance + earned;
-    final cost = tapEnergyCost(state);
+    final cost = tapEnergyCost;
     final energy = tired ? state.life.energy : state.life.energy - cost;
     final exhausted = !tired && energy < cost;
     final worked = state.copyWith(
@@ -1194,8 +1196,30 @@ final class GameEngine {
 
   /// What the offered gig pays: its multiplier times the money per tap,
   /// at least [GameConfig.minGigPay], raised by Negotiation.
-  Money gigPay(GameState state) {
-    final base = usualRatePerClick(state).times(state.gigMultiplier);
+  Money gigPay(GameState state) => _gigPayFor(state, state.gigMultiplier);
+
+  /// The least and the most a gig can pay at the player's rate now.
+  (Money, Money) gigPayRange(GameState state) => (
+    _gigPayFor(state, config.gigMinMultiplier),
+    _gigPayFor(state, config.gigMaxMultiplier),
+  );
+
+  /// How many taps of work [pay] is worth, rounded.
+  int tapsWorth(GameState state, Money pay) =>
+      (pay.cents / max(1, usualRatePerClick(state).cents)).round();
+
+  /// How many of 100 offers pay less than this one, so the player can tell
+  /// a good offer from a poor one.
+  int gigBetterThanPercent(GameState state) {
+    if (gigPay(state) <= gigPayRange(state).$1) return 0;
+    // The share of rolls below this one: see [_rollGig].
+    final span = config.gigMaxMultiplier - config.gigMinMultiplier;
+    final part = (state.gigMultiplier - config.gigMinMultiplier - 0.5) / span;
+    return (pow(part.clamp(0, 1), 1 / 3) * 100).round();
+  }
+
+  Money _gigPayFor(GameState state, int multiplier) {
+    final base = usualRatePerClick(state).times(multiplier);
     final least = _withRaise(state, config.minGigPay);
     final pay = base > least ? base : least;
     // Negotiation raises every gig's pay, the smallest one included.

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme.dart';
 import '../../../application/game_controller.dart';
 import '../../../application/game_sounds.dart';
 import '../../../domain/game_config.dart';
@@ -8,6 +9,7 @@ import '../../../domain/game_state.dart';
 import '../../../domain/one_time_item.dart';
 import '../../../domain/venture.dart';
 import 'details_dialog.dart';
+import 'news.dart';
 import 'panel_row.dart';
 import 'venture_rows.dart';
 
@@ -87,11 +89,12 @@ class _GigRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final engine = ref.watch(gameEngineProvider);
     // Days left changes once a day; pay changes with the tap rate.
-    final (minutesLeft, pay, name) = ref.watch(
+    final (minutesLeft, pay, taps, name) = ref.watch(
       gameControllerProvider.select(
         (s) => (
           engine.minutesUntilGig(s),
           engine.gigPay(s),
+          engine.tapsWorth(s, engine.gigPay(s)),
           _gigName(s, engine.config.gigCooldownDays, engine.config.gigSkipDays),
         ),
       ),
@@ -103,14 +106,23 @@ class _GigRow extends ConsumerWidget {
     final controller = ref.read(gameControllerProvider.notifier);
     final ready = minutesLeft == 0;
 
-    return PanelRow(
+    final row = PanelRow(
       key: const Key('gig'),
       icon: Icons.emoji_people_rounded,
       color: _orange,
       title: ready ? name : 'Weekend gig',
       subtitle: ready
-          ? '+${pay.formatCompact()}'
+          ? '+${pay.formatCompact()}, as much as $taps taps'
           : 'Next gig in $daysLeft ${daysLeft == 1 ? 'day' : 'days'}',
+      effects: ready
+          ? [
+              (
+                icon: Icons.monetization_on_rounded,
+                color: AppTheme.gain,
+                text: '+${pay.formatCompact()} · ${taps}x',
+              ),
+            ]
+          : null,
       onTap: () => showDetails(context, (context, ref) {
         final s = ref.watch(gameControllerProvider);
         return DetailsCard(
@@ -125,7 +137,13 @@ class _GigRow extends ConsumerWidget {
               'minimum for beginners; big ones are rare.',
           facts: [
             if (engine.canDoGig(s))
-              ('This offer pays', engine.gigPay(s).format()),
+              (
+                'This offer',
+                '${engine.gigPay(s).format()} · '
+                    '${engine.tapsWorth(s, engine.gigPay(s))}x',
+              ),
+            ('Smallest gig now', engine.gigPayRange(s).$1.format()),
+            ('Biggest gig now', engine.gigPayRange(s).$2.format()),
             ('Gigs done', '${s.stats.gigs}'),
           ],
           note: 'The Negotiation skill raises gig pay.',
@@ -154,6 +172,88 @@ class _GigRow extends ConsumerWidget {
               label: '${daysLeft}d',
               onPressed: null,
             ),
+    );
+    return Spotlight(
+      color: ref.watch(spotlightProvider) == News.gig
+          ? News.gig.colors.first
+          : null,
+      child: ready
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [row, const _GigRange()],
+            )
+          : row,
+    );
+  }
+}
+
+/// Where this offer stands between the smallest and the biggest gig, so the
+/// player can choose to take it or skip it.
+class _GigRange extends ConsumerWidget {
+  const _GigRange();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final engine = ref.watch(gameEngineProvider);
+    final (better, least, leastTaps, most, mostTaps) = ref.watch(
+      gameControllerProvider.select((s) {
+        final (least, most) = engine.gigPayRange(s);
+        return (
+          engine.gigBetterThanPercent(s),
+          least,
+          engine.tapsWorth(s, least),
+          most,
+          engine.tapsWorth(s, most),
+        );
+      }),
+    );
+    final outline = Theme.of(context).colorScheme.outline;
+    final color = better >= 67
+        ? AppTheme.gain
+        : better >= 34
+        ? const Color(0xFFD97706)
+        : AppTheme.loss;
+    final ends = TextStyle(
+      fontSize: 12,
+      fontWeight: FontWeight.w700,
+      color: outline,
+    );
+    return Padding(
+      key: const Key('gig-range'),
+      padding: const EdgeInsets.fromLTRB(12, 2, 12, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              // A little is always filled, so the bar never looks broken.
+              value: (better / 100).clamp(0.03, 1),
+              minHeight: 7,
+              color: color,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              Text('${least.formatCompact()} · ${leastTaps}x', style: ends),
+              Expanded(
+                child: Text(
+                  better == 0 ? 'Smallest offer' : 'Beats $better% of gigs',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w900,
+                    color: color,
+                  ),
+                ),
+              ),
+              Text('${most.formatCompact()} · ${mostTaps}x', style: ends),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

@@ -6,9 +6,12 @@ import '../../app/theme.dart';
 import '../../application/game_controller.dart';
 import '../../application/game_sounds.dart';
 import '../../domain/booster.dart';
+import '../../domain/conditions.dart';
 import '../../domain/life_event.dart';
 import '../../domain/money.dart';
 import '../../domain/story_rules.dart';
+import 'news_window.dart';
+import 'widgets/life_bars.dart';
 
 /// Says that something happened and waits for the player to look. It never
 /// opens by itself, so a tap of work cannot choose an answer by accident.
@@ -129,116 +132,183 @@ class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
     setState(() => _result = result);
   }
 
+  /// How the character takes the news: never cheerful about something bad,
+  /// and thinking while it can still go either way.
+  (NewsMood, String) _reaction((EventOutcome, Money)? result) {
+    final event = widget.event;
+    final hard = hardTimesEvents.any((e) => e.id == event.id);
+    if (result == null) {
+      return switch (event.mood) {
+        EventMood.good => (NewsMood.happy, 'Oh, what do I say?'),
+        EventMood.bad when hard => (
+          NewsMood.worried,
+          'What happens to me now?',
+        ),
+        EventMood.bad => (NewsMood.worried, 'Oh no. What now?'),
+        EventMood.unclear => (NewsMood.thinking, 'Hmm, what to do?'),
+      };
+    }
+    final (o, money) = result;
+    final signs = [
+      o.happiness.sign,
+      o.health.sign,
+      o.energy.sign,
+      money.cents.sign,
+      switch (o.effect) {
+        TimedEffectKind.tapMore => 1,
+        TimedEffectKind.tapLess => -1,
+        _ => 0,
+      },
+    ];
+    final good = signs.contains(1);
+    final bad = signs.contains(-1);
+    if (bad && !good) {
+      return (
+        NewsMood.worried,
+        hard ? 'So that is how it went.' : 'That did not go well.',
+      );
+    }
+    if (good && !bad && !hard) return (NewsMood.happy, 'That went well!');
+    return (NewsMood.thinking, 'So that is how it went.');
+  }
+
   @override
   Widget build(BuildContext context) {
     final engine = ref.watch(gameEngineProvider);
     final state = ref.watch(gameControllerProvider);
-    final text = Theme.of(context).textTheme;
     final result = _result;
-    return Dialog(
+    final (mood, speech) = _reaction(result);
+    return NewsWindow(
       key: const Key('life-event-dialog'),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Icon(
-              result == null
-                  ? Icons.mark_chat_unread_rounded
-                  : Icons.auto_stories_rounded,
-              size: 40,
-              color: const Color(0xFF7C3AED),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              widget.event.title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
-            ),
-            const SizedBox(height: 8),
-            if (_late) ...[
-              Text(
-                'Time is up: ${widget.event.choices[widget.event.lateChoice].label}',
+      tone: NewsTone.story,
+      mood: mood,
+      speech: speech,
+      title: widget.event.title,
+      text: Column(
+        children: [
+          if (_late)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(
+                'Time is up: '
+                '${widget.event.choices[widget.event.lateChoice].label}',
                 key: const Key('event-late'),
-                textAlign: TextAlign.center,
-                style: text.titleMedium,
+                style: const TextStyle(fontWeight: FontWeight.w900),
               ),
-              const SizedBox(height: 8),
-            ],
-            Text(
-              result?.$1.text ?? widget.event.text,
-              key: Key(result == null ? 'event-text' : 'event-result'),
-              textAlign: TextAlign.center,
-              style: text.bodyLarge,
             ),
-            const SizedBox(height: 16),
-            if (result == null) ...[
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: _TimeLeft(
-                  prefix: 'Time to decide: ',
-                  style: text.titleSmall,
-                ),
-              ),
-              for (final (i, choice) in widget.event.choices.indexed)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: FilledButton.tonal(
-                    key: Key('event-choice-$i'),
-                    onPressed: engine.canChoose(state, choice)
-                        ? () => _answer(i)
-                        : null,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Text(
-                        choice.costTaps == 0
-                            ? choice.label
-                            : '${choice.label} · '
-                                  '${engine.eventCost(state, choice).formatCompact()}',
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  ),
-                ),
-            ] else ...[
-              for (final (line, good) in _changes(result))
-                Text(
-                  line,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w900,
-                    color: good ? AppTheme.gain : AppTheme.loss,
-                  ),
-                ),
-              const SizedBox(height: 12),
-              FilledButton(
-                key: const Key('event-done'),
-                onPressed: () => closeWindow(context),
-                child: const Text('Go on'),
-              ),
-            ],
-          ],
-        ),
+          Text(
+            result?.$1.text ?? widget.event.text,
+            key: Key(result == null ? 'event-text' : 'event-result'),
+          ),
+        ],
       ),
+      facts: result == null ? const [] : _changes(result),
+      button: result == null
+          ? null
+          : FilledButton(
+              key: const Key('event-done'),
+              onPressed: () => closeWindow(context),
+              child: const Text('Go on'),
+            ),
+      children: [
+        if (result == null) ...[
+          const SizedBox(height: 10),
+          _TimeLeft(
+            prefix: 'Time to decide: ',
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          const SizedBox(height: 8),
+          for (final (i, choice) in widget.event.choices.indexed)
+            Padding(
+              padding: EdgeInsets.only(
+                bottom: i == widget.event.choices.length - 1 ? 0 : 8,
+              ),
+              child: FilledButton.tonal(
+                key: Key('event-choice-$i'),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                onPressed: engine.canChoose(state, choice)
+                    ? () => _answer(i)
+                    : null,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Text(
+                    choice.costTaps == 0
+                        ? choice.label
+                        : '${choice.label} · '
+                              '${engine.eventCost(state, choice).formatCompact()}',
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ],
     );
   }
 
-  /// What the outcome changed, and whether each change is good.
-  static List<(String, bool)> _changes((EventOutcome, Money) result) {
+  /// What the outcome changed, green when it is good and red when it is bad.
+  static List<NewsFact> _changes((EventOutcome, Money) result) {
     final (o, money) = result;
     String signed(int n) => n > 0 ? '+$n' : '$n';
+    NewsFact fact(
+      IconData icon,
+      Color color,
+      String label,
+      String value,
+      bool good,
+    ) => (
+      icon: icon,
+      color: color,
+      label: label,
+      value: value,
+      valueColor: good ? AppTheme.gain : AppTheme.loss,
+    );
+    NewsFact pay(String value, bool good) => fact(
+      Icons.touch_app_rounded,
+      const Color(0xFFF97316),
+      'Per tap for ${o.effectDays} days',
+      value,
+      good,
+    );
     return [
-      if (money > Money.zero) ('+${money.format()}', true),
-      if (money.isNegative) (money.format(), false),
+      if (money != Money.zero)
+        fact(
+          Icons.monetization_on_rounded,
+          AppTheme.gold,
+          'Money',
+          '${money.isNegative ? '' : '+'}${money.format()}',
+          !money.isNegative,
+        ),
       if (o.happiness != 0)
-        ('${signed(o.happiness)} happiness', o.happiness > 0),
-      if (o.health != 0) ('${signed(o.health)} health', o.health > 0),
-      if (o.energy != 0) ('${signed(o.energy)} energy', o.energy > 0),
+        fact(
+          Icons.sentiment_satisfied_rounded,
+          happinessColor,
+          'Happiness',
+          signed(o.happiness),
+          o.happiness > 0,
+        ),
+      if (o.health != 0)
+        fact(
+          Icons.favorite_rounded,
+          healthColor,
+          'Health',
+          signed(o.health),
+          o.health > 0,
+        ),
+      if (o.energy != 0)
+        fact(
+          Icons.bolt_rounded,
+          energyColor,
+          'Energy',
+          signed(o.energy),
+          o.energy > 0,
+        ),
       if (o.effect == TimedEffectKind.tapMore)
-        ('+${o.effectPercent}% per tap for ${o.effectDays} days', true),
+        pay('+${o.effectPercent}%', true),
       if (o.effect == TimedEffectKind.tapLess)
-        ('-${o.effectPercent}% per tap for ${o.effectDays} days', false),
+        pay('-${o.effectPercent}%', false),
     ];
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme.dart';
 import '../../../application/game_controller.dart';
 import '../../../application/game_sounds.dart';
 import '../../../domain/booster.dart';
@@ -77,6 +78,9 @@ List<String> boosterEffects(BoosterSpec spec, int uses) {
     if (spec.effect == TimedEffectKind.healthSlower)
       'health falls ${spec.effectPercent}% slower',
     if (spec.refillPercent > 0) 'refill +${spec.refillPercent}%',
+    if (spec.healthSlowerPercent > 0)
+      'health falls ${spec.healthSlowerPercent}% slower',
+    if (spec.tapPercent < 0) '${spec.tapPercent}% money per tap',
     if (spec.happinessPerDay > 0)
       '+${points(spec.happinessPerDay * 30)} happiness a month',
   ];
@@ -119,6 +123,14 @@ class BoosterRow extends ConsumerWidget {
       if (spec.healthCost > 0) health('-${points(spec.healthCost)}'),
       if (spec.effect == TimedEffectKind.healthSlower)
         health('${spec.effectPercent}% slower loss'),
+      if (spec.healthSlowerPercent > 0)
+        health('${spec.healthSlowerPercent}% slower loss'),
+      if (spec.tapPercent < 0)
+        (
+          icon: Icons.monetization_on_rounded,
+          color: AppTheme.loss,
+          text: '${spec.tapPercent}% per tap',
+        ),
     ];
   }
 
@@ -228,6 +240,11 @@ class BoosterRow extends ConsumerWidget {
             if (engine.boosterEnergyCost(s, id) > 0)
               ('Energy', '${engine.boosterEnergyCost(s, id) ~/ lifePoint}'),
             if (spec.limit != null) ('Limit', _limitLabel(spec)),
+            if (spec.healthSlowerPercent > 0)
+              ('Health falls', '${spec.healthSlowerPercent}% slower'),
+            if (spec.refillPercent > 0)
+              ('Energy refills', '${spec.refillPercent}% faster'),
+            if (spec.tapPercent < 0) ('Money per tap', '${spec.tapPercent}%'),
           ],
           note: why != null && !(upgrade && ownedNow)
               ? 'Now: $why'

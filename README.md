@@ -56,7 +56,7 @@ computer or a phone. Also for Android and iOS, built with Flutter.
   stubborn goat.
 - **A real ending.** Reach financial freedom and retire on your own terms. Your
   life earns experience that helps the next one.
-- **43 achievements**, each with a lasting bonus.
+- **41 achievements**, each with a lasting bonus.
 
 You can lose, too. Skip your own growth and the bills will catch up with you.
 

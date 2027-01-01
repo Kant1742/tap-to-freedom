@@ -17,13 +17,17 @@ import 'package:tap_to_freedom/domain/conditions.dart';
 import 'package:tap_to_freedom/domain/game_config.dart';
 import 'package:tap_to_freedom/domain/game_engine.dart';
 import 'package:tap_to_freedom/domain/game_state.dart';
+import 'package:tap_to_freedom/domain/game_stats.dart';
 import 'package:tap_to_freedom/domain/life.dart';
 import 'package:tap_to_freedom/domain/life_event.dart';
 import 'package:tap_to_freedom/domain/money.dart';
 import 'package:tap_to_freedom/domain/scenario.dart';
 import 'package:tap_to_freedom/domain/story_state.dart';
+import 'package:tap_to_freedom/features/play/panel/details_dialog.dart';
 import 'package:tap_to_freedom/features/play/panel/game_panel.dart';
 import 'package:tap_to_freedom/features/play/panel/life_tab.dart';
+import 'package:tap_to_freedom/features/play/news_window.dart';
+import 'package:tap_to_freedom/features/play/panel/news.dart';
 import 'package:tap_to_freedom/features/play/panel/panel_row.dart';
 import 'package:tap_to_freedom/features/play/widgets/character.dart';
 import 'package:tap_to_freedom/features/play/widgets/character/character_look.dart';
@@ -1060,17 +1064,17 @@ void main() {
     await tester.tap(find.byKey(const Key('buy-microjob')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 1500));
-    expect(find.text('Achievement reached!'), findsNothing);
+    expect(find.byKey(const Key('achievement-window')), findsNothing);
 
     // Then the window about the new role, and only then the achievement.
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pumpAndSettle();
     expect(find.text('Got it'), findsOneWidget);
-    expect(find.text('Achievement reached!'), findsNothing);
+    expect(find.byKey(const Key('achievement-window')), findsNothing);
 
     await tester.tap(find.text('Got it'));
     await tester.pumpAndSettle();
-    expect(find.text('Achievement reached!'), findsOneWidget);
+    expect(find.byKey(const Key('achievement-window')), findsOneWidget);
   });
 
   testWidgets('a new role is celebrated with a banner and a fanfare', (
@@ -1105,11 +1109,9 @@ void main() {
     // Then the promotion's lifestyle creep is explained.
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('lifestyle-creep')), findsOneWidget);
-    expect(find.textContaining('increases by 20%'), findsOneWidget);
-    expect(
-      _text(tester, 'unlocked-options'),
-      'New career options: Networking, Mentor, MBA',
-    );
+    expect(find.text('+20%'), findsOneWidget);
+    expect(find.text('New in Career'), findsOneWidget);
+    expect(find.text('Networking, Mentor, MBA'), findsOneWidget);
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('lifestyle-creep')), findsNothing);
@@ -1230,11 +1232,16 @@ void main() {
     final before = _elapsedMinutes(tester);
     await tester.pump(const Duration(seconds: 3));
     expect(_elapsedMinutes(tester), before);
+    // It can still go either way, so the character thinks.
+    expect(
+      tester.widget<NewsWindow>(find.byType(NewsWindow)).mood,
+      NewsMood.thinking,
+    );
 
     await tester.tap(find.byKey(const Key('event-choice-1')));
     await tester.pumpAndSettle();
     expect(find.text('Easy money. You sleep badly.'), findsOneWidget);
-    expect(find.text('-8 happiness'), findsOneWidget);
+    expect(find.text('-8'), findsOneWidget);
     await tester.tap(find.byKey(const Key('event-done')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('life-event')), findsNothing);
@@ -1334,7 +1341,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pump();
     expect(find.byKey(const Key('life-event')), findsNothing);
-    expect(find.textContaining('A lost wallet: time is up.'), findsOneWidget);
+    expect(find.text('A lost wallet: time is up'), findsOneWidget);
     await tester.pumpAndSettle();
   });
 
@@ -1344,6 +1351,8 @@ void main() {
       saved: funded.copyWith(upgradeLevels: {'microjob': 8}),
     );
     await _openTab(tester, 'work', 1);
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const Key('project-small')));
     await tester.pump();
     await tester.tap(find.byKey(const Key('project-small')));
     await tester.pump();
@@ -1727,10 +1736,12 @@ void main() {
     await _openTab(tester, 'work', 1);
     await tester.pump();
 
+    expect(find.byKey(const Key('gig-range')), findsOneWidget);
     await tester.tap(find.byKey(const Key('do-gig')));
     await tester.pump();
 
     expect(_text(tester, 'balance'), r'$40.00');
+    expect(find.byKey(const Key('gig-range')), findsNothing);
     expect(find.text('Next gig in 7 days'), findsOneWidget);
     expect(
       tester.widget<PriceButton>(find.byKey(const Key('do-gig'))).onPressed,
@@ -1883,13 +1894,22 @@ void main() {
     tester,
   ) async {
     final sounds = _CountingSounds();
-    await startApp(tester, sounds: sounds);
+    await startApp(
+      tester,
+      sounds: sounds,
+      saved: const GameState(
+        balance: Money.dollars(10),
+        deposit: Money.zero,
+        elapsedMinutes: 0,
+        stats: GameStats(taps: 900),
+      ),
+    );
 
     await work(tester, 100);
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.byKey(const Key('achievement-window')), findsOneWidget);
-    expect(find.text('Getting the hang of it'), findsOneWidget);
+    expect(find.text('Hard worker'), findsOneWidget);
     expect(sounds.achievements, 1);
 
     // Tapping around the window keeps working, once energy came back.
@@ -1907,8 +1927,23 @@ void main() {
     await tester.pump();
     expect(find.byKey(const Key('achievement-window')), findsNothing);
 
+    // The window said it all: no bubble and no mark after it. In the list
+    // the new one lights up.
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(NewsBubble), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('tab-profile')),
+        matching: find.byType(NewsMark),
+      ),
+      findsNothing,
+    );
     await _openTab(tester, 'profile', 1);
     await tester.pump();
+    expect(
+      tester.widget<Spotlight>(find.byType(Spotlight).first).color,
+      isNotNull,
+    );
     expect(
       find.descendant(
         of: find.byKey(const Key('achievement-count')),
@@ -1918,26 +1953,74 @@ void main() {
     );
   });
 
-  testWidgets('a red dot shows a new award until the list was open', (
-    tester,
-  ) async {
+  testWidgets('a bubble says a gig is ready and leads to it', (tester) async {
+    const engine = GameEngine(GameConfig(events: [], places: []));
+    final gig = engine.config.gigCooldownDays * GameConfig.minutesPerDay;
     await startApp(
       tester,
+      engine: engine,
       saved: funded.copyWith(
-        achievements: {'taps_100'},
+        elapsedMinutes: gig - 60,
         lastGigMinute: 0,
-        story: const StoryState(awardsSeen: 0),
+        // Nothing else may come up.
+        achievements: {for (final a in engine.achievements) a.id},
       ),
     );
-    Finder dotOn(String tab) => find.descendant(
-      of: find.byKey(Key('tab-$tab')),
-      matching: find.byType(NewsDot),
-    );
-    expect(dotOn('profile'), findsOneWidget);
-    await _openTab(tester, 'profile', 1);
+    await _openTab(tester, 'life', 1);
+    final bubble = find.byKey(const Key('bubble-gig'));
+    expect(bubble, findsNothing);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.textContaining(r'Gig: +$'), findsOneWidget);
+
+    await tester.tap(bubble);
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byKey(const Key('do-gig')), findsOneWidget);
+    expect(bubble, findsNothing);
+    final light = tester.widget<Spotlight>(
+      find.ancestor(
+        of: find.byKey(const Key('gig')),
+        matching: find.byType(Spotlight),
+      ),
+    );
+    expect(light.color, News.gig.colors.first);
+
+    // Coming back later, it is an ordinary row again.
     await _openTab(tester, 'life');
-    expect(dotOn('profile'), findsNothing);
+    await _openTab(tester, 'work', 1);
+    expect(
+      tester.widget<Spotlight>(find.byType(Spotlight).first).color,
+      isNull,
+    );
+  });
+
+  testWidgets('a bubble nobody taps leaves only the mark', (tester) async {
+    const engine = GameEngine(GameConfig(events: [], places: []));
+    await startApp(
+      tester,
+      engine: engine,
+      saved: funded.copyWith(
+        elapsedMinutes:
+            engine.config.gigCooldownDays * GameConfig.minutesPerDay - 60,
+        lastGigMinute: 0,
+        achievements: {for (final a in engine.achievements) a.id},
+      ),
+    );
+    await _openTab(tester, 'life');
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.byKey(const Key('bubble-gig')), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byKey(const Key('bubble-gig')), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('tab-work')),
+        matching: find.byType(NewsMark),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the player hears it when retiring becomes possible', (
@@ -1980,6 +2063,41 @@ void main() {
           .first,
     );
     expect(find.descendant(of: row, matching: find.text('3')), findsOneWidget);
+  });
+
+  testWidgets('a tap on the stats in Profile is work, buttons and scrolling '
+      'are not', (tester) async {
+    await startApp(tester);
+    await tester.tap(find.byKey(const Key('tab-profile')));
+    await tester.pumpAndSettle();
+    final game = ProviderScope.containerOf(
+      tester.element(find.byKey(const Key('game-panel'))),
+    );
+    int taps() => game.read(gameControllerProvider).stats.taps;
+
+    final worth = find.text('Net worth');
+    // Two fingers at once are two taps.
+    final one = await tester.startGesture(tester.getCenter(worth), pointer: 7);
+    final two = await tester.startGesture(
+      tester.getCenter(worth) + const Offset(40, 10),
+      pointer: 8,
+    );
+    await one.up();
+    await two.up();
+    await tester.pump();
+    expect(taps(), 2);
+
+    await tester.drag(worth, const Offset(0, -60));
+    await tester.pumpAndSettle();
+    expect(taps(), 2);
+    await tester.drag(find.text('Net worth'), const Offset(0, 90));
+    await tester.pumpAndSettle();
+    expect(taps(), 2);
+
+    await tester.tap(find.byKey(const Key('scenario')));
+    await tester.pumpAndSettle();
+    expect(find.byType(DetailsCard), findsOneWidget);
+    expect(taps(), 2);
   });
 
   testWidgets('a web build without a store hides what does not work there', (
@@ -2115,12 +2233,12 @@ void main() {
     await _openTab(tester, 'profile', 1);
     await tester.pump();
 
-    expect(find.text('3 / 100'), findsOneWidget);
+    expect(find.text('3 / 1,000'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('achievement-taps_100')));
+    await tester.tap(find.byKey(const Key('achievement-taps_1000')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('achievement-details')), findsOneWidget);
-    expect(find.text('Tap 100 times.'), findsOneWidget);
+    expect(find.text('Tap 1,000 times.'), findsOneWidget);
 
     // Tapping outside closes it.
     await tester.tapAt(const Offset(10, 10));

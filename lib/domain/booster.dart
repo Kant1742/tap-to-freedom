@@ -69,7 +69,7 @@ final class BoosterSpec {
     this.refillPercent = 0,
     this.happinessPerDay = 0,
     this.healthSlowerPercent = 0,
-    this.tapEnergyPercent = 0,
+    this.tapPercent = 0,
     this.costPerDay = Money.zero,
     this.switchable = false,
   });
@@ -137,8 +137,8 @@ final class BoosterSpec {
   /// Slower health decline, in percent.
   final int healthSlowerPercent;
 
-  /// More energy per tap, in percent.
-  final int tapEnergyPercent;
+  /// More money per tap, in percent; less when negative.
+  final int tapPercent;
 
   /// A running cost, like a pet's food, added to the cost of living.
   final Money costPerDay;
@@ -342,11 +342,12 @@ const List<BoosterSpec> defaultBoosters = [
     kind: BoosterKind.upgrade,
     name: 'Standing desk',
     description:
-        'While it is on, each tap costs 10% more energy and health falls '
-        '5% slower. Switch it off any time.',
+        'Better for your body, worse for your typing. You sleep better and '
+        'stay healthier, but work is a bit slower. Switch it off any time.',
     price: Money.dollars(500),
-    healthSlowerPercent: 5,
-    tapEnergyPercent: 10,
+    refillPercent: 10,
+    healthSlowerPercent: 20,
+    tapPercent: -5,
     switchable: true,
   ),
   BoosterSpec(

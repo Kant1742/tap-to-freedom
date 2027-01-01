@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/close_window.dart';
 import '../../app/theme.dart';
 import '../../application/game_controller.dart';
+import 'news_window.dart';
 
 /// Shows "While you were away" when the bank earned interest while the
 /// app was closed. Invisible otherwise.
@@ -63,42 +64,35 @@ class _AwayDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return NewsWindow(
       key: const Key('away-message'),
-      icon: const Icon(
-        Icons.account_balance_rounded,
-        size: 40,
-        color: Color(0xFF3B82F6),
-      ),
-      title: const Text('While you were away'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            '+${report.interest.format()}',
-            key: const Key('away-interest'),
-            style: const TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.w900,
-              color: AppTheme.gain,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Your bank deposit earned interest for '
-            '${_duration(report.realSeconds)}. Time, age and everything else '
-            'wait for you.'
-            '${report.capped ? ' The bank pays for up to 3 hours away.' : ''}',
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
-      actions: [
-        FilledButton(
-          onPressed: () => closeWindow(context),
-          child: const Text('Nice!'),
+      tone: NewsTone.money,
+      mood: NewsMood.happy,
+      speech: 'My money worked while I rested!',
+      title: 'While you were away',
+      facts: [
+        (
+          icon: Icons.account_balance_rounded,
+          color: const Color(0xFF3B82F6),
+          label: 'Bank interest',
+          value: '+${report.interest.format()}',
+          valueColor: AppTheme.gain,
+        ),
+        (
+          icon: Icons.schedule_rounded,
+          color: const Color(0xFF64748B),
+          label: 'Time away',
+          value: _duration(report.realSeconds),
+          valueColor: null,
         ),
       ],
+      note:
+          'Time, age and everything else waited for you.'
+          '${report.capped ? ' The bank pays for up to 3 hours away.' : ''}',
+      button: FilledButton(
+        onPressed: () => closeWindow(context),
+        child: const Text('Nice!'),
+      ),
     );
   }
 }

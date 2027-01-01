@@ -6,6 +6,7 @@ import '../../../app/theme.dart';
 import '../../../application/game_controller.dart';
 import '../../../domain/achievement.dart';
 import '../../../domain/money.dart';
+import 'news.dart';
 import 'panel_row.dart';
 
 /// Every goal with its progress, reached ones first. Tapping one opens it
@@ -18,6 +19,9 @@ class AchievementsTab extends ConsumerStatefulWidget {
 }
 
 class _AchievementsTabState extends ConsumerState<AchievementsTab> {
+  /// What the player has not seen yet; it lights up.
+  final Set<String> _new = {};
+
   @override
   void initState() {
     super.initState();
@@ -26,6 +30,8 @@ class _AchievementsTabState extends ConsumerState<AchievementsTab> {
 
   /// The list is on screen, so nothing in it is new any more.
   void _seen() {
+    final s = ref.read(gameControllerProvider);
+    _new.addAll(s.achievements.skip(s.story.awardsSeen));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) ref.read(gameControllerProvider.notifier).awardsSeen();
     });
@@ -41,27 +47,45 @@ class _AchievementsTabState extends ConsumerState<AchievementsTab> {
     final state = ref.watch(gameControllerProvider);
     final reached = state.achievements;
     final all = engine.achievements;
+    // The latest first.
+    final done = [
+      for (final id in reached.toList().reversed) ?engine.achievementById(id),
+    ];
+    final left = all.where((a) => !reached.contains(a.id)).toList();
     return ListView(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
       children: [
-        for (final done in [true, false])
-          if (all.any((a) => reached.contains(a.id) == done))
-            PanelCard(
-              key: done ? const Key('achievement-count') : null,
-              title: done ? 'Reached' : 'Still to go',
-              note: done
-                  ? '${reached.length} of ${all.length}'
-                  : '${all.length - reached.length}',
-              children: [
-                for (final a in all)
-                  if (reached.contains(a.id) == done)
-                    _AchievementRow(
-                      spec: a,
-                      done: done,
-                      value: a.measure(state, engine),
-                    ),
-              ],
-            ),
+        if (done.isNotEmpty)
+          PanelCard(
+            key: const Key('achievement-count'),
+            title: 'Reached',
+            note: '${done.length} of ${all.length}',
+            children: [
+              for (final a in done)
+                Spotlight(
+                  key: ValueKey(a.id),
+                  color: _new.contains(a.id) ? AppTheme.gold : null,
+                  child: _AchievementRow(
+                    spec: a,
+                    done: true,
+                    value: a.measure(state, engine),
+                  ),
+                ),
+            ],
+          ),
+        if (left.isNotEmpty)
+          PanelCard(
+            title: 'Still to go',
+            note: '${left.length}',
+            children: [
+              for (final a in left)
+                _AchievementRow(
+                  spec: a,
+                  done: false,
+                  value: a.measure(state, engine),
+                ),
+            ],
+          ),
       ],
     );
   }

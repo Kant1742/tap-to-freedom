@@ -70,6 +70,18 @@ final autosaveIntervalProvider = Provider<Duration>(
   (ref) => const Duration(seconds: 10),
 );
 
+/// What a [StoryNews] is about.
+enum StoryKind { projectDone, projectLate, dealWon, dealLost, event }
+
+/// A short message about a project, a deal or an event that ended.
+final class StoryNews {
+  const StoryNews(this.kind, this.title, this.text);
+
+  final StoryKind kind;
+  final String title;
+  final String text;
+}
+
 /// Holds the running game and turns player actions and the passing of real
 /// time into engine calls.
 ///
@@ -303,21 +315,30 @@ class GameController extends Notifier<GameState> {
   void _reportStory(StoryState before, StoryState after) {
     final project = before.project;
     if (project != null && after.project == null) {
+      final name = project.nameAfter(before.projectsDone);
       storyNotice.value = after.projectsDone > before.projectsDone
-          ? '${project.nameAfter(before.projectsDone)}: done! +${project.pay.format()}'
-          : '${project.nameAfter(before.projectsDone)}: out of time. No bonus.';
+          ? StoryNews(
+              StoryKind.projectDone,
+              '+${project.pay.format()}',
+              '$name: done!',
+            )
+          : StoryNews(StoryKind.projectLate, 'Out of time', '$name: no bonus.');
     }
     final deal = before.deal;
     if (deal != null && after.deal == null) {
       final result = after.dealProfit - before.dealProfit;
       storyNotice.value = result.isNegative
-          ? 'Your deal failed. You lost ${(-result).format()}.'
-          : 'Your deal paid off! +${result.format()}';
+          ? StoryNews(StoryKind.dealLost, result.format(), 'Your deal failed.')
+          : StoryNews(
+              StoryKind.dealWon,
+              '+${result.format()}',
+              'Your deal paid off!',
+            );
     }
   }
 
   /// How a project or deal just ended, for a notice. The notice clears it.
-  final ValueNotifier<String?> storyNotice = ValueNotifier(null);
+  final ValueNotifier<StoryNews?> storyNotice = ValueNotifier(null);
 
   /// A forced sale that just paid back the debt, for a message. The message
   /// clears it.
@@ -500,7 +521,11 @@ class GameController extends Notifier<GameState> {
     if (_answering) {
       eventTimeUp.value = result;
     } else {
-      storyNotice.value = '${event.title}: time is up. ${result.$1.text}';
+      storyNotice.value = StoryNews(
+        StoryKind.event,
+        '${event.title}: time is up',
+        result.$1.text,
+      );
     }
   }
 

@@ -254,6 +254,7 @@ const List<LifeEventSpec> hardTimesEvents = [
   // War: your side started it.
   LifeEventSpec(
     id: deployedEventId,
+    mood: EventMood.bad,
     title: 'The letter',
     text:
         'Be at the station at 7 tomorrow. If you hide, they will find you. '
@@ -278,6 +279,7 @@ const List<LifeEventSpec> hardTimesEvents = [
   ),
   LifeEventSpec(
     id: 'war_comments',
+    mood: EventMood.bad,
     title: 'Four hundred comments',
     text: 'You posted a photo of your lunch. They write about the war.',
     needs: [atWarFlag],
@@ -299,6 +301,7 @@ const List<LifeEventSpec> hardTimesEvents = [
   ),
   LifeEventSpec(
     id: 'war_client',
+    mood: EventMood.bad,
     title: 'A client abroad hesitates',
     text: '"It is not about you," she says. "But the payment system..."',
     needs: [atWarFlag],
@@ -314,6 +317,7 @@ const List<LifeEventSpec> hardTimesEvents = [
   ),
   LifeEventSpec(
     id: 'war_friend',
+    mood: EventMood.bad,
     title: 'A friend is leaving',
     text: 'One suitcase, a one-way ticket. "Come with me when you can."',
     needs: [atWarFlag],
@@ -329,6 +333,7 @@ const List<LifeEventSpec> hardTimesEvents = [
   // War 2: they came to you.
   LifeEventSpec(
     id: 'power_cut',
+    mood: EventMood.bad,
     title: 'Dark again',
     text: 'The lights go out at six. A shop still has one generator.',
     needs: [invadedFlag],
@@ -350,6 +355,7 @@ const List<LifeEventSpec> hardTimesEvents = [
   ),
   LifeEventSpec(
     id: 'siren',
+    mood: EventMood.bad,
     title: 'The siren',
     text: 'Third time tonight. The cellar is cold.',
     needs: [invadedFlag],
@@ -369,6 +375,7 @@ const List<LifeEventSpec> hardTimesEvents = [
   ),
   LifeEventSpec(
     id: 'aid_parcel',
+    mood: EventMood.good,
     title: 'A box from strangers',
     text: 'Tea, batteries, and a drawing by a child you will never meet.',
     needs: [invadedFlag],
@@ -418,6 +425,7 @@ const List<LifeEventSpec> hardTimesEvents = [
   // Pandemic.
   LifeEventSpec(
     id: 'balcony',
+    mood: EventMood.good,
     title: 'Music from the balconies',
     text: 'Someone plays a trumpet. Badly, and with great courage.',
     needs: [pandemicFlag],
@@ -432,6 +440,7 @@ const List<LifeEventSpec> hardTimesEvents = [
   ),
   LifeEventSpec(
     id: 'fever',
+    mood: EventMood.bad,
     title: 'You cannot smell the coffee',
     text: 'The test says what you already know.',
     needs: [pandemicFlag],
@@ -454,6 +463,7 @@ const List<LifeEventSpec> hardTimesEvents = [
   // Hyperinflation.
   LifeEventSpec(
     id: 'price_tags',
+    mood: EventMood.bad,
     title: 'The price changed while you stood in line',
     text: 'The man in front of you is paying for bread with a brick of cash.',
     needs: [hyperinflationFlag],
@@ -472,6 +482,7 @@ const List<LifeEventSpec> hardTimesEvents = [
   // Replaced by AI.
   LifeEventSpec(
     id: 'ai_mistake',
+    mood: EventMood.bad,
     title: 'The machine made a mistake',
     text: 'It sent 9,000 customers a love letter. They need a human.',
     needs: [replacedFlag],
@@ -487,6 +498,7 @@ const List<LifeEventSpec> hardTimesEvents = [
   // Weak heart.
   LifeEventSpec(
     id: 'heart_flutter',
+    mood: EventMood.bad,
     title: 'Your heart skips',
     text: 'Only for a second. You sit down on the stairs.',
     needs: [weakHeartFlag],

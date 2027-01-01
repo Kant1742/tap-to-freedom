@@ -16,10 +16,12 @@ import '../../settings/settings_screen.dart';
 import '../scenario_picker.dart';
 import '../tips.dart';
 import '../welcome.dart';
+import '../widgets/tap_field.dart';
 import 'details_dialog.dart';
 import 'panel_row.dart';
 
-/// Settings, and everything about this life so far in numbers.
+/// Everything about this life so far in numbers. Looking at them is no break
+/// from work: a tap anywhere but on a button earns money.
 class ProfileTab extends ConsumerWidget {
   const ProfileTab({super.key});
 
@@ -29,64 +31,68 @@ class ProfileTab extends ConsumerWidget {
     final engine = ref.watch(gameEngineProvider);
     final scenario = engine.scenarioOf(state);
     final (icon, color) = scenarioLook(scenario.id);
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
-      children: [
-        PanelCard(
-          children: [
-            PanelRow(
-              key: const Key('scenario'),
-              icon: icon,
-              color: color,
-              title: scenario.name,
-              subtitle: scenario.hasGoal
-                  ? '${engine.goalProgress(state)} · ${scenario.goalText}'
-                  : scenario.goal,
-              onTap: () => showDetails(context, (context, ref) {
-                final s = ref.watch(gameControllerProvider);
-                final hard = engine.conditionsOf(s);
-                return DetailsCard(
+    return TapField(
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
+        children: [
+          PanelCard(
+            children: [
+              NotWork(
+                child: PanelRow(
+                  key: const Key('scenario'),
                   icon: icon,
                   color: color,
                   title: scenario.name,
-                  flavor: scenario.tagline,
-                  description: scenario.hasGoal
-                      ? '${scenario.goalText}.${engine.goalDaysLeft(s) == null ? '' : ' If you miss it, this life is over.'}'
-                      : '${scenario.goal}.',
-                  facts: [
-                    if (scenario.hasGoal) ('Goal', engine.goalProgress(s)),
-                    if (engine.goalDaysLeft(s) case final days?)
-                      ('Time left', '$days days'),
-                    if (scenario.hasGoal)
-                      (
-                        'Reward',
-                        experiencePerTap(scenario.stars, engine.config),
-                      ),
-                  ],
-                  note: hard.notes.isNotEmpty
-                      ? hard.notes.join('\n')
-                      : scenario.isHard
-                      ? 'The hard times are behind you.'
-                      : null,
-                );
-              }),
-            ),
-            if (engine.placeOf(state) case final place?)
-              PanelRow(
-                key: const Key('place'),
-                icon: Icons.signpost_rounded,
-                color: const Color(0xFF0369A1),
-                title: place.name,
-                subtitle: [for (final (line, _) in place.effects) line]
-                    .join(' · '),
+                  subtitle: scenario.hasGoal
+                      ? '${engine.goalProgress(state)} · ${scenario.goalText}'
+                      : scenario.goal,
+                  onTap: () => showDetails(context, (context, ref) {
+                    final s = ref.watch(gameControllerProvider);
+                    final hard = engine.conditionsOf(s);
+                    return DetailsCard(
+                      icon: icon,
+                      color: color,
+                      title: scenario.name,
+                      flavor: scenario.tagline,
+                      description: scenario.hasGoal
+                          ? '${scenario.goalText}.${engine.goalDaysLeft(s) == null ? '' : ' If you miss it, this life is over.'}'
+                          : '${scenario.goal}.',
+                      facts: [
+                        if (scenario.hasGoal) ('Goal', engine.goalProgress(s)),
+                        if (engine.goalDaysLeft(s) case final days?)
+                          ('Time left', '$days days'),
+                        if (scenario.hasGoal)
+                          (
+                            'Reward',
+                            experiencePerTap(scenario.stars, engine.config),
+                          ),
+                      ],
+                      note: hard.notes.isNotEmpty
+                          ? hard.notes.join('\n')
+                          : scenario.isHard
+                          ? 'The hard times are behind you.'
+                          : null,
+                    );
+                  }),
+                ),
               ),
-          ],
-        ),
-        _NetWorthCard(state: state, engine: engine),
-        const SizedBox(height: 12),
-        for (final (title, rows) in profileSections(state, engine))
-          _SectionCard(title: title, children: rows),
-      ],
+              if (engine.placeOf(state) case final place?)
+                PanelRow(
+                  key: const Key('place'),
+                  icon: Icons.signpost_rounded,
+                  color: const Color(0xFF0369A1),
+                  title: place.name,
+                  subtitle: [for (final (line, _) in place.effects) line]
+                      .join(' · '),
+                ),
+            ],
+          ),
+          _NetWorthCard(state: state, engine: engine),
+          const SizedBox(height: 12),
+          for (final (title, rows) in profileSections(state, engine))
+            _SectionCard(title: title, children: rows),
+        ],
+      ),
     );
   }
 }
@@ -245,8 +251,8 @@ List<(String, List<Widget>)> profileSections(
           ),
           ('Life events', count(story.eventLog.length), null),
           (
-            'Awards',
-            '${state.achievements.length} of ${engine.achievements.length}',
+            'Achievements',
+            '${engine.reachedAchievements(state)} of ${engine.achievements.length}',
             null,
           ),
           if (story.legacyStars > 0)
@@ -335,13 +341,13 @@ class _NetWorthCard extends StatelessWidget {
         children: [
           Text(
             label,
-            style: const TextStyle(color: Colors.white, fontSize: 13),
+            style: const TextStyle(color: Colors.white, fontSize: 12),
           ),
           Text(
             value.formatCompact(),
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 17,
+              fontSize: 15,
               fontWeight: FontWeight.w900,
             ),
           ),
@@ -349,9 +355,9 @@ class _NetWorthCard extends StatelessWidget {
       ),
     );
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(18),
         gradient: const LinearGradient(
           colors: [Color(0xFF0F766E), Color(0xFF065F46)],
         ),
@@ -361,7 +367,11 @@ class _NetWorthCard extends StatelessWidget {
         children: [
           const Text(
             'Net worth',
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           FittedBox(
             fit: BoxFit.scaleDown,
@@ -369,12 +379,12 @@ class _NetWorthCard extends StatelessWidget {
               engine.netWorth(state).format(),
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 32,
+                fontSize: 26,
                 fontWeight: FontWeight.w900,
               ),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           Row(
             children: [
               small('Earned', _totalIncome(state)),

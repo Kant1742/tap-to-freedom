@@ -25,6 +25,7 @@ void main() {
       balance: Money.dollars(123),
       deposit: Money.zero,
       upgradeLevels: {'course': 4},
+      items: {'chair'},
       elapsedMinutes: 600,
     );
     final container = ProviderContainer(
@@ -40,7 +41,7 @@ void main() {
     expect(state.upgradeLevels, loaded.upgradeLevels);
     expect(state.elapsedMinutes, loaded.elapsedMinutes);
     // Goals the save already met are recorded quietly.
-    expect(state.achievements, {'first_upgrade'});
+    expect(state.achievements, {'first_item'});
   });
 
   test('new games and old saves get their own market seed', () {

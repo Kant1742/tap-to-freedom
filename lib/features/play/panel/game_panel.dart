@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,6 +10,7 @@ import 'achievements_tab.dart';
 import 'career_tab.dart';
 import 'life_tab.dart';
 import 'locked_tab.dart';
+import 'news.dart';
 import 'one_time_tab.dart';
 import 'panel_row.dart';
 import 'passive_tab.dart';
@@ -26,7 +29,10 @@ enum PanelTab {
   ]),
   skills('Learn skills', 'Skills', Icons.psychology_rounded),
   store('Perks', 'Perks', Icons.card_giftcard_rounded),
-  profile('Profile', 'Profile', Icons.person_rounded, ['Stats', 'Awards']);
+  profile('Profile', 'Profile', Icons.person_rounded, [
+    'Stats',
+    'Achievements',
+  ]);
 
   const PanelTab(this.title, this.label, this.icon, [this.sections = const []]);
 
@@ -54,37 +60,21 @@ enum PanelTab {
   };
 }
 
-/// The red dot that says something waits in a tab or section.
-class NewsDot extends StatelessWidget {
-  const NewsDot({super.key});
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 9,
-    height: 9,
-    decoration: const BoxDecoration(
-      color: Color(0xFFEF4444),
-      shape: BoxShape.circle,
-    ),
-  );
+/// What waits in [tab], if anything.
+News? newsIn(WidgetRef ref, PanelTab tab) {
+  return News.values
+      .where((news) => _placeOf(news).$1 == tab && _isWaiting(ref, news))
+      .firstOrNull;
 }
 
-/// The section of [tab] where something waits: a gig that is ready, or a
-/// new award.
-int? newsSection(WidgetRef ref, PanelTab tab) {
-  final engine = ref.watch(gameEngineProvider);
-  final gig = ref.watch(gameControllerProvider.select(engine.canDoGig));
-  final award = ref.watch(
-    gameControllerProvider.select(
-      (s) => s.achievements.length > s.story.awardsSeen,
-    ),
-  );
-  return switch (tab) {
-    PanelTab.work when gig => 1,
-    PanelTab.profile when award => 1,
-    _ => null,
-  };
-}
+/// The tab and section where [news] waits.
+(PanelTab, int) _placeOf(News news) => switch (news) {
+  News.gig => (PanelTab.work, 1),
+};
+
+bool _isWaiting(WidgetRef ref, News news) => switch (news) {
+  News.gig => ref.watch(gigReadyProvider),
+};
 
 /// The sections of a tab as folder tabs, in place of its title. The open
 /// one is one piece with the list below it.
@@ -102,7 +92,7 @@ class _SectionSwitch extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = Theme.of(context).colorScheme;
-    final news = newsSection(ref, tab);
+    final news = newsIn(ref, tab);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
@@ -149,9 +139,11 @@ class _SectionSwitch extends ConsumerWidget {
                                     : colors.onSurfaceVariant,
                               ),
                             ),
-                            if (news == i && i != selected) ...const [
-                              SizedBox(width: 5),
-                              NewsDot(),
+                            if (news != null &&
+                                _placeOf(news).$2 == i &&
+                                i != selected) ...[
+                              const SizedBox(width: 5),
+                              NewsMark(news),
                             ],
                           ],
                         ),
@@ -211,6 +203,50 @@ class _GamePanelState extends ConsumerState<GamePanel> {
   final Map<PanelTab, int> _sections = {};
   bool _expanded = false;
 
+  /// How long a bubble stays before only the mark on the tab is left.
+  static const Duration _bubbleTime = Duration(seconds: 5);
+
+  /// The bubbles on screen, each with the time it has left.
+  final Map<News, Timer> _bubbles = {};
+
+  @override
+  void dispose() {
+    for (final timer in _bubbles.values) {
+      timer.cancel();
+    }
+    super.dispose();
+  }
+
+  void _showBubble(News news) {
+    _bubbles[news]?.cancel();
+    setState(
+      () => _bubbles[news] = Timer(_bubbleTime, () => _hideBubble(news)),
+    );
+  }
+
+  void _hideBubble(News news) {
+    final timer = _bubbles[news];
+    if (timer == null) return;
+    timer.cancel();
+    setState(() => _bubbles.remove(news));
+  }
+
+  /// Takes the player straight to [news], which lights up there.
+  void _goTo(News news) {
+    final (tab, section) = _placeOf(news);
+    ref.read(spotlightProvider.notifier).on(news);
+    _hideBubble(news);
+    setState(() {
+      _tab = tab;
+      _sections[tab] = section;
+    });
+  }
+
+  void _openSection(int section) {
+    ref.read(spotlightProvider.notifier).off();
+    setState(() => _sections[_tab] = section);
+  }
+
   /// Opens [tab] where it was left. A tap on the tab that is already open
   /// moves to its next section, and from the last one back to the first.
   void _select(PanelTab tab) {
@@ -218,6 +254,7 @@ class _GamePanelState extends ConsumerState<GamePanel> {
     final locked =
         tab.opensLater &&
         !engine.moneyTabsOpen(ref.read(gameControllerProvider));
+    ref.read(spotlightProvider.notifier).off();
     setState(() {
       if (tab == _tab && tab.sections.isNotEmpty && !locked) {
         _sections[tab] = ((_sections[tab] ?? 0) + 1) % tab.sections.length;
@@ -249,7 +286,12 @@ class _GamePanelState extends ConsumerState<GamePanel> {
         _sections.clear();
         _expanded = false;
       });
+      News.values.forEach(_hideBubble);
     });
+    ref.listen(
+      gigReadyProvider,
+      (_, ready) => ready ? _showBubble(News.gig) : _hideBubble(News.gig),
+    );
     final section = _sections[_tab] ?? 0;
     final sections = _tab.sections.isNotEmpty && (open || !_tab.opensLater);
     return AnimatedContainer(
@@ -263,88 +305,173 @@ class _GamePanelState extends ConsumerState<GamePanel> {
         shadowColor: Colors.black26,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         clipBehavior: Clip.antiAlias,
-        child: Column(
+        child: Stack(
           children: [
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onVerticalDragEnd: (d) {
-                final v = d.primaryVelocity ?? 0;
-                if (v < -200) _setExpanded(true);
-                if (v > 200) _setExpanded(false);
-              },
-              child: Container(
-                height: GamePanel.headerHeight,
-                // Every tab has the strip, so nothing jumps between them.
-                color: _stripColor(context),
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 12, right: 4),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: sections
-                            ? _SectionSwitch(
-                                tab: _tab,
-                                selected: section,
-                                onSelect: (i) =>
-                                    setState(() => _sections[_tab] = i),
-                              )
-                            : Text(
-                                _tab.title,
-                                key: const Key('panel-title'),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 19,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                      ),
-                      if (_tab == PanelTab.profile) const SettingsButton(),
-                      IconButton(
-                        key: const Key('panel-expand'),
-                        tooltip: _expanded ? 'Show less' : 'Show more',
-                        onPressed: () => _setExpanded(!_expanded),
-                        icon: Icon(
-                          _expanded
-                              ? Icons.keyboard_arrow_down_rounded
-                              : Icons.keyboard_arrow_up_rounded,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Expanded(
-              child: KeyedSubtree(
-                key: const Key('panel-content'),
-                child: KeyedSubtree(
-                  key: ValueKey((_tab, section)),
-                  // Every button in a row is the same size, so they line up.
-                  child: FilledButtonTheme(
-                    data: FilledButtonThemeData(
-                      style: FilledButton.styleFrom(
-                        minimumSize: rowButtonSize,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        shape: const StadiumBorder(),
-                        textStyle: const TextStyle(
-                          fontFamily: AppTheme.fontFamily,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                        ),
+            Column(
+              children: [
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onVerticalDragEnd: (d) {
+                    final v = d.primaryVelocity ?? 0;
+                    if (v < -200) _setExpanded(true);
+                    if (v > 200) _setExpanded(false);
+                  },
+                  child: Container(
+                    height: GamePanel.headerHeight,
+                    // Every tab has the strip, so nothing jumps between them.
+                    color: _stripColor(context),
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 12, right: 4),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: sections
+                                ? _SectionSwitch(
+                                    tab: _tab,
+                                    selected: section,
+                                    onSelect: _openSection,
+                                  )
+                                : Text(
+                                    _tab.title,
+                                    key: const Key('panel-title'),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 19,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                          ),
+                          if (_tab == PanelTab.profile) const SettingsButton(),
+                          IconButton(
+                            key: const Key('panel-expand'),
+                            tooltip: _expanded ? 'Show less' : 'Show more',
+                            onPressed: () => _setExpanded(!_expanded),
+                            icon: Icon(
+                              _expanded
+                                  ? Icons.keyboard_arrow_down_rounded
+                                  : Icons.keyboard_arrow_up_rounded,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    child: _tab.opensLater
-                        ? LockedUntilLevel(tab: _tab, section: section)
-                        : _tab.build(section),
                   ),
                 ),
-              ),
+                const SizedBox(height: 10),
+                Expanded(
+                  child: KeyedSubtree(
+                    key: const Key('panel-content'),
+                    child: KeyedSubtree(
+                      key: ValueKey((_tab, section)),
+                      // Every button in a row is the same size, so they line up.
+                      child: FilledButtonTheme(
+                        data: FilledButtonThemeData(
+                          style: FilledButton.styleFrom(
+                            minimumSize: rowButtonSize,
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            shape: const StadiumBorder(),
+                            textStyle: const TextStyle(
+                              fontFamily: AppTheme.fontFamily,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        child: _tab.opensLater
+                            ? LockedUntilLevel(tab: _tab, section: section)
+                            : _tab.build(section),
+                      ),
+                    ),
+                  ),
+                ),
+                _TabBar(selected: _tab, onSelect: _select),
+              ],
             ),
-            _TabBar(selected: _tab, onSelect: _select),
+            for (final news in News.values)
+              _Bubble(
+                news: news,
+                shown:
+                    _bubbles.containsKey(news) &&
+                    _placeOf(news) != (_tab, section),
+                onTap: () => _goTo(news),
+              ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The bubble of [news] over its tab, growing out of it and back.
+class _Bubble extends ConsumerWidget {
+  const _Bubble({required this.news, required this.shown, required this.onTap});
+
+  final News news;
+  final bool shown;
+  final VoidCallback onTap;
+
+  /// Space between the bubble and the side of the screen.
+  static const double _side = 6;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tab = _placeOf(news).$1;
+    final tabs = [
+      for (final t in PanelTab.values)
+        if (t != PanelTab.store || ref.watch(storeProvider)) t,
+    ];
+    final right = tabs.indexOf(tab) * 2 >= tabs.length;
+    final fromSide = right
+        ? tabs.length - 1 - tabs.indexOf(tab)
+        : tabs.indexOf(tab);
+    final text = !shown
+        ? ''
+        : switch (news) {
+            News.gig => ref.watch(
+              gameControllerProvider.select((s) {
+                final engine = ref.read(gameEngineProvider);
+                final pay = engine.gigPay(s);
+                return 'Gig: +${pay.formatCompact()} · '
+                    '${engine.tapsWorth(s, pay)}x';
+              }),
+            ),
+          };
+    return Positioned(
+      left: _side,
+      right: _side,
+      bottom: GamePanel.tabBarHeight - 5,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          // The tab bar is padded by 4 on each side.
+          final width = (box.maxWidth + 2 * _side - 8) / tabs.length;
+          final corner = right ? Alignment.bottomRight : Alignment.bottomLeft;
+          return Align(
+            alignment: corner,
+            heightFactor: 1,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 420),
+              reverseDuration: const Duration(milliseconds: 180),
+              switchInCurve: Curves.easeOutBack,
+              switchOutCurve: Curves.easeIn,
+              transitionBuilder: (child, animation) => ScaleTransition(
+                scale: animation,
+                alignment: corner,
+                child: child,
+              ),
+              child: shown
+                  ? NewsBubble(
+                      key: Key('bubble-${news.name}'),
+                      news: news,
+                      text: text,
+                      fromRight: right,
+                      tipInset: 4 + width * (fromSide + 0.5) - _side,
+                      onTap: onTap,
+                    )
+                  : const SizedBox.shrink(),
+            ),
+          );
+        },
       ),
     );
   }
@@ -377,7 +504,7 @@ class _TabBar extends ConsumerWidget {
                 child: _TabButton(
                   tab: tab,
                   selected: tab == selected,
-                  news: tab != selected && newsSection(ref, tab) != null,
+                  news: tab == selected ? null : newsIn(ref, tab),
                   locked: tab.opensLater && !open,
                   onTap: () => onSelect(tab),
                 ),
@@ -399,7 +526,7 @@ class _TabButton extends StatelessWidget {
 
   final PanelTab tab;
   final bool selected;
-  final bool news;
+  final News? news;
 
   /// Shows a lock instead of the icon. The tab still opens, to say what
   /// unlocks it.
@@ -440,8 +567,12 @@ class _TabButton extends StatelessWidget {
                     color: color,
                     size: 24,
                   ),
-                  if (news)
-                    const Positioned(right: -7, top: -1, child: NewsDot()),
+                  if (news case final news?)
+                    Positioned(
+                      right: -13,
+                      top: -5,
+                      child: NewsMark(news, ring: true),
+                    ),
                 ],
               ),
               const SizedBox(height: 2),

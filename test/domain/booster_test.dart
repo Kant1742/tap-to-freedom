@@ -117,14 +117,17 @@ void main() {
     expect(engine.canUseBooster(woke, 'nap'), isFalse);
   });
 
-  test('the standing desk can be switched off', () {
+  test('the standing desk trades money for health and can be switched off', () {
     final owned = game().copyWith(
       life: game().life.copyWith(upgrades: {'standing_desk'}),
     );
-    expect(engine.tapEnergyCost(owned), 11 * p ~/ 10);
-    expect(engine.boosterHealthSlowerPercent(owned), 5);
+    expect(
+      engine.ratePerClick(owned).cents,
+      engine.ratePerClick(game()).cents * 95 ~/ 100,
+    );
+    expect(engine.boosterHealthSlowerPercent(owned), 20);
     final off = engine.toggleUpgrade(owned, 'standing_desk');
-    expect(engine.tapEnergyCost(off), p);
+    expect(engine.ratePerClick(off), engine.ratePerClick(game()));
     expect(engine.boosterHealthSlowerPercent(off), 0);
   });
 

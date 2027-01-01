@@ -9,7 +9,10 @@ import 'package:tap_to_freedom/app/app.dart';
 import 'package:tap_to_freedom/application/game_controller.dart';
 import 'package:tap_to_freedom/domain/game_engine.dart';
 import 'package:tap_to_freedom/domain/game_state.dart';
+import 'package:tap_to_freedom/domain/life_event.dart';
+import 'package:tap_to_freedom/domain/money.dart';
 import 'package:tap_to_freedom/features/play/danger_warning.dart';
+import 'package:tap_to_freedom/features/play/life_event_dialog.dart';
 import 'package:tap_to_freedom/features/play/lifestyle_creep.dart';
 import 'package:tap_to_freedom/features/play/panel/panel_row.dart';
 import 'package:tap_to_freedom/features/play/play_screen.dart';
@@ -103,6 +106,30 @@ void main() {
           context: context,
           builder: (_) => const GoalWarning(),
         ),
+        () => showDialog<void>(
+          context: context,
+          builder: (_) => const DebtSaleMessage(
+            DebtSale(
+              sold: Money.dollars(1234567),
+              debt: Money.dollars(1100000),
+              fine: Money.dollars(110000),
+              left: Money.dollars(24567),
+            ),
+          ),
+        ),
+        // The event with the longest text and answers.
+        () => showDialog<void>(
+          context: context,
+          builder: (_) => LifeEventDialog(
+            event: engine.config.events.reduce((a, b) {
+              int size(LifeEventSpec e) => e.choices.fold(
+                e.title.length + e.text.length,
+                (sum, c) => sum + c.label.length,
+              );
+              return size(a) >= size(b) ? a : b;
+            }),
+          ),
+        ),
       ]) {
         unawaited(show());
         await settle(tester);
@@ -128,14 +155,14 @@ void main() {
     expect(find.byType(PlayScreen), findsOneWidget);
   });
 
-  testWidgets('awards of a finished life do not show in the next one', (
+  testWidgets('achievements of a finished life do not show in the next one', (
     tester,
   ) async {
     await start(tester, engine.newGame(), 1);
     final game = ProviderScope.containerOf(
       tester.element(find.byType(PlayScreen)),
     ).read(gameControllerProvider.notifier);
-    for (var i = 0; i < 100; i++) {
+    for (var i = 0; i < 1000; i++) {
       game.click();
     }
     await settle(tester);

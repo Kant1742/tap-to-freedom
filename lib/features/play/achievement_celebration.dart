@@ -8,6 +8,7 @@ import '../../application/game_controller.dart';
 import '../../application/game_sounds.dart';
 import '../../application/settings.dart';
 import '../../domain/achievement.dart';
+import 'news_window.dart';
 import 'widgets/confetti.dart';
 import 'widgets/work_area.dart';
 
@@ -111,7 +112,7 @@ class _AchievementCelebrationState extends ConsumerState<AchievementCelebration>
       ),
       (before, after) {
         if (before == null) return;
-        // Awards are never lost, so this is a new life. What the last one
+        // Achievements are never lost, so this is a new life. What the last one
         // still had to show is over.
         if (!after.$1.containsAll(before.$1)) return _clear();
         _reached(before.$1, after.$1, promoted: after.$2 > before.$2);
@@ -140,67 +141,27 @@ class _AchievementCelebrationState extends ConsumerState<AchievementCelebration>
             child: ScaleTransition(
               scale: pop,
               child: Padding(
-                padding: const EdgeInsets.all(32),
-                child: Card(
+                padding: const EdgeInsets.all(24),
+                child: NewsCard(
                   key: const Key('achievement-window'),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 76,
-                          height: 76,
-                          decoration: const BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: LinearGradient(
-                              colors: [Color(0xFFFDE68A), Color(0xFFF59E0B)],
-                            ),
-                          ),
-                          child: const Icon(
-                            Icons.emoji_events_rounded,
-                            size: 42,
-                            color: Colors.white,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'Achievement reached!',
-                          style: Theme.of(context).textTheme.labelLarge
-                              ?.copyWith(
-                                color: Theme.of(context).colorScheme.primary,
-                              ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          current.title,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          current.description,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Reward: ${current.bonus.describe()}',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            color: AppTheme.gain,
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        FilledButton(
-                          onPressed: _showNext,
-                          child: const Text('Awesome!'),
-                        ),
-                      ],
+                  NewsWindow(
+                    tone: NewsTone.achievement,
+                    mood: NewsMood.happy,
+                    speech: 'Yes! A new achievement!',
+                    title: current.title,
+                    text: Text(current.description),
+                    facts: [
+                      (
+                        icon: Icons.emoji_events_rounded,
+                        color: const Color(0xFFF59E0B),
+                        label: 'Reward',
+                        value: current.bonus.describe(),
+                        valueColor: AppTheme.gain,
+                      ),
+                    ],
+                    button: FilledButton(
+                      onPressed: _showNext,
+                      child: const Text('Awesome!'),
                     ),
                   ),
                 ),
