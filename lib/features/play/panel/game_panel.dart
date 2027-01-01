@@ -460,11 +460,12 @@ class _Bubble extends ConsumerWidget {
         ? ''
         : switch (news) {
             News.gig => ref.watch(
-              gameControllerProvider.select(
-                (s) =>
-                    'Gig: +'
-                    '${ref.read(gameEngineProvider).gigPay(s).formatCompact()}',
-              ),
+              gameControllerProvider.select((s) {
+                final engine = ref.read(gameEngineProvider);
+                final pay = engine.gigPay(s);
+                return 'Gig: +${pay.formatCompact()} · '
+                    '${engine.tapsWorth(s, pay)}x';
+              }),
             ),
             News.achievement =>
               count == 1 ? 'New achievement' : '$count new achievements',

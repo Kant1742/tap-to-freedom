@@ -1347,6 +1347,8 @@ void main() {
     );
     await _openTab(tester, 'work', 1);
     await tester.pump();
+    await tester.ensureVisible(find.byKey(const Key('project-small')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('project-small')));
     await tester.pump();
     expect(find.textContaining('60 taps to go'), findsOneWidget);
@@ -1729,10 +1731,12 @@ void main() {
     await _openTab(tester, 'work', 1);
     await tester.pump();
 
+    expect(find.byKey(const Key('gig-range')), findsOneWidget);
     await tester.tap(find.byKey(const Key('do-gig')));
     await tester.pump();
 
     expect(_text(tester, 'balance'), r'$40.00');
+    expect(find.byKey(const Key('gig-range')), findsNothing);
     expect(find.text('Next gig in 7 days'), findsOneWidget);
     expect(
       tester.widget<PriceButton>(find.byKey(const Key('do-gig'))).onPressed,

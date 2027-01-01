@@ -76,6 +76,38 @@ void main() {
       },
     );
 
+    test('show their range and how this offer compares with others', () {
+      const real = GameEngine(GameConfig());
+      GameState offer(int multiplier, {int level = 10}) =>
+          real.newGame().copyWith(
+            upgradeLevels: {
+              for (final u in real.config.upgrades.take(3)) u.id: level,
+            },
+            gigMultiplier: multiplier,
+          );
+      final rate = real.usualRatePerClick(offer(4));
+      final (least, most) = real.gigPayRange(offer(40));
+      expect(least, rate.times(4));
+      expect(most, rate.times(100));
+      expect(real.tapsWorth(offer(40), real.gigPay(offer(40))), 40);
+      expect(real.gigBetterThanPercent(offer(4)), 0);
+      expect(real.gigBetterThanPercent(offer(100)), 100);
+
+      // The share shown matches the offers really rolled.
+      var s = real.newGame(seed: 3);
+      var lower = 0;
+      for (var i = 0; i < 2000; i++) {
+        s = real.skipGig(s.copyWith(lastGigMinute: null));
+        if (s.gigMultiplier < 40) lower++;
+      }
+      expect(real.gigBetterThanPercent(offer(40)), closeTo(lower / 20, 4));
+
+      // At the first wage small offers all pay the minimum.
+      final beginner = real.newGame().copyWith(gigMultiplier: 10);
+      expect(real.gigPayRange(beginner).$1, real.config.minGigPay);
+      expect(real.gigBetterThanPercent(beginner), 0);
+    });
+
     test('offers are 4x to 100x, small ones common and big ones rare', () {
       var s = engine.newGame(seed: 9);
       final offers = <int>[];
