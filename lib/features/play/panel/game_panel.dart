@@ -184,7 +184,20 @@ class _GamePanelState extends ConsumerState<GamePanel> {
   final Map<PanelTab, int> _sections = {};
   bool _expanded = false;
 
-  void _select(PanelTab tab) => setState(() => _tab = tab);
+  /// Opens [tab] where it was left. A tap on the tab that is already open
+  /// moves to its next section, and from the last one back to the first.
+  void _select(PanelTab tab) {
+    final engine = ref.read(gameEngineProvider);
+    final locked =
+        tab.opensLater &&
+        !engine.moneyTabsOpen(ref.read(gameControllerProvider));
+    setState(() {
+      if (tab == _tab && tab.sections.isNotEmpty && !locked) {
+        _sections[tab] = ((_sections[tab] ?? 0) + 1) % tab.sections.length;
+      }
+      _tab = tab;
+    });
+  }
 
   void _setExpanded(bool value) {
     if (value != _expanded) setState(() => _expanded = value);
@@ -276,10 +289,13 @@ class _GamePanelState extends ConsumerState<GamePanel> {
             ),
             Expanded(
               child: KeyedSubtree(
-                key: ValueKey((_tab, section)),
-                child: _tab.opensLater
-                    ? LockedUntilLevel(tab: _tab, section: section)
-                    : _tab.build(section),
+                key: const Key('panel-content'),
+                child: KeyedSubtree(
+                  key: ValueKey((_tab, section)),
+                  child: _tab.opensLater
+                      ? LockedUntilLevel(tab: _tab, section: section)
+                      : _tab.build(section),
+                ),
               ),
             ),
             _TabBar(selected: _tab, onSelect: _select),

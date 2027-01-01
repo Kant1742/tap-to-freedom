@@ -1584,6 +1584,41 @@ void main() {
     }
   });
 
+  testWidgets('the open tab moves to its next section, and each tab '
+      'remembers the one it was left on', (tester) async {
+    await startApp(
+      tester,
+      engine: const GameEngine(GameConfig(events: [], places: [])),
+      saved: funded,
+    );
+    Future<void> tap(String tab, int open) async {
+      await tester.tap(find.byKey(Key('tab-$tab')));
+      await tester.pump();
+      final panel = tester.widget<KeyedSubtree>(
+        find.byKey(const Key('panel-content')),
+      );
+      expect((panel.child.key! as ValueKey).value, (
+        PanelTab.values.byName(tab),
+        open,
+      ));
+    }
+
+    await tap('work', 1);
+    await tap('work', 2);
+    await tap('work', 0);
+    await tap('work', 1);
+    // Another tab opens on its own section, and Work is where it was left.
+    await tap('life', 0);
+    await tap('life', 1);
+    await tap('work', 1);
+    await tap('life', 1);
+    // A tab with one list stays as it is, and so does a locked one.
+    for (final tab in ['skills', 'money']) {
+      await tap(tab, 0);
+      await tap(tab, 0);
+    }
+  });
+
   testWidgets('headphones and Wi-Fi are badges that count as work', (
     tester,
   ) async {
