@@ -86,7 +86,8 @@ int? newsSection(WidgetRef ref, PanelTab tab) {
   };
 }
 
-/// The switch between the sections of a tab, in place of its title.
+/// The sections of a tab as folder tabs, in place of its title. The open
+/// one is one piece with the list below it.
 class _SectionSwitch extends ConsumerWidget {
   const _SectionSwitch({
     required this.tab,
@@ -102,58 +103,83 @@ class _SectionSwitch extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = Theme.of(context).colorScheme;
     final news = newsSection(ref, tab);
-    return Container(
-      height: 36,
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerHighest.withValues(alpha: 0.7),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Row(
-        children: [
-          for (final (i, name) in tab.sections.indexed)
-            Expanded(
-              flex: name.length + 6,
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        for (final (i, name) in tab.sections.indexed)
+          Expanded(
+            flex: name.length + 7,
+            child: Semantics(
+              button: true,
+              selected: i == selected,
               child: GestureDetector(
                 key: Key('section-$i'),
                 behavior: HitTestBehavior.opaque,
                 onTap: () => onSelect(i),
-                child: Container(
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  decoration: BoxDecoration(
-                    color: i == selected ? colors.primary : null,
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Row(
-                      children: [
-                        Text(
-                          name,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w800,
-                            color: i == selected
-                                ? colors.onPrimary
-                                : colors.onSurfaceVariant,
-                          ),
+                child: SizedBox(
+                  height: GamePanel.headerHeight,
+                  child: Align(
+                    alignment: Alignment.bottomCenter,
+                    child: Container(
+                      height: i == selected ? 44 : 38,
+                      margin: const EdgeInsets.only(right: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: i == selected
+                            ? panelColor(context)
+                            : panelColor(context).withValues(alpha: 0.35),
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(14),
                         ),
-                        if (news == i && i != selected) ...const [
-                          SizedBox(width: 5),
-                          NewsDot(),
-                        ],
-                      ],
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          children: [
+                            Text(
+                              name,
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: i == selected
+                                    ? FontWeight.w900
+                                    : FontWeight.w700,
+                                color: i == selected
+                                    ? colors.onSurface
+                                    : colors.onSurfaceVariant,
+                              ),
+                            ),
+                            if (news == i && i != selected) ...const [
+                              SizedBox(width: 5),
+                              NewsDot(),
+                            ],
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 }
+
+/// The color behind the cards of the panel.
+Color panelColor(BuildContext context) {
+  final theme = Theme.of(context);
+  return theme.brightness == Brightness.light
+      ? const Color(0xFFF1F5F0)
+      : theme.colorScheme.surfaceContainerLow;
+}
+
+/// The strip behind the folder tabs.
+Color _stripColor(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.light
+    ? const Color(0xFFB9DCC0)
+    : const Color(0xFF2F5A3C);
 
 /// The panel at the bottom: a header, the chosen tab's content (about three
 /// rows) and the tab bar. The header's arrow, or a swipe on the header,
@@ -174,7 +200,7 @@ class GamePanel extends ConsumerStatefulWidget {
   /// The height that shows [rows] rows of a tab, header and tab bar
   /// included.
   static double heightFor(double rows) =>
-      headerHeight + tabBarHeight + PanelRow.height * rows + 14;
+      headerHeight + tabBarHeight + PanelRow.height * rows + 24;
 
   @override
   ConsumerState<GamePanel> createState() => _GamePanelState();
@@ -206,7 +232,6 @@ class _GamePanelState extends ConsumerState<GamePanel> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     final open = ref.watch(
       gameControllerProvider.select(
         ref.watch(gameEngineProvider).moneyTabsOpen,
@@ -233,9 +258,7 @@ class _GamePanelState extends ConsumerState<GamePanel> {
       height: _expanded ? widget.expandedHeight : widget.collapsedHeight,
       child: Material(
         key: const Key('game-panel'),
-        color: Theme.of(context).brightness == Brightness.light
-            ? const Color(0xFFF1F5F0)
-            : colors.surfaceContainerLow,
+        color: panelColor(context),
         elevation: 8,
         shadowColor: Colors.black26,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
@@ -249,8 +272,10 @@ class _GamePanelState extends ConsumerState<GamePanel> {
                 if (v < -200) _setExpanded(true);
                 if (v > 200) _setExpanded(false);
               },
-              child: SizedBox(
+              child: Container(
                 height: GamePanel.headerHeight,
+                // Every tab has the strip, so nothing jumps between them.
+                color: _stripColor(context),
                 child: Padding(
                   padding: const EdgeInsets.only(left: 12, right: 4),
                   child: Row(
@@ -290,6 +315,7 @@ class _GamePanelState extends ConsumerState<GamePanel> {
                 ),
               ),
             ),
+            const SizedBox(height: 10),
             Expanded(
               child: KeyedSubtree(
                 key: const Key('panel-content'),
