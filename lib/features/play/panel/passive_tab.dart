@@ -5,6 +5,7 @@ import '../../../application/game_controller.dart';
 import '../../../domain/investment.dart';
 import '../../../domain/venture.dart';
 import 'investment_sheet.dart';
+import 'panel_row.dart';
 import 'venture_rows.dart';
 
 /// Ways money earns money: investments that open as the player learns the
@@ -18,7 +19,8 @@ class PassiveTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final config = ref.watch(gameEngineProvider).config;
+    final engine = ref.watch(gameEngineProvider);
+    final config = engine.config;
     final skillOrder = [for (final s in config.skills) s.id];
     int rank(InvestmentSpec spec) {
       final i = skillOrder.indexOf(spec.skillId);
@@ -30,14 +32,40 @@ class PassiveTab extends ConsumerWidget {
 
     final investments = [...config.investments]
       ..sort((a, b) => rank(a).compareTo(rank(b)));
+    final open = ref
+        .watch(
+          gameControllerProvider.select(
+            (s) => [
+              for (final i in investments)
+                if (engine.isInvestmentOpen(s, i)) i.id,
+            ].join(','),
+          ),
+        )
+        .split(',')
+        .where((id) => id.isNotEmpty);
     const business = [VentureSection(VentureGroup.business), DealSection()];
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
       children: [
         if (section == 0) ...[
           const RetireRow(),
-          for (final spec in investments) InvestmentRow(spec: spec),
-          const BankRow(),
+          PanelCard(
+            title: 'Open to you',
+            children: [
+              for (final spec in investments)
+                if (open.contains(spec.id)) InvestmentRow(spec: spec),
+              const BankRow(),
+            ],
+          ),
+          if (open.length < investments.length)
+            PanelCard(
+              titleIcon: Icons.lock_rounded,
+              title: 'Learn the skill to open',
+              children: [
+                for (final spec in investments)
+                  if (!open.contains(spec.id)) InvestmentRow(spec: spec),
+              ],
+            ),
         ] else ...[
           ...business,
           const VentureSection(VentureGroup.business, owned: true),

@@ -30,52 +30,60 @@ class ProfileTab extends ConsumerWidget {
     final scenario = engine.scenarioOf(state);
     final (icon, color) = scenarioLook(scenario.id);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
       children: [
-        PanelRow(
-          key: const Key('scenario'),
-          icon: icon,
-          color: color,
-          title: scenario.name,
-          subtitle: scenario.hasGoal
-              ? '${engine.goalProgress(state)} · ${scenario.goalText}'
-              : scenario.goal,
-          onTap: () => showDetails(context, (context, ref) {
-            final s = ref.watch(gameControllerProvider);
-            final hard = engine.conditionsOf(s);
-            return DetailsCard(
+        _NetWorthCard(state: state, engine: engine),
+        const SizedBox(height: 12),
+        PanelCard(
+          children: [
+            PanelRow(
+              key: const Key('scenario'),
               icon: icon,
               color: color,
               title: scenario.name,
-              flavor: scenario.tagline,
-              description: scenario.hasGoal
-                  ? '${scenario.goalText}.${engine.goalDaysLeft(s) == null ? '' : ' If you miss it, this life is over.'}'
-                  : '${scenario.goal}.',
-              facts: [
-                if (scenario.hasGoal) ('Goal', engine.goalProgress(s)),
-                if (engine.goalDaysLeft(s) case final days?)
-                  ('Time left', '$days days'),
-                if (scenario.hasGoal)
-                  ('Reward', experiencePerTap(scenario.stars, engine.config)),
-              ],
-              note: hard.notes.isNotEmpty
-                  ? hard.notes.join('\n')
-                  : scenario.isHard
-                  ? 'The hard times are behind you.'
-                  : null,
-            );
-          }),
+              subtitle: scenario.hasGoal
+                  ? '${engine.goalProgress(state)} · ${scenario.goalText}'
+                  : scenario.goal,
+              onTap: () => showDetails(context, (context, ref) {
+                final s = ref.watch(gameControllerProvider);
+                final hard = engine.conditionsOf(s);
+                return DetailsCard(
+                  icon: icon,
+                  color: color,
+                  title: scenario.name,
+                  flavor: scenario.tagline,
+                  description: scenario.hasGoal
+                      ? '${scenario.goalText}.${engine.goalDaysLeft(s) == null ? '' : ' If you miss it, this life is over.'}'
+                      : '${scenario.goal}.',
+                  facts: [
+                    if (scenario.hasGoal) ('Goal', engine.goalProgress(s)),
+                    if (engine.goalDaysLeft(s) case final days?)
+                      ('Time left', '$days days'),
+                    if (scenario.hasGoal)
+                      (
+                        'Reward',
+                        experiencePerTap(scenario.stars, engine.config),
+                      ),
+                  ],
+                  note: hard.notes.isNotEmpty
+                      ? hard.notes.join('\n')
+                      : scenario.isHard
+                      ? 'The hard times are behind you.'
+                      : null,
+                );
+              }),
+            ),
+            if (engine.placeOf(state) case final place?)
+              PanelRow(
+                key: const Key('place'),
+                icon: Icons.signpost_rounded,
+                color: const Color(0xFF0369A1),
+                title: place.name,
+                subtitle: [for (final (line, _) in place.effects) line]
+                    .join(' · '),
+              ),
+          ],
         ),
-        if (engine.placeOf(state) case final place?)
-          PanelRow(
-            key: const Key('place'),
-            icon: Icons.signpost_rounded,
-            color: const Color(0xFF0369A1),
-            title: place.name,
-            subtitle: [for (final (line, _) in place.effects) line].join(' · '),
-          ),
-        const SizedBox(height: 8),
-        _NetWorthCard(state: state, engine: engine),
         for (final (title, rows) in profileSections(state, engine))
           _SectionCard(title: title, children: rows),
       ],
@@ -400,10 +408,10 @@ class _SectionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final (icon, color) = _looks[title] ?? (Icons.star_rounded, AppTheme.gold);
     return Container(
-      margin: const EdgeInsets.only(top: 12),
+      margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerLow,
+        color: panelCardColor(context),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
@@ -536,7 +544,7 @@ class _Tiles extends StatelessWidget {
       height: 58,
       padding: const EdgeInsets.symmetric(horizontal: 6),
       decoration: BoxDecoration(
-        color: colors.surfaceContainerLowest,
+        color: colors.surfaceContainerLow,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(

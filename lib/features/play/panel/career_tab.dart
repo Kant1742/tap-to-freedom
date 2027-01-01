@@ -56,104 +56,63 @@ class CareerTab extends ConsumerWidget {
         )
         .split(',');
     final next = career.nextRole;
-    final counting = [
-      for (final u in engine.config.upgrades)
-        if (u.unlockRoleIndex == roleIndex) u.name,
+    Widget row(UpgradeSpec u) => _UpgradeRow(
+      upgrade: u,
+      look: _looks[u.id] ?? (Icons.trending_up_rounded, AppTheme.gain),
+    );
+    final all = engine.config.upgrades;
+    final wanted = [
+      for (final u in all)
+        if (!maxed.contains(u.id)) u,
     ];
-
-    // What counts now comes first, what is finished goes last.
-    int rank(UpgradeSpec u) {
-      if (maxed.contains(u.id)) return 3;
-      if (u.unlockRoleIndex == roleIndex) return 0;
-      return u.unlockRoleIndex < roleIndex ? 1 : 2;
-    }
-
-    final upgrades = [
-      for (var r = 0; r <= 3; r++)
-        ...engine.config.upgrades.where((u) => rank(u) == r),
-    ];
+    final counting = wanted.where((u) => u.unlockRoleIndex == roleIndex);
+    final extra = wanted.where((u) => u.unlockRoleIndex < roleIndex);
+    final finished = all.where((u) => maxed.contains(u.id));
+    final levels = career.role.levels;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                next == null
-                    ? 'Top of the ladder. Executive options raise your level.'
-                    : 'Next role: ${next.name} in ${career.upgradesToNextRole} '
-                          '${career.upgradesToNextRole == 1 ? 'upgrade' : 'upgrades'}',
-                key: const Key('next-role'),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ),
-          ],
+        PanelCard(
+          key: const Key('next-role'),
+          title: next == null
+              ? 'Each one raises your level'
+              : 'Next role: ${next.name}',
+          note: next == null ? null : '${career.level - 1} of $levels upgrades',
+          progress: next == null ? null : (career.level - 1) / levels!,
+          children: [for (final u in counting) row(u)],
         ),
-        if (next != null) ...[
-          const SizedBox(height: 4),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: (career.level - 1) / career.role.levels!,
-              minHeight: 6,
-            ),
+        if (extra.isNotEmpty)
+          PanelCard(
+            title: 'More pay, no promotion',
+            children: [for (final u in extra) row(u)],
           ),
-          const SizedBox(height: 4),
-          Text.rich(
-            TextSpan(
+        for (var r = roleIndex + 1; r < careerLadder.length; r++)
+          if (wanted.any((u) => u.unlockRoleIndex == r))
+            PanelCard(
+              titleIcon: Icons.lock_rounded,
+              title: 'Opens at ${careerLadder[r].name}',
               children: [
-                const TextSpan(text: 'Only '),
-                ..._list(counting),
-                TextSpan(text: ' count toward ${next.name}.'),
+                for (final u in wanted)
+                  if (u.unlockRoleIndex == r) row(u),
               ],
             ),
-            key: const Key('counting-options'),
-            style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: Theme.of(context).colorScheme.outline),
-          ),
-        ],
-        for (final upgrade in upgrades)
-          _UpgradeRow(
-            upgrade: upgrade,
-            counts: upgrade.unlockRoleIndex == roleIndex,
-            look:
-                _looks[upgrade.id] ??
-                (Icons.trending_up_rounded, AppTheme.gain),
+        if (finished.isNotEmpty)
+          PanelCard(
+            title: 'Finished',
+            note: '${finished.length}',
+            children: [for (final u in finished) row(u)],
           ),
       ],
     );
-  }
-
-  /// "A", "A and B" or "A, B and C", with the names in green.
-  static List<TextSpan> _list(List<String> names) {
-    if (names.isEmpty) return const [TextSpan(text: 'no options')];
-    TextSpan name(String n) => TextSpan(
-      text: n,
-      style: const TextStyle(color: AppTheme.gain, fontWeight: FontWeight.w800),
-    );
-    return [
-      for (var i = 0; i < names.length; i++) ...[
-        if (i > 0) TextSpan(text: i == names.length - 1 ? ' and ' : ', '),
-        name(names[i]),
-      ],
-    ];
   }
 }
 
 class _UpgradeRow extends ConsumerWidget {
-  const _UpgradeRow({
-    required this.upgrade,
-    required this.look,
-    required this.counts,
-  });
+  const _UpgradeRow({required this.upgrade, required this.look});
 
   final UpgradeSpec upgrade;
 
-  /// Whether buying this moves the player toward the next role.
-  final bool counts;
   final (IconData, Color) look;
 
   @override
@@ -208,12 +167,11 @@ class _UpgradeRow extends ConsumerWidget {
     if (!unlocked) {
       return PanelRow(
         key: Key('locked-${upgrade.id}'),
-        icon: Icons.lock_outline_rounded,
+        icon: icon,
         color: color,
         dimmed: true,
         title: upgrade.name,
         subtitle: '+${rate.format()} per tap',
-        trailing: LockBadge(role),
         onTap: details,
       );
     }
@@ -223,11 +181,12 @@ class _UpgradeRow extends ConsumerWidget {
       icon: icon,
       color: color,
       title: upgrade.name,
-      titleColor: counts ? AppTheme.gain : null,
-      subtitle:
-          '+${rate.format()} per tap'
-          '${level > 0 ? ' · owned $level${upgrade.maxLevel == null ? '' : '/${upgrade.maxLevel}'}' : ''}'
-          '${counts ? '' : ' · no promotion'}',
+      titleNote: upgrade.maxLevel != null
+          ? '$level/${upgrade.maxLevel}'
+          : level > 0
+          ? '$level'
+          : null,
+      subtitle: '+${rate.format()} per tap',
       onTap: details,
       trailing: upgrade.maxLevel != null && level >= upgrade.maxLevel!
           ? const DoneBadge('Maxed')

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../application/game_controller.dart';
 import '../../../application/game_sounds.dart';
+import '../../../domain/game_engine.dart';
 import '../../../domain/skill.dart';
 import 'details_dialog.dart';
 import 'panel_row.dart';
@@ -29,24 +30,21 @@ class SkillsTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final engine = ref.watch(gameEngineProvider);
-    final style = Theme.of(context).textTheme.labelMedium?.copyWith(
-      fontWeight: FontWeight.w900,
-      color: Theme.of(context).colorScheme.outline,
-    );
-    Widget header(String text) => Padding(
-      padding: const EdgeInsets.only(top: 4, bottom: 2),
-      child: Text(text, style: style),
-    );
     final skills = engine.config.skills;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
       children: [
-        header('INVESTING'),
-        for (final skill in skills)
-          if (skill.group == SkillGroup.investing) _row(skill),
-        header('LIFE'),
-        for (final skill in skills)
-          if (skill.group == SkillGroup.life) _row(skill),
+        for (final (title, group) in const [
+          ('Investing', SkillGroup.investing),
+          ('Everyday life', SkillGroup.life),
+        ])
+          PanelCard(
+            title: title,
+            children: [
+              for (final skill in skills)
+                if (skill.group == group) _row(skill),
+            ],
+          ),
       ],
     );
   }
@@ -62,6 +60,16 @@ class _SkillRow extends ConsumerWidget {
 
   final SkillSpec skill;
   final (IconData, Color) look;
+
+  /// What it opens next, or what each level does. The window says it all.
+  String _short(GameEngine engine, int level) {
+    final parts = skill.effect.split('. ');
+    final closed = engine.config.investments.any(
+      (i) => i.skillId == skill.id && level < i.requiredSkillLevel,
+    );
+    final text = closed ? parts.last : parts.first;
+    return text.endsWith('.') ? text.substring(0, text.length - 1) : text;
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -95,12 +103,12 @@ class _SkillRow extends ConsumerWidget {
     }
 
     return PanelRow(
-      subtitleLines: 3,
       key: Key('skill-${skill.id}'),
       icon: icon,
       color: color,
-      title: '${skill.name} · $level/${skill.maxLevel}',
-      subtitle: skill.effect,
+      title: skill.name,
+      titleNote: '$level/${skill.maxLevel}',
+      subtitle: _short(engine, level),
       trailing: trailing,
       onTap: () => showDetails(context, (context, ref) {
         final s = ref.watch(gameControllerProvider);

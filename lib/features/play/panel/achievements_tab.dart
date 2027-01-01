@@ -41,25 +41,27 @@ class _AchievementsTabState extends ConsumerState<AchievementsTab> {
     final state = ref.watch(gameControllerProvider);
     final reached = state.achievements;
     final all = engine.achievements;
-    final ordered = [
-      ...all.where((a) => reached.contains(a.id)),
-      ...all.where((a) => !reached.contains(a.id)),
-    ];
-
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
       children: [
-        Text(
-          '${reached.length} of ${all.length} reached · tap one for details',
-          key: const Key('achievement-count'),
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-        for (final a in ordered)
-          _AchievementRow(
-            spec: a,
-            done: reached.contains(a.id),
-            value: a.measure(state, engine),
-          ),
+        for (final done in [true, false])
+          if (all.any((a) => reached.contains(a.id) == done))
+            PanelCard(
+              key: done ? const Key('achievement-count') : null,
+              title: done ? 'Reached' : 'Still to go',
+              note: done
+                  ? '${reached.length} of ${all.length}'
+                  : '${all.length - reached.length}',
+              children: [
+                for (final a in all)
+                  if (reached.contains(a.id) == done)
+                    _AchievementRow(
+                      spec: a,
+                      done: done,
+                      value: a.measure(state, engine),
+                    ),
+              ],
+            ),
       ],
     );
   }
@@ -111,21 +113,33 @@ class _AchievementRow extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final progress = done ? 1.0 : (value / spec.goal).clamp(0.0, 1.0);
     final iconColor = done ? AppTheme.gold : colors.outline;
+    if (done) {
+      return PanelRow(
+        key: Key('achievement-${spec.id}'),
+        icon: Icons.emoji_events_rounded,
+        color: AppTheme.gold,
+        title: spec.title,
+        subtitle: spec.description,
+        onTap: () => showAchievementDetails(context, spec),
+        trailing: const Icon(Icons.check_rounded, color: AppTheme.gain),
+      );
+    }
 
     return InkWell(
       key: Key('achievement-${spec.id}'),
       borderRadius: BorderRadius.circular(12),
       onTap: () => showAchievementDetails(context, spec),
-      child: SizedBox(
+      child: Container(
         height: PanelRow.height,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
         child: Row(
           children: [
             Container(
-              width: 42,
-              height: 42,
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
                 color: iconColor.withValues(alpha: 0.15),
-                shape: BoxShape.circle,
+                borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(
                 done ? Icons.emoji_events_rounded : Icons.lock_outline_rounded,

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme.dart';
 import '../../../application/game_controller.dart';
 import '../../../application/platform.dart';
 import 'achievements_tab.dart';
@@ -102,11 +103,11 @@ class _SectionSwitch extends ConsumerWidget {
     final colors = Theme.of(context).colorScheme;
     final news = newsSection(ref, tab);
     return Container(
-      height: 34,
+      height: 36,
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: colors.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(17),
+        color: colors.surfaceContainerHighest.withValues(alpha: 0.7),
+        borderRadius: BorderRadius.circular(18),
       ),
       child: Row(
         children: [
@@ -122,7 +123,7 @@ class _SectionSwitch extends ConsumerWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 6),
                   decoration: BoxDecoration(
                     color: i == selected ? colors.primary : null,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(15),
                   ),
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
@@ -167,7 +168,7 @@ class GamePanel extends ConsumerStatefulWidget {
   final double collapsedHeight;
   final double expandedHeight;
 
-  static const double headerHeight = 40;
+  static const double headerHeight = 50;
   static const double tabBarHeight = 60;
 
   /// The height that shows [rows] rows of a tab, header and tab bar
@@ -232,7 +233,9 @@ class _GamePanelState extends ConsumerState<GamePanel> {
       height: _expanded ? widget.expandedHeight : widget.collapsedHeight,
       child: Material(
         key: const Key('game-panel'),
-        color: colors.surfaceContainerLowest,
+        color: Theme.of(context).brightness == Brightness.light
+            ? const Color(0xFFF1F5F0)
+            : colors.surfaceContainerLow,
         elevation: 8,
         shadowColor: Colors.black26,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
@@ -249,7 +252,7 @@ class _GamePanelState extends ConsumerState<GamePanel> {
               child: SizedBox(
                 height: GamePanel.headerHeight,
                 child: Padding(
-                  padding: const EdgeInsets.only(left: 16, right: 4),
+                  padding: const EdgeInsets.only(left: 12, right: 4),
                   child: Row(
                     children: [
                       Expanded(
@@ -292,9 +295,24 @@ class _GamePanelState extends ConsumerState<GamePanel> {
                 key: const Key('panel-content'),
                 child: KeyedSubtree(
                   key: ValueKey((_tab, section)),
-                  child: _tab.opensLater
-                      ? LockedUntilLevel(tab: _tab, section: section)
-                      : _tab.build(section),
+                  // Every button in a row is the same size, so they line up.
+                  child: FilledButtonTheme(
+                    data: FilledButtonThemeData(
+                      style: FilledButton.styleFrom(
+                        minimumSize: rowButtonSize,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        shape: const StadiumBorder(),
+                        textStyle: const TextStyle(
+                          fontFamily: AppTheme.fontFamily,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    child: _tab.opensLater
+                        ? LockedUntilLevel(tab: _tab, section: section)
+                        : _tab.build(section),
+                  ),
                 ),
               ),
             ),
@@ -321,7 +339,7 @@ class _TabBar extends ConsumerWidget {
     return Container(
       height: GamePanel.tabBarHeight,
       decoration: BoxDecoration(
-        color: colors.surfaceContainer,
+        color: panelCardColor(context),
         border: Border(top: BorderSide(color: colors.outlineVariant)),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),

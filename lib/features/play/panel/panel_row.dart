@@ -9,6 +9,116 @@ import '../widgets/tap_field.dart';
 String capitalized(String text) =>
     text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
 
+/// A short fact in a row, such as a lightning bolt with "+20".
+typedef RowEffect = ({IconData? icon, Color? color, String text});
+
+/// Rows that belong together on one card, under their [title].
+class PanelCard extends StatelessWidget {
+  const PanelCard({
+    required this.children,
+    this.title,
+    this.note,
+    this.titleIcon,
+    this.progress,
+    super.key,
+  });
+
+  final String? title;
+  final IconData? titleIcon;
+
+  /// A short grey text across from the title, such as a count.
+  final String? note;
+
+  /// A bar under the title, from 0 to 1.
+  final double? progress;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (title != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+              child: Row(
+                children: [
+                  if (titleIcon != null) ...[
+                    Icon(titleIcon, size: 16, color: colors.outline),
+                    const SizedBox(width: 6),
+                  ],
+                  Expanded(
+                    child: Text(
+                      title!,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w900,
+                        color: titleIcon == null ? null : colors.outline,
+                      ),
+                    ),
+                  ),
+                  if (note != null)
+                    Text(
+                      note!,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: colors.outline,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          if (progress != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 7,
+                  color: AppTheme.gain,
+                ),
+              ),
+            ),
+          if (children.isNotEmpty)
+            Material(
+              color: panelCardColor(context),
+              borderRadius: BorderRadius.circular(18),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (i, child) in children.indexed) ...[
+                    if (i > 0)
+                      Divider(
+                        height: 1,
+                        thickness: 1,
+                        indent: 64,
+                        color: colors.outlineVariant.withValues(alpha: 0.45),
+                      ),
+                    child,
+                  ],
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Cards stand out from the panel behind them, in light and dark.
+Color panelCardColor(BuildContext context) {
+  final theme = Theme.of(context);
+  return theme.brightness == Brightness.light
+      ? theme.colorScheme.surfaceContainerLowest
+      : theme.colorScheme.surfaceContainerHigh;
+}
+
 /// One line of a panel tab: a round icon, a title with a detail line, and
 /// an action on the right.
 class PanelRow extends StatelessWidget {
@@ -23,8 +133,20 @@ class PanelRow extends StatelessWidget {
     this.onTap,
     this.titleColor,
     this.italicSubtitle = false,
+    this.titleNote,
+    this.effects,
+    this.highlighted = false,
     super.key,
   });
+
+  /// A small grey text after the title, such as a level "4/10".
+  final String? titleNote;
+
+  /// Shown instead of [subtitle], which still is what screen readers say.
+  final List<RowEffect>? effects;
+
+  /// Tints the row, for the one the player has chosen.
+  final bool highlighted;
 
   /// Shows the detail line in italics, for flavor text.
   final bool italicSubtitle;
@@ -48,18 +170,23 @@ class PanelRow extends StatelessWidget {
   final bool dimmed;
 
   /// The least height of one row, used to size the panel to three rows.
-  static const double height = 62;
+  static const double height = 60;
 
   @override
   Widget build(BuildContext context) {
     final iconColor = dimmed ? Theme.of(context).colorScheme.outline : color;
-    final row = _row(context, iconColor);
-    if (onTap == null) return row;
-    return InkWell(
-      borderRadius: BorderRadius.circular(12),
-      onTap: onTap,
-      child: row,
+    Widget row = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: _row(context, iconColor),
     );
+    if (highlighted) {
+      row = ColoredBox(
+        color: AppTheme.gain.withValues(alpha: 0.08),
+        child: row,
+      );
+    }
+    if (onTap == null) return row;
+    return InkWell(onTap: onTap, child: row);
   }
 
   Widget _row(BuildContext context, Color iconColor) {
@@ -69,11 +196,11 @@ class PanelRow extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            width: 42,
-            height: 42,
+            width: 40,
+            height: 40,
             decoration: BoxDecoration(
               color: iconColor.withValues(alpha: 0.15),
-              shape: BoxShape.circle,
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, color: iconColor, size: 22),
           ),
@@ -85,8 +212,21 @@ class PanelRow extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    title,
+                  Text.rich(
+                    TextSpan(
+                      text: title,
+                      children: [
+                        if (titleNote != null)
+                          TextSpan(
+                            text: '  $titleNote',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
+                              color: Theme.of(context).colorScheme.outline,
+                            ),
+                          ),
+                      ],
+                    ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -97,14 +237,17 @@ class PanelRow extends StatelessWidget {
                           : titleColor,
                     ),
                   ),
-                  Text(
-                    subtitle,
-                    maxLines: subtitleLines,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      fontStyle: italicSubtitle ? FontStyle.italic : null,
+                  if (effects != null)
+                    _Effects(effects!, label: subtitle, dimmed: dimmed)
+                  else
+                    Text(
+                      subtitle,
+                      maxLines: subtitleLines,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        fontStyle: italicSubtitle ? FontStyle.italic : null,
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
@@ -115,6 +258,58 @@ class PanelRow extends StatelessWidget {
     );
   }
 }
+
+/// The facts of a row in one line, each with its icon.
+class _Effects extends StatelessWidget {
+  const _Effects(this.effects, {required this.label, required this.dimmed});
+
+  final List<RowEffect> effects;
+  final String label;
+  final bool dimmed;
+
+  @override
+  Widget build(BuildContext context) {
+    final outline = Theme.of(context).colorScheme.outline;
+    return Semantics(
+      label: label,
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 2),
+        child: Wrap(
+          spacing: 10,
+          runSpacing: 2,
+          children: [
+            for (final e in effects)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (e.icon != null) ...[
+                    Icon(e.icon, size: 15, color: dimmed ? outline : e.color),
+                    const SizedBox(width: 2),
+                  ],
+                  Flexible(
+                    child: Text(
+                      e.text,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: dimmed || e.icon == null
+                            ? outline
+                            : Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The least size of a row's button, so the buttons line up.
+const Size rowButtonSize = Size(88, 38);
 
 /// The gold "pay with game money" button.
 class PriceButton extends StatelessWidget {
@@ -134,6 +329,7 @@ class PriceButton extends StatelessWidget {
     Key? key,
   }) : this(
          label: price.formatCompact(),
+         icon: null,
          onPressed: onPressed,
          worksWhenOff: true,
          key: key,
@@ -165,7 +361,14 @@ class PriceButton extends StatelessWidget {
     final style = FilledButton.styleFrom(
       backgroundColor: AppTheme.gold,
       foregroundColor: const Color(0xFF5A3A00),
-      padding: const EdgeInsets.symmetric(horizontal: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      minimumSize: rowButtonSize,
+      tapTargetSize: MaterialTapTargetSize.padded,
+      textStyle: const TextStyle(
+        fontFamily: AppTheme.fontFamily,
+        fontSize: 15,
+        fontWeight: FontWeight.w900,
+      ),
     );
     if (icon == null) {
       return FilledButton(
@@ -218,7 +421,7 @@ class _PressScaleState extends State<PressScale> {
   }
 }
 
-/// A small pill that says something is done, like "Owned".
+/// Says that something is done, like "Owned".
 class DoneBadge extends StatelessWidget {
   const DoneBadge(this.label, {super.key});
 
@@ -226,12 +429,8 @@ class DoneBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: AppTheme.gain.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(20),
-      ),
+    return Padding(
+      padding: const EdgeInsets.only(right: 4),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -250,7 +449,7 @@ class DoneBadge extends StatelessWidget {
   }
 }
 
-/// A grey pill with a lock, saying what opens something, like "Junior".
+/// A lock and what opens something, like "Junior".
 class LockBadge extends StatelessWidget {
   const LockBadge(this.label, {this.icon = Icons.lock_rounded, super.key});
 
@@ -260,12 +459,8 @@ class LockBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(20),
-      ),
+    return Padding(
+      padding: const EdgeInsets.only(right: 4),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

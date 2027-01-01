@@ -73,25 +73,6 @@ const Map<VentureGroup, Color> _colors = {
   VentureGroup.dream: Color(0xFFEC4899),
 };
 
-/// A small grey heading between rows.
-class PanelHeading extends StatelessWidget {
-  const PanelHeading(this.text, {super.key});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 8, bottom: 2),
-    child: Text(
-      text.toUpperCase(),
-      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-        fontWeight: FontWeight.w900,
-        color: Theme.of(context).colorScheme.outline,
-      ),
-    ),
-  );
-}
-
 /// The ventures of one group under their heading: what can be bought now
 /// and the next locked one, or with [owned] what the player has. The rest
 /// stays a surprise.
@@ -130,10 +111,10 @@ class VentureSection extends ConsumerWidget {
       ],
     ];
     if (rows.isEmpty) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return PanelCard(
+      title: owned ? group.title : group.offer,
+      note: owned ? '${rows.length}' : null,
       children: [
-        PanelHeading(owned ? group.title : group.offer),
         for (final v in rows) VentureRow(venture: v, key: ValueKey(v.id)),
       ],
     );
@@ -144,7 +125,7 @@ class VentureSection extends ConsumerWidget {
 String _effect(GameEngine engine, GameState s, VentureSpec v) =>
     switch (v.group) {
       VentureGroup.team =>
-        'Earns ${engine.teamIncome(s, v.tapsPer100Days).format()} a day',
+        '+${engine.teamIncome(s, v.tapsPer100Days).format()} a day',
       VentureGroup.business => '+${engine.businessIncome(s, v).format()} a day',
       VentureGroup.dream =>
         '${signedPerMonth(v.happinessPerDay)} happiness a month',
@@ -195,8 +176,16 @@ class VentureRow extends ConsumerWidget {
       color: color,
       dimmed: !owned && !open,
       title: v.name,
-      subtitleLines: 3,
-      subtitle: '$effect · ${v.description}',
+      subtitle: effect,
+      effects: v.group == VentureGroup.dream
+          ? [
+              (
+                icon: Icons.sentiment_satisfied_rounded,
+                color: happinessColor,
+                text: '${signedPerMonth(v.happinessPerDay)} a month',
+              ),
+            ]
+          : null,
       trailing: owned
           ? DoneBadge(v.group == VentureGroup.team ? 'Hired' : 'Yours')
           : !open
@@ -285,62 +274,72 @@ class ProjectSection extends ConsumerWidget {
       final days =
           (project.untilMinute - s.elapsedMinutes) ~/ GameConfig.minutesPerDay;
       final late = days * 100 < project.size.days * 25;
-      return Padding(
-        key: const Key('project-running'),
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+      return PanelCard(
+        title: 'Your project',
+        children: [
+          Padding(
+            key: const Key('project-running'),
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.assignment_rounded, color: _color, size: 22),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    project.nameAfter(s.story.projectsDone),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.assignment_rounded,
+                      color: _color,
+                      size: 22,
                     ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        project.nameAfter(s.story.projectsDone),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '+${project.pay.formatCompact()}',
+                      style: const TextStyle(
+                        color: AppTheme.gain,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(5),
+                  child: LinearProgressIndicator(
+                    value: project.progress,
+                    minHeight: 10,
+                    color: _color,
+                    backgroundColor: _color.withValues(alpha: 0.18),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(height: 4),
                 Text(
-                  '+${project.pay.formatCompact()}',
-                  style: const TextStyle(
-                    color: AppTheme.gain,
-                    fontWeight: FontWeight.w900,
+                  '$tapsLeft ${tapsLeft == 1 ? 'tap' : 'taps'} to go · '
+                  '$days ${days == 1 ? 'day' : 'days'} left',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: late ? AppTheme.loss : null,
+                    fontWeight: late ? FontWeight.w800 : null,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 6),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(5),
-              child: LinearProgressIndicator(
-                value: project.progress,
-                minHeight: 10,
-                color: _color,
-                backgroundColor: _color.withValues(alpha: 0.18),
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              '$tapsLeft ${tapsLeft == 1 ? 'tap' : 'taps'} to go · '
-              '$days ${days == 1 ? 'day' : 'days'} left',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: late ? AppTheme.loss : null,
-                fontWeight: late ? FontWeight.w800 : null,
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       );
     }
     final role = engine.roleIndex(s);
-    return Column(
+    return PanelCard(
+      title: 'Projects',
       children: [
         for (final size in engine.projectSizes(s))
           PanelRow(
@@ -349,7 +348,7 @@ class ProjectSection extends ConsumerWidget {
             title: projectName(role, size, s.story.projectsDone),
             subtitle:
                 '${size.taps} taps in ${size.days} days · '
-                '+${engine.projectPay(s, size).formatCompact()} bonus',
+                '+${engine.projectPay(s, size).formatCompact()}',
             trailing: FilledButton.tonal(
               key: Key('project-${size.name}'),
               onPressed: () =>
@@ -423,10 +422,7 @@ class DealSection extends ConsumerWidget {
           ),
       ];
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [const PanelHeading('Deals'), ...rows],
-    );
+    return PanelCard(title: 'Deals', children: rows);
   }
 }
 
@@ -447,25 +443,29 @@ class RetireRow extends ConsumerWidget {
     );
     if (age < _shownFromAge) return const SizedBox.shrink();
     final c = engine.config;
-    return PanelRow(
-      key: const Key('retire-row'),
-      icon: Icons.beach_access_rounded,
-      color: AppTheme.gold,
-      title: 'Retire',
-      subtitle: ready
-          ? free
-                ? 'You made it. Stop any time'
-                : 'You worked long enough. Stop any time'
-          : free
-          ? 'You are free. Opens at age ${c.retireAge}'
-          : 'From ${c.retireAge} if passive income covers your costs',
-      trailing: ready
-          ? FilledButton(
-              key: const Key('retire'),
-              onPressed: () => _confirm(context, ref),
-              child: const Text('Retire'),
-            )
-          : LockBadge(free ? 'Age ${c.retireAge}' : 'Not yet'),
+    return PanelCard(
+      children: [
+        PanelRow(
+          key: const Key('retire-row'),
+          icon: Icons.beach_access_rounded,
+          color: AppTheme.gold,
+          title: 'Retire',
+          subtitle: ready
+              ? free
+                    ? 'You made it. Stop any time'
+                    : 'You worked long enough. Stop any time'
+              : free
+              ? 'You are free. Opens at age ${c.retireAge}'
+              : 'From ${c.retireAge} if passive income covers your costs',
+          trailing: ready
+              ? FilledButton(
+                  key: const Key('retire'),
+                  onPressed: () => _confirm(context, ref),
+                  child: const Text('Retire'),
+                )
+              : LockBadge(free ? 'Age ${c.retireAge}' : 'Not yet'),
+        ),
+      ],
     );
   }
 
