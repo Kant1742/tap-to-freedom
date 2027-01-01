@@ -68,11 +68,11 @@ or too fast.
 
 | At 1.2 taps a second | Reached after |
 | --- | --- |
-| Junior | 4 minutes |
-| Middle | 12 minutes |
-| Senior | 46 minutes |
-| Partner | 1 h 49 min |
-| General Partner | 3 h 54 min |
+| Junior | 3 minutes |
+| Middle | 11 minutes |
+| Senior | 44 minutes |
+| Partner | 1 h 46 min |
+| General Partner | 3 h 48 min |
 | Executive | more than 8 hours |
 
 Try it yourself: `dart run tool/balance_sim.dart 1.2`

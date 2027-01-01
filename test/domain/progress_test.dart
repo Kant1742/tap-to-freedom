@@ -76,19 +76,19 @@ void main() {
       },
     );
 
-    test('offers are 2x to 50x, small ones common and big ones rare', () {
+    test('offers are 4x to 100x, small ones common and big ones rare', () {
       var s = engine.newGame(seed: 9);
       final offers = <int>[];
       for (var i = 0; i < 400; i++) {
         s = engine.skipGig(s.copyWith(lastGigMinute: null));
         offers.add(s.gigMultiplier);
       }
-      expect(offers.every((m) => m >= 2 && m <= 50), isTrue);
+      expect(offers.every((m) => m >= 4 && m <= 100), isTrue);
       final average = offers.reduce((a, b) => a + b) / offers.length;
-      expect(average, closeTo(14, 3));
+      expect(average, closeTo(28, 6));
       expect(
-        offers.where((m) => m <= 10).length,
-        greaterThan(offers.where((m) => m >= 40).length * 3),
+        offers.where((m) => m <= 20).length,
+        greaterThan(offers.where((m) => m >= 80).length * 3),
       );
     });
 

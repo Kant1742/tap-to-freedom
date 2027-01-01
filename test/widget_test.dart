@@ -1259,6 +1259,30 @@ void main() {
     expect(find.byKey(const Key('team-notice')), findsNothing);
   });
 
+  testWidgets('a stopped team is said by the character, not in the income', (
+    tester,
+  ) async {
+    const engine = GameEngine(GameConfig());
+    final fresh = engine.newGame();
+    final hired = fresh.copyWith(
+      elapsedMinutes: 200 * GameConfig.minutesPerDay,
+      upgradeLevels: levelsFor(2, engine.config.upgrades),
+      story: fresh.story.copyWith(
+        ventures: {'assistant'},
+        lastWorkMinute: 100 * GameConfig.minutesPerDay,
+      ),
+    );
+    await startApp(tester, saved: hired, engine: engine);
+    expect(find.text('Your team stopped. Tap to work'), findsOneWidget);
+    await tester.tap(find.byType(Character));
+    await tester.pump();
+    expect(find.text('Your team stopped. Tap to work'), findsNothing);
+    // Back at work, the team still is not in the income.
+    expect(find.text('Income / day'), findsOneWidget);
+    expect(find.text(r'$0.00'), findsOneWidget);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('two real minutes to answer an event, in its window too', (
     tester,
   ) async {

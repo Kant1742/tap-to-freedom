@@ -4,8 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme.dart';
 import '../../../application/game_controller.dart';
 import '../../../domain/money.dart';
-import '../../../domain/story_rules.dart';
-import '../../../domain/venture.dart';
 import '../work_feedback.dart';
 import 'life_bars.dart';
 
@@ -29,10 +27,6 @@ class MoneySummary extends ConsumerWidget {
     final freeDays = engine.freeDaysLeft(state);
     final halfDays = engine.halfPaidDaysLeft(state);
     final inDebt = state.balance.isNegative;
-    final team = engine.teamIncomePerDay(state);
-    final teamStopped =
-        engine.isTeamIdle(state) &&
-        engine.ownedVentures(state, VentureGroup.team).isNotEmpty;
 
     return Column(
       children: [
@@ -113,12 +107,8 @@ class MoneySummary extends ConsumerWidget {
             _Tile(
               icon: Icons.savings_rounded,
               color: const Color(0xFF3B82F6),
-              label: teamStopped
-                  ? 'Team stopped: tap'
-                  : team > Money.zero
-                  ? 'Income + team / day'
-                  : 'Income / day',
-              value: (engine.passiveIncomePerDay(state) + team).format(),
+              label: 'Income / day',
+              value: engine.passiveIncomePerDay(state).format(),
             ),
             const SizedBox(width: 8),
             _Tile(

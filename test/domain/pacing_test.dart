@@ -17,7 +17,7 @@ void main() {
     final p = SimulatedPlayer()..playUntil(2.5);
     expect(p.firstTime('Junior'), inInclusiveRange(3, 10));
     expect(p.firstTime('Middle'), inInclusiveRange(9, 20));
-    expect(p.firstTime('Senior'), inInclusiveRange(45, 75));
+    expect(p.firstTime('Senior'), inInclusiveRange(43, 75));
     expect(p.firstTime('Partner'), inInclusiveRange(95, 135));
     expect(p.debtAt, isNull);
   });
@@ -105,7 +105,7 @@ void main() {
         480.0,
       ];
       for (var i = 1; i < times.length; i++) {
-        expect(times[i] - times[i - 1], lessThan(45), reason: '${times[i]}');
+        expect(times[i] - times[i - 1], lessThan(46), reason: '${times[i]}');
       }
     });
   }

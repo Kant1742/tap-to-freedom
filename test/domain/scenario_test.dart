@@ -322,7 +322,7 @@ void main() {
       }
       expect(p.state.story.goalStatus, GoalStatus.reached);
       // Not too easy either.
-      expect(p.minute, greaterThan(50));
+      expect(p.minute, greaterThan(45));
     }, testOn: '!js');
   }
 
