@@ -175,4 +175,22 @@ void main() {
     final next = engine.advance(high, day);
     expect(next.life.happiness < 90 * p, isTrue);
   });
+
+  test('everything bought again and again costs more every time', () {
+    const real = GameEngine(GameConfig());
+    for (final b in real.config.boosters) {
+      if (b.kind == BoosterKind.upgrade || b.price == Money.zero) continue;
+      var last = Money.zero;
+      for (var bought = 0; bought < 50; bought++) {
+        final now = b.priceAfter(bought);
+        expect(now, greaterThan(last), reason: '${b.id} after $bought');
+        last = now;
+      }
+    }
+    final rich = real.newGame().copyWith(balance: const Money.dollars(9999));
+    final price = real.boosterPrice(rich, coffeeId);
+    final after = real.useBooster(rich, coffeeId);
+    expect(after.life.boosterBuys, {coffeeId: 1});
+    expect(real.boosterPrice(after, coffeeId), greaterThan(price));
+  });
 }

@@ -289,8 +289,8 @@ const List<AchievementSpec> defaultAchievements = [
     id: 'free',
     title: 'Freedom in sight',
     description:
-        'Earn enough passive income to cover all your living costs, '
-        'so you could live without working.',
+        'Turn your result without working positive: passive income that '
+        'covers all your living costs.',
     measure: _coverage,
     goal: 100,
     unit: MeasureUnit.percent,

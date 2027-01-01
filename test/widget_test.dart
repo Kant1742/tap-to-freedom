@@ -1227,6 +1227,80 @@ void main() {
     expect(find.byKey(const Key('life-event')), findsNothing);
   });
 
+  testWidgets('the first hire says when the team stops, the second does not', (
+    tester,
+  ) async {
+    const engine = GameEngine(GameConfig());
+    await startApp(
+      tester,
+      saved: engine.newGame().copyWith(
+        balance: const Money.dollars(100000),
+        upgradeLevels: levelsFor(2, engine.config.upgrades),
+      ),
+      engine: engine,
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byKey(const Key('balance'))),
+    );
+    final game = container.read(gameControllerProvider.notifier);
+    game.buyVenture('assistant');
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(const Key('team-notice')), findsOneWidget);
+    expect(find.textContaining('do not tap for 30 days'), findsOneWidget);
+    // The time on screen counts from the end of its entrance.
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 7));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('team-notice')), findsNothing);
+    game.buyVenture('specialist');
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(const Key('team-notice')), findsNothing);
+  });
+
+  testWidgets('two real minutes to answer an event, in its window too', (
+    tester,
+  ) async {
+    await startApp(
+      tester,
+      saved: funded.copyWith(story: const StoryState(pendingEvent: 'wallet')),
+      engine: const GameEngine(GameConfig()),
+    );
+    expect(find.textContaining('2:00'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 30));
+    expect(find.textContaining('1:30'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('life-event')));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(seconds: 85));
+    expect(find.byKey(const Key('event-choice-0')), findsOneWidget);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(find.text('Time is up: Keep the cash'), findsOneWidget);
+    expect(find.text('Easy money. You sleep badly.'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('event-done')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('life-event')), findsNothing);
+  });
+
+  testWidgets('an event nobody opens ends by itself and says how', (
+    tester,
+  ) async {
+    await startApp(
+      tester,
+      saved: funded.copyWith(story: const StoryState(pendingEvent: 'wallet')),
+      engine: const GameEngine(GameConfig()),
+    );
+    await tester.pump(const Duration(seconds: 119));
+    expect(find.byKey(const Key('life-event')), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(find.byKey(const Key('life-event')), findsNothing);
+    expect(find.textContaining('A lost wallet: time is up.'), findsOneWidget);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('a project is started and moves with every tap', (tester) async {
     await startApp(
       tester,

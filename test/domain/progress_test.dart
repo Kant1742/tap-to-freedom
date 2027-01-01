@@ -92,7 +92,14 @@ void main() {
       );
     });
 
-    test('can be skipped: nothing paid, the next one comes a week later', () {
+    test('can be skipped: nothing paid, and the next one comes sooner', () {
+      const real = GameEngine(GameConfig());
+      final skipped = real.skipGig(real.newGame());
+      expect(real.minutesUntilGig(skipped), 15 * GameConfig.minutesPerDay);
+      expect(
+        real.minutesUntilGig(real.doGig(real.newGame())),
+        90 * GameConfig.minutesPerDay,
+      );
       final s = engine.skipGig(engine.newGame());
       expect(s.balance, engine.newGame().balance);
       expect(s.stats.gigs, 0);

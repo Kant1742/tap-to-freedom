@@ -32,6 +32,7 @@ final class GameConfig {
     this.marketWiggleBp = 600,
     this.items = defaultItems,
     this.gigCooldownDays = 90,
+    this.gigSkipDays = 15,
     this.gigMinMultiplier = 2,
     this.gigMaxMultiplier = 50,
     this.wealthMilestones = defaultWealthMilestones,
@@ -96,6 +97,7 @@ final class GameConfig {
     this.ventures = defaultVentures,
     this.ventureResalePercent = 80,
     this.taxPercentPerLevel = 3,
+    this.teamAloneDays = 30,
     this.partnerHappiness = lifePoint ~/ 60,
     this.kidsHappiness = lifePoint ~/ 80,
     this.kidsCostPerDay = const Money.dollars(14),
@@ -105,6 +107,7 @@ final class GameConfig {
     this.firstEventDay = 60,
     this.eventEveryDays = const [110, 130, 150, 180, 200, 210, 220],
     this.eventRepeatGap = 14,
+    this.eventAnswerSeconds = 120,
     this.eventsBeforeSchool = 3,
     this.retireAge = 50,
     this.retireAnywayAge = 65,
@@ -169,8 +172,9 @@ final class GameConfig {
   /// One-time purchases.
   final List<OneTimeItemSpec> items;
 
-  /// Days between gigs.
+  /// Days until the next offer after doing a gig, and after skipping one.
   final int gigCooldownDays;
+  final int gigSkipDays;
 
   /// Each gig pays a random number of taps of work, from the smallest to
   /// the biggest multiplier; big ones are rare.
@@ -330,6 +334,10 @@ final class GameConfig {
   /// Extra business income per level of the Tax skill, in percent.
   final int taxPercentPerLevel;
 
+  /// The team stops earning this many days after the player's last tap (two
+  /// minutes of play), so living without work takes passive income.
+  final int teamAloneDays;
+
   /// Happiness a day from a partner and from children, in life points, and
   /// what children at home cost before inflation and lifestyle.
   final int partnerHappiness;
@@ -346,6 +354,10 @@ final class GameConfig {
   final int firstEventDay;
   final List<int> eventEveryDays;
   final int eventRepeatGap;
+
+  /// Real seconds the player has to answer a life event. After that the last
+  /// free choice happens by itself.
+  final int eventAnswerSeconds;
 
   /// Life events between the birth of a child and its first day at school.
   final int eventsBeforeSchool;

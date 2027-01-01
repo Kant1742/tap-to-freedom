@@ -133,14 +133,20 @@ extension StoryRules on GameEngine {
     VentureGroup.business,
   ).fold(Money.zero, (sum, v) => sum + businessIncome(s, v));
 
+  /// Whether the team has stopped because the player has not worked lately.
+  bool isTeamIdle(GameState s) =>
+      s.elapsedMinutes - s.story.lastWorkMinute >
+      config.teamAloneDays * GameConfig.minutesPerDay;
+
   /// The team's work a day, in hundredths of a tap.
-  int teamWorkPerDay(GameState s) =>
-      ownedVentures(
-        s,
-        VentureGroup.team,
-      ).fold(0, (sum, v) => sum + v.tapsPer100Days) *
-      workPercent(s) ~/
-      100;
+  int teamWorkPerDay(GameState s) => isTeamIdle(s)
+      ? 0
+      : ownedVentures(
+              s,
+              VentureGroup.team,
+            ).fold(0, (sum, v) => sum + v.tapsPer100Days) *
+            workPercent(s) ~/
+            100;
 
   Money teamIncome(GameState s, int tapsPer100Days) =>
       Money.cents(usualRatePerClick(s).cents * tapsPer100Days ~/ 100);
@@ -483,8 +489,8 @@ extension StoryRules on GameEngine {
 
   // The end of a day ---------------------------------------------------------
 
-  /// Pays the team and the businesses, moves the project and the deal, and
-  /// may bring a life event.
+  /// Pays the team and the businesses, closes a late project, settles the
+  /// deal, and may bring a life event. Only taps move a project forward.
   GameState storyDay(GameState s) {
     var next = s;
     final team = teamIncomePerDay(s);
@@ -499,7 +505,6 @@ extension StoryRules on GameEngine {
         ),
       );
     }
-    next = workOnProject(next, teamWorkPerDay(next));
     final project = next.story.project;
     if (project != null && next.elapsedMinutes >= project.untilMinute) {
       next = _cheer(

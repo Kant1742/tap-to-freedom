@@ -99,6 +99,9 @@ final class LifeEventSpec {
   final String text;
   final List<EventChoice> choices;
 
+  /// The answer that happens by itself when time is up: the last free one.
+  int get lateChoice => choices.lastIndexWhere((c) => c.costTaps == 0);
+
   /// When it can happen: from this role and in this age range, with every
   /// flag of [needs] and none of [without].
   final int minRole;
@@ -349,7 +352,7 @@ const List<LifeEventSpec> defaultEvents = [
         EventOutcome(
           'Half a year of smaller checks.',
           effect: _less,
-          effectPercent: 15,
+          effectPercent: 30,
           effectDays: 180,
         ),
       ]),

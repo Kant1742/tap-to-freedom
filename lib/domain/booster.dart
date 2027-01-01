@@ -57,6 +57,7 @@ final class BoosterSpec {
     this.limit,
     this.limitDays = 1,
     this.energyCost = 0,
+    this.priceSteadiness = 0,
     this.energyGains = const [],
     this.fullEnergy = false,
     this.happinessGains = const [],
@@ -80,6 +81,21 @@ final class BoosterSpec {
   final String description;
   final Money price;
   final int unlockRoleIndex;
+
+  /// How slowly the price climbs with every purchase: it doubles after about
+  /// 0.4 times this many, and is 4 times as high after this many. About as
+  /// many as can be used in 90 days, so the price keeps up with a career.
+  /// 0 for a price that only follows inflation.
+  final int priceSteadiness;
+
+  /// What it costs after [bought] purchases, before inflation.
+  Money priceAfter(int bought, [Money? base]) {
+    final start = base ?? price;
+    final steady = priceSteadiness;
+    if (steady == 0) return start;
+    final part = steady + bought;
+    return Money.cents(start.cents * part * part ~/ (steady * steady));
+  }
 
   /// How many times it can be used per [limitDays] (a calendar day when 1,
   /// otherwise the last [limitDays] days); null for no limit. Upgrades are
@@ -156,6 +172,7 @@ const List<BoosterSpec> defaultBoosters = [
         'A quick lift. The second and third cups help less, and a crash '
         'slows energy refill by 25% for a day and a half.',
     price: Money.dollars(20),
+    priceSteadiness: 40,
     limit: 3,
     limitDays: 7,
     energyGains: [20 * _p, 12 * _p, 6 * _p],
@@ -169,6 +186,7 @@ const List<BoosterSpec> defaultBoosters = [
     name: 'Energy drink',
     description: 'A big jolt of energy. Your heart is not a fan.',
     price: Money.dollars(25),
+    priceSteadiness: 13,
     limit: 1,
     limitDays: 7,
     energyGains: [30 * _p],
@@ -180,6 +198,7 @@ const List<BoosterSpec> defaultBoosters = [
     name: 'Candy',
     description: 'Sugar makes you happy, a bit less with every piece.',
     price: Money.dollars(12),
+    priceSteadiness: 40,
     limit: 3,
     limitDays: 7,
     happinessGains: [3 * _p ~/ 10, 15 * _p ~/ 100, 5 * _p ~/ 100],
@@ -191,6 +210,7 @@ const List<BoosterSpec> defaultBoosters = [
     name: 'Pizza night',
     description: 'Greasy, cheesy and worth it.',
     price: Money.dollars(60),
+    priceSteadiness: 13,
     unlockRoleIndex: 1,
     limit: 1,
     limitDays: 7,
@@ -203,6 +223,7 @@ const List<BoosterSpec> defaultBoosters = [
     name: 'Vitamins',
     description: 'A six-month supply. Health falls 10% slower while it lasts.',
     price: Money.dollars(90),
+    priceSteadiness: 2,
     effect: TimedEffectKind.healthSlower,
     effectPercent: 10,
     effectMinutes: 180 * _day,
@@ -213,6 +234,7 @@ const List<BoosterSpec> defaultBoosters = [
     name: 'Spa day',
     description: 'Massage, sauna, silence. You come back a new person.',
     price: Money.dollars(400),
+    priceSteadiness: 3,
     unlockRoleIndex: 3,
     limit: 1,
     limitDays: 30,
@@ -249,6 +271,7 @@ const List<BoosterSpec> defaultBoosters = [
     name: 'Gym session',
     description: 'Lift things, feel good: health falls 25% slower for a month.',
     price: Money.dollars(40),
+    priceSteadiness: 9,
     limit: 3,
     limitDays: 30,
     energyCost: 25 * _p,
@@ -276,6 +299,7 @@ const List<BoosterSpec> defaultBoosters = [
     name: 'See friends',
     description: 'Drinks, stories and laughs.',
     price: Money.dollars(60),
+    priceSteadiness: 9,
     limit: 3,
     limitDays: 30,
     energyCost: 10 * _p,
@@ -289,6 +313,7 @@ const List<BoosterSpec> defaultBoosters = [
         'The doctor catches problems early: health falls 20% slower for '
         'a year.',
     price: Money.dollars(300),
+    priceSteadiness: 2,
     limit: 1,
     limitDays: 365,
     effect: TimedEffectKind.healthSlower,

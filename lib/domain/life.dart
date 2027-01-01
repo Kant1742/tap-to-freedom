@@ -260,6 +260,7 @@ final class LifeState {
     this.debtDays = 0,
     this.happinessTrend = 0,
     this.boosterUses = const {},
+    this.boosterBuys = const {},
     this.effects = const [],
     this.upgrades = const {},
     this.upgradesOff = const {},
@@ -297,6 +298,10 @@ final class LifeState {
   /// still count toward a limit are kept.
   final Map<String, List<int>> boosterUses;
 
+  /// How many times each booster was paid for in this life, by id; every
+  /// time makes the next one more expensive.
+  final Map<String, int> boosterBuys;
+
   /// Timed effects still running or not yet cleared.
   final List<TimedEffect> effects;
 
@@ -320,6 +325,7 @@ final class LifeState {
     int? debtDays,
     int? happinessTrend,
     Map<String, List<int>>? boosterUses,
+    Map<String, int>? boosterBuys,
     List<TimedEffect>? effects,
     Set<String>? upgrades,
     Set<String>? upgradesOff,
@@ -342,6 +348,9 @@ final class LifeState {
               e.key: List<int>.unmodifiable(e.value),
           })
         : this.boosterUses,
+    boosterBuys: boosterBuys != null
+        ? Map.unmodifiable(boosterBuys)
+        : this.boosterBuys,
     effects: effects != null ? List.unmodifiable(effects) : this.effects,
     upgrades: upgrades != null ? Set.unmodifiable(upgrades) : this.upgrades,
     upgradesOff: upgradesOff != null
@@ -366,6 +375,8 @@ final class LifeState {
       other.debtDays == debtDays &&
       other.happinessTrend == happinessTrend &&
       _sameUses(other.boosterUses, boosterUses) &&
+      other.boosterBuys.length == boosterBuys.length &&
+      other.boosterBuys.entries.every((e) => boosterBuys[e.key] == e.value) &&
       _sameList(other.effects, effects) &&
       other.upgrades.length == upgrades.length &&
       other.upgrades.containsAll(upgrades) &&
@@ -404,6 +415,9 @@ final class LifeState {
       boosterUses.entries.map(
         (e) => Object.hash(e.key, Object.hashAll(e.value)),
       ),
+    ),
+    Object.hashAllUnordered(
+      boosterBuys.entries.map((e) => Object.hash(e.key, e.value)),
     ),
     Object.hashAll(effects),
     Object.hashAllUnordered(upgrades),
