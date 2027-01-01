@@ -218,7 +218,8 @@ class PanelRow extends StatelessWidget {
                       children: [
                         if (titleNote != null)
                           TextSpan(
-                            text: '  $titleNote',
+                            // Never broken over two lines.
+                            text: '  ${titleNote!.replaceAll(' ', '\u00A0')}',
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w800,
