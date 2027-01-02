@@ -12,6 +12,7 @@ import 'details_dialog.dart';
 import 'news.dart';
 import 'panel_row.dart';
 import 'venture_rows.dart';
+import '../../../l10n/tr.dart';
 
 /// Work beyond the daily job: a gig now and then, projects with a
 /// deadline, the team, and tools bought once.
@@ -21,9 +22,9 @@ class JobsTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
-    children: const [
-      PanelCard(title: 'Weekend gig', children: [_GigRow()]),
-      ProjectSection(),
+    children: [
+      PanelCard(title: tr('Weekend gig'), children: [const _GigRow()]),
+      const ProjectSection(),
     ],
   );
 }
@@ -54,14 +55,14 @@ class TeamToolsTab extends ConsumerWidget {
       children: [
         if (wanted.isNotEmpty)
           PanelCard(
-            title: 'Tools to buy',
+            title: tr('Tools to buy'),
             children: [for (final item in wanted) row(item)],
           ),
         const VentureSection(VentureGroup.team),
         const VentureSection(VentureGroup.team, owned: true),
         if (bought.isNotEmpty)
           PanelCard(
-            title: 'Your tools',
+            title: tr('Your tools'),
             note: '${bought.length}',
             children: [for (final item in bought) row(item)],
           ),
@@ -80,7 +81,7 @@ class _GigRow extends ConsumerWidget {
     final offer = last == null
         ? 0
         : (last ~/ GameConfig.minutesPerDay + cooldownDays) ~/ stepDays;
-    return gigNames[offer % gigNames.length];
+    return tr(gigNames[offer % gigNames.length]);
   }
 
   static const Color _orange = Color(0xFFF97316);
@@ -110,16 +111,22 @@ class _GigRow extends ConsumerWidget {
       key: const Key('gig'),
       icon: Icons.emoji_people_rounded,
       color: _orange,
-      title: ready ? name : 'Weekend gig',
+      title: ready ? name : tr('Weekend gig'),
       subtitle: ready
-          ? '+${pay.formatCompact()}, as much as $taps taps'
-          : 'Next gig in $daysLeft ${daysLeft == 1 ? 'day' : 'days'}',
+          ? tr('+{pay}, as much as {taps} taps', {
+              'pay': pay.formatCompact(),
+              'taps': taps,
+            })
+          : tr('Next gig in {days} {days|day|days}', {'days': daysLeft}),
       effects: ready
           ? [
               (
                 icon: Icons.monetization_on_rounded,
                 color: AppTheme.gain,
-                text: '+${pay.formatCompact()} · ${taps}x',
+                text: tr('+{pay} · {taps}x', {
+                  'pay': pay.formatCompact(),
+                  'taps': taps,
+                }),
               ),
             ]
           : null,
@@ -128,25 +135,33 @@ class _GigRow extends ConsumerWidget {
         return DetailsCard(
           icon: Icons.emoji_people_rounded,
           color: _orange,
-          title: 'Weekend gig',
-          description:
-              'Extra work on the side. The next offer comes $days days after '
-              'you do one, or ${engine.config.gigSkipDays} days after you skip one. Each '
-              'offer pays as much as ${engine.config.gigMinMultiplier} to '
-              '${engine.config.gigMaxMultiplier} taps, with a '
-              'minimum for beginners; big ones are rare.',
+          title: tr('Weekend gig'),
+          description: tr(
+            'Extra work on the side. The next offer comes {days} days after '
+            'you do one, or {skipDays} days after you skip one. Each '
+            'offer pays as much as {gigMinMultiplier} to {gigMaxMultiplier} '
+            'taps, with a minimum for beginners; big ones are rare.',
+            {
+              'days': days,
+              'skipDays': engine.config.gigSkipDays,
+              'gigMinMultiplier': engine.config.gigMinMultiplier,
+              'gigMaxMultiplier': engine.config.gigMaxMultiplier,
+            },
+          ),
           facts: [
             if (engine.canDoGig(s))
               (
-                'This offer',
-                '${engine.gigPay(s).format()} · '
-                    '${engine.tapsWorth(s, engine.gigPay(s))}x',
+                tr('This offer'),
+                tr('{pay} · {taps}x', {
+                  'pay': engine.gigPay(s).format(),
+                  'taps': engine.tapsWorth(s, engine.gigPay(s)),
+                }),
               ),
-            ('Smallest gig now', engine.gigPayRange(s).$1.format()),
-            ('Biggest gig now', engine.gigPayRange(s).$2.format()),
-            ('Gigs done', '${s.stats.gigs}'),
+            (tr('Smallest gig now'), engine.gigPayRange(s).$1.format()),
+            (tr('Biggest gig now'), engine.gigPayRange(s).$2.format()),
+            (tr('Gigs done'), '${s.stats.gigs}'),
           ],
-          note: 'The Negotiation skill raises gig pay.',
+          note: tr('The Negotiation skill raises gig pay.'),
         );
       }),
       trailing: ready
@@ -156,12 +171,12 @@ class _GigRow extends ConsumerWidget {
                 TextButton(
                   key: const Key('skip-gig'),
                   onPressed: controller.skipGig,
-                  child: const Text('Skip'),
+                  child: Text(tr('Skip')),
                 ),
                 PriceButton(
                   key: const Key('do-gig'),
                   icon: Icons.bolt_rounded,
-                  label: 'Do it',
+                  label: tr('Do it'),
                   onPressed: controller.doGig,
                 ),
               ],
@@ -169,7 +184,7 @@ class _GigRow extends ConsumerWidget {
           : PriceButton(
               key: const Key('do-gig'),
               icon: Icons.bolt_rounded,
-              label: '${daysLeft}d',
+              label: tr('{days}d', {'days': daysLeft}),
               onPressed: null,
             ),
     );
@@ -237,10 +252,18 @@ class _GigRange extends ConsumerWidget {
           const SizedBox(height: 4),
           Row(
             children: [
-              Text('${least.formatCompact()} · ${leastTaps}x', style: ends),
+              Text(
+                tr('{pay} · {taps}x', {
+                  'pay': least.formatCompact(),
+                  'taps': leastTaps,
+                }),
+                style: ends,
+              ),
               Expanded(
                 child: Text(
-                  better == 0 ? 'Smallest offer' : 'Beats $better% of gigs',
+                  better == 0
+                      ? tr('Smallest offer')
+                      : tr('Beats {better}% of gigs', {'better': better}),
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 12.5,
@@ -249,7 +272,13 @@ class _GigRange extends ConsumerWidget {
                   ),
                 ),
               ),
-              Text('${most.formatCompact()} · ${mostTaps}x', style: ends),
+              Text(
+                tr('{pay} · {taps}x', {
+                  'pay': most.formatCompact(),
+                  'taps': mostTaps,
+                }),
+                style: ends,
+              ),
             ],
           ),
         ],
@@ -281,30 +310,32 @@ class _ItemRow extends ConsumerWidget {
     return PanelRow(
       icon: icon,
       color: color,
-      title: item.name,
-      subtitle: '+${item.tapBonusPercent}% per tap',
+      title: tr(item.name),
+      subtitle: tr('+{percent}% per tap', {'percent': item.tapBonusPercent}),
       onTap: () => showDetails(context, (context, ref) {
         final s = ref.watch(gameControllerProvider);
         final has = s.items.contains(item.id);
         return DetailsCard(
           icon: icon,
           color: color,
-          title: item.name,
-          description: item.description,
+          title: tr(item.name),
+          description: tr(item.description),
           facts: [
-            ('Tap income', '+${item.tapBonusPercent}%'),
-            if (!has) ('Price now', engine.itemCost(s, item.id).format()),
+            (tr('Tap income'), '+${item.tapBonusPercent}%'),
+            if (!has) (tr('Price now'), engine.itemCost(s, item.id).format()),
           ],
           note: has
-              ? 'You own it.'
-              : 'Bought once, kept forever. Each item you buy makes the '
-                    'others cost ${engine.config.itemPriceGrowthPercent ~/ 100} '
-                    'times as much.',
+              ? tr('You own it.')
+              : tr(
+                  'Bought once, kept forever. Each item you buy makes the '
+                  'others cost {times} times as much.',
+                  {'times': engine.config.itemPriceGrowthPercent ~/ 100},
+                ),
           action: has ? null : _BuyItemButton(item: item),
         );
       }),
       trailing: owned
-          ? const DoneBadge('Owned')
+          ? DoneBadge(tr('Owned'))
           : PriceButton.price(
               key: Key('buy-item-${item.id}'),
               price: cost,

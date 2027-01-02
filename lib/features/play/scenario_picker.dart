@@ -6,6 +6,7 @@ import '../../application/game_controller.dart';
 import '../../domain/scenario.dart';
 import '../../domain/scenario_rules.dart';
 import 'welcome.dart';
+import '../../l10n/tr.dart';
 
 /// The icon and colour of scenario [id].
 (IconData, Color) scenarioLook(String id) => switch (id) {
@@ -50,15 +51,17 @@ class ScenarioPicker extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
           children: [
-            const Text(
-              'Choose your life',
+            Text(
+              tr('Choose your life'),
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900),
+              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 4),
             Text(
-              'Reach the goal in time to gain experience for your next life. '
-              'Miss it, and this life is over.',
+              tr(
+                'Reach the goal in time to gain experience for your next '
+                'life. Miss it, and this life is over.',
+              ),
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
@@ -94,9 +97,9 @@ class _LevelHeader extends StatelessWidget {
     final locked = level > openLevel;
     final colors = Theme.of(context).colorScheme;
     final hint = locked
-        ? 'Reach any level ${level - 1} goal to open.'
+        ? tr('Reach any level {level} goal to open.', {'level': level - 1})
         : level == openLevel && level < scenarioLevels
-        ? 'Reach any goal here to open level ${level + 1}.'
+        ? tr('Reach any goal here to open level {level}.', {'level': level + 1})
         : null;
     return Padding(
       key: Key('level-$level'),
@@ -105,7 +108,7 @@ class _LevelHeader extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Level $level',
+            tr('Level {level}', {'level': level}),
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
           ),
           if (hint != null)
@@ -130,15 +133,15 @@ class _LockedCard extends StatelessWidget {
       color: colors.surfaceContainerHigh,
       child: _CardRow(
         icon: Icons.lock_rounded,
-        iconLabel: 'Locked',
+        iconLabel: tr('Locked'),
         iconColor: colors.onSurfaceVariant,
         circleColor: colors.outlineVariant,
         title: Text(
-          scenario.name,
+          tr(scenario.name),
           style: _nameStyle.copyWith(color: colors.onSurfaceVariant),
         ),
         line: Text(
-          scenario.tagline,
+          tr(scenario.tagline),
           style: TextStyle(fontSize: 13, color: colors.onSurfaceVariant),
         ),
       ),
@@ -229,7 +232,7 @@ class _ScenarioCard extends ConsumerWidget {
               Expanded(
                 child: Row(
                   children: [
-                    Flexible(child: Text(scenario.name, style: _nameStyle)),
+                    Flexible(child: Text(tr(scenario.name), style: _nameStyle)),
                     if (reached) ...[
                       const SizedBox(width: 6),
                       Icon(
@@ -237,7 +240,7 @@ class _ScenarioCard extends ConsumerWidget {
                         key: Key('reached-${scenario.id}'),
                         size: 18,
                         color: AppTheme.gain,
-                        semanticLabel: 'Goal reached before',
+                        semanticLabel: tr('Goal reached before'),
                       ),
                     ],
                   ],
@@ -302,7 +305,10 @@ class GoalLine extends ConsumerWidget {
         ],
       ),
       textAlign: large ? TextAlign.center : TextAlign.start,
-      semanticsLabel: 'Goal: ${scenario.goalText}. Reward: $reward.',
+      semanticsLabel: tr('Goal: {goal}. Reward: {reward}.', {
+        'goal': scenario.goalText,
+        'reward': reward,
+      }),
       style: TextStyle(
         fontSize: large ? 17 : 14,
         fontWeight: FontWeight.w800,

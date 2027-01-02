@@ -15,6 +15,7 @@ import '../../../domain/scenario_rules.dart';
 import 'game_sheet.dart';
 import 'panel_row.dart';
 import 'value_chart.dart';
+import '../../../l10n/tr.dart';
 
 const Map<String, (IconData, Color)> _looks = {
   'bonds': (Icons.receipt_long_rounded, Color(0xFF64748B)),
@@ -42,7 +43,7 @@ String signedWithPercent(Money amount, Money base) {
   final money = '$sign${amount.format()}';
   if (base <= Money.zero) return money;
   final percent = amount.cents / base.cents * 100;
-  return '$money / $sign${percent.toStringAsFixed(1)}%';
+  return '$money / $sign${decimal(percent, 1)}%';
 }
 
 Color _signColor(Money amount) =>
@@ -50,7 +51,7 @@ Color _signColor(Money amount) =>
 
 String _pct(int bp) {
   final v = bp / 100;
-  return '${v.toStringAsFixed(v.abs() >= 10 || bp % 100 == 0 ? 0 : 1)}%';
+  return '${decimal(v, v.abs() >= 10 || bp % 100 == 0 ? 0 : 1)}%';
 }
 
 /// The bank deposit as a row of the Money tab.
@@ -67,8 +68,8 @@ class BankRow extends ConsumerWidget {
       key: const Key('investment-bank'),
       icon: Icons.account_balance_rounded,
       color: _bankBlue,
-      title: 'Bank deposit',
-      subtitle: '${_pct(rate)} a year · safe, no skill needed',
+      title: tr('Bank deposit'),
+      subtitle: tr('{pct} a year · safe, no skill needed', {'pct': _pct(rate)}),
       onTap: () => showBankSheet(context),
       trailing: deposit > Money.zero
           ? Text(
@@ -108,7 +109,7 @@ class InvestmentRow extends ConsumerWidget {
     final frozen = ref.watch(
       gameControllerProvider.select(
         (s) => engine.isInvestmentBlocked(s, spec.id)
-            ? engine.conditionsOf(s).label
+            ? tr(engine.conditionsOf(s).label)
             : null,
       ),
     );
@@ -118,10 +119,10 @@ class InvestmentRow extends ConsumerWidget {
         icon: Icons.block_rounded,
         color: color,
         dimmed: true,
-        title: spec.name,
+        title: tr(spec.name),
         subtitle: value > Money.zero
-            ? '${value.formatCompact()} of yours is frozen'
-            : 'Trading is blocked',
+            ? tr('{value} of yours is frozen', {'value': value.formatCompact()})
+            : tr('Trading is blocked'),
         trailing: LockBadge(frozen),
         onTap: () => showInvestmentSheet(context, spec),
       );
@@ -132,8 +133,11 @@ class InvestmentRow extends ConsumerWidget {
         icon: icon,
         color: color,
         dimmed: true,
-        title: spec.name,
-        subtitle: '${skill.name} skill at level ${spec.requiredSkillLevel}',
+        title: tr(spec.name),
+        subtitle: tr('{skill} skill at level {level}', {
+          'skill': tr(skill.name),
+          'level': spec.requiredSkillLevel,
+        }),
         trailing: LockBadge('$skillLevel/${spec.requiredSkillLevel}'),
         onTap: () => showInvestmentSheet(context, spec),
       );
@@ -143,8 +147,8 @@ class InvestmentRow extends ConsumerWidget {
       key: Key('investment-${spec.id}'),
       icon: icon,
       color: color,
-      title: spec.name,
-      subtitle: spec.summary,
+      title: tr(spec.name),
+      subtitle: tr(spec.summary),
       onTap: () => showInvestmentSheet(context, spec),
       trailing: value > Money.zero
           ? Text(
@@ -164,7 +168,7 @@ Future<void> showBankSheet(BuildContext context) => showGameSheet(
   context,
   icon: Icons.account_balance_rounded,
   color: _bankBlue,
-  title: 'Bank deposit',
+  title: tr('Bank deposit'),
   children: (context, ref) {
     final engine = ref.watch(gameEngineProvider);
     final state = ref.watch(gameControllerProvider);
@@ -174,10 +178,12 @@ Future<void> showBankSheet(BuildContext context) => showGameSheet(
     final text = Theme.of(context).textTheme;
     return [
       Text(
-        'Safe and simple: the bank pays interest every hour, and for up to '
-        '3 hours while the app is closed. The rate follows inflation. Money '
-        'in the bank is safe from spending, but you cannot use it until you '
-        'withdraw it.',
+        tr(
+          'Safe and simple: the bank pays interest every hour, and for up to '
+          '3 hours while the app is closed. The rate follows inflation. '
+          'Money in the bank is safe from spending, but you cannot use it '
+          'until you withdraw it.',
+        ),
         style: text.bodyMedium,
       ),
       const SizedBox(height: 12),
@@ -185,36 +191,36 @@ Future<void> showBankSheet(BuildContext context) => showGameSheet(
         mine: state.economy.portfolioHistory['bank'],
         market: state.economy.marketHistory['bank'],
         ageOnDay: (day) => engine.ageOnDay(state, day),
-        marketLabel: 'Interest rate',
-        marketNote: "The bank's interest rate, year by year.",
+        marketLabel: tr('Interest rate'),
+        marketNote: tr('The bank\'s interest rate, year by year.'),
         marketFormat: _pct,
       ),
       const SizedBox(height: 12),
       _Line(
-        'In the bank',
+        tr('In the bank'),
         state.deposit.format(),
         key: const Key('bank-value'),
       ),
-      _Line('Interest paid out', state.stats.interestEarned.format()),
+      _Line(tr('Interest paid out'), state.stats.interestEarned.format()),
       _Line(
-        'Total returns',
+        tr('Total returns'),
         signedWithPercent(engine.totalReturns(state, 'bank'), Money.zero),
         color: AppTheme.gain,
       ),
       const SizedBox(height: 8),
       _Line(
-        'Interest now',
-        '${_pct(engine.bankRateBp(state))} a year',
+        tr('Interest now'),
+        tr('{pct} a year', {'pct': _pct(engine.bankRateBp(state))}),
         small: true,
       ),
       _Line(
-        'Inflation this year',
+        tr('Inflation this year'),
         _pct(engine.inflationBp(state)),
         small: true,
       ),
       _Line(
-        'Earns now',
-        '${engine.bankIncomePerDay(state).format()} a day',
+        tr('Earns now'),
+        tr('{money} a day', {'money': engine.bankIncomePerDay(state).format()}),
         small: true,
       ),
       const SizedBox(height: 12),
@@ -224,14 +230,18 @@ Future<void> showBankSheet(BuildContext context) => showGameSheet(
           style: FilledButton.styleFrom(backgroundColor: _bankBlue),
           onPressed: hasCash ? controller.depositShareOfCash : null,
           child: FittedBox(
-            child: Text('Deposit ${engine.config.depositSharePercent}%'),
+            child: Text(
+              tr('Deposit {share}%', {
+                'share': engine.config.depositSharePercent,
+              }),
+            ),
           ),
         ),
         right: FilledButton(
           key: const Key('deposit-all'),
           style: FilledButton.styleFrom(backgroundColor: _bankBlue),
           onPressed: hasCash ? () => controller.deposit(state.balance) : null,
-          child: const FittedBox(child: Text('Deposit all')),
+          child: FittedBox(child: Text(tr('Deposit all'))),
         ),
       ),
       const SizedBox(height: 8),
@@ -240,13 +250,17 @@ Future<void> showBankSheet(BuildContext context) => showGameSheet(
           key: const Key('withdraw-share'),
           onPressed: hasDeposit ? controller.withdrawShare : null,
           child: FittedBox(
-            child: Text('Withdraw ${engine.config.depositSharePercent}%'),
+            child: Text(
+              tr('Withdraw {share}%', {
+                'share': engine.config.depositSharePercent,
+              }),
+            ),
           ),
         ),
         right: OutlinedButton(
           key: const Key('withdraw-all'),
           onPressed: hasDeposit ? controller.withdrawAll : null,
-          child: const FittedBox(child: Text('Withdraw all')),
+          child: FittedBox(child: Text(tr('Withdraw all'))),
         ),
       ),
     ];
@@ -260,7 +274,7 @@ Future<void> showInvestmentSheet(BuildContext context, InvestmentSpec spec) {
     context,
     icon: icon,
     color: color,
-    title: spec.name,
+    title: tr(spec.name),
     children: (context, ref) => _investmentContent(context, ref, spec),
   );
 }
@@ -296,14 +310,17 @@ List<Widget> _investmentContent(
   }
 
   return [
-    Text(spec.description, style: text.bodyMedium),
+    Text(tr(spec.description), style: text.bodyMedium),
     if (!open) ...[
       const SizedBox(height: 8),
       Text(
         blocked
-            ? 'Trading is blocked. You cannot buy or sell it right now.'
-            : 'Learn ${skill.name} to level ${spec.requiredSkillLevel} on '
-                  'the Skills tab to open it.',
+            ? tr('Trading is blocked. You cannot buy or sell it right now.')
+            : tr(
+                'Learn {skill} to level {level} on the Skills '
+                'tab to open it.',
+                {'skill': tr(skill.name), 'level': spec.requiredSkillLevel},
+              ),
         key: const Key('investment-locked-note'),
         style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w800),
       ),
@@ -314,28 +331,32 @@ List<Widget> _investmentContent(
       // Options follow the stock market.
       market: state.economy.marketHistory[isOptions ? 'etf' : spec.id],
       ageOnDay: (day) => engine.ageOnDay(state, day),
-      marketLabel: 'Market',
+      marketLabel: tr('Market'),
       marketNote: isOptions
-          ? r'The stock market: what $100 invested in the ETF at the start '
-                'of this life would be worth now.'
-          : r'What $100 invested at the start of this life would be worth '
-                'now.',
+          ? tr(
+              'The stock market: what \$100 invested in the ETF at the start '
+              'of this life would be worth now.',
+            )
+          : tr(
+              'What \$100 invested at the start of this life would be worth '
+              'now.',
+            ),
     ),
     const SizedBox(height: 12),
-    _Line('Value', value.format(), key: const Key('investment-value')),
-    _Line('Put in', putIn.format()),
+    _Line(tr('Value'), value.format(), key: const Key('investment-value')),
+    _Line(tr('Put in'), putIn.format()),
     _Line(
-      'Profit / loss',
+      tr('Profit / loss'),
       signedWithPercent(pnl, putIn),
       color: _signColor(pnl),
       key: const Key('investment-pnl'),
     ),
     if (spec.kind == InvestmentKind.market)
-      _Line('Paid out in dividends', returns.paidOut.format()),
+      _Line(tr('Paid out in dividends'), returns.paidOut.format()),
     if (spec.kind == InvestmentKind.bond)
-      _Line('Paid out in interest', returns.paidOut.format()),
+      _Line(tr('Paid out in interest'), returns.paidOut.format()),
     _Line(
-      'Total returns',
+      tr('Total returns'),
       total < Money.zero ? total.format() : '+${total.format()}',
       color: _signColor(total),
       key: const Key('investment-total'),
@@ -354,7 +375,9 @@ List<Widget> _investmentContent(
                   () => controller.buyOption(controller.investShare, up: true),
                 )
               : null,
-          child: FittedBox(child: Text('Up · $share% of cash')),
+          child: FittedBox(
+            child: Text(tr('Up · {share}% of cash', {'share': share})),
+          ),
         ),
         right: FilledButton(
           key: const Key('option-down'),
@@ -364,7 +387,9 @@ List<Widget> _investmentContent(
                   () => controller.buyOption(controller.investShare, up: false),
                 )
               : null,
-          child: FittedBox(child: Text('Down · $share% of cash')),
+          child: FittedBox(
+            child: Text(tr('Down · {share}% of cash', {'share': share})),
+          ),
         ),
       )
     else ...[
@@ -376,14 +401,16 @@ List<Widget> _investmentContent(
                   () => controller.invest(spec.id, controller.investShare),
                 )
               : null,
-          child: FittedBox(child: Text('Invest $share%')),
+          child: FittedBox(
+            child: Text(tr('Invest {share}%', {'share': share})),
+          ),
         ),
         right: FilledButton(
           key: const Key('invest-all'),
           onPressed: hasCash
               ? () => buy(() => controller.invest(spec.id, state.balance))
               : null,
-          child: const FittedBox(child: Text('Invest all')),
+          child: FittedBox(child: Text(tr('Invest all'))),
         ),
       ),
       const SizedBox(height: 8),
@@ -393,21 +420,24 @@ List<Widget> _investmentContent(
           onPressed: holding == null || blocked
               ? null
               : () => controller.sell(spec.id, 10),
-          child: const FittedBox(child: Text('Sell 10%')),
+          child: FittedBox(child: Text(tr('Sell 10%'))),
         ),
         right: OutlinedButton(
           key: const Key('sell-all'),
           onPressed: holding == null || blocked
               ? null
               : () => controller.sell(spec.id, 100),
-          child: const FittedBox(child: Text('Sell all')),
+          child: FittedBox(child: Text(tr('Sell all'))),
         ),
       ),
     ],
     const SizedBox(height: 10),
     Text(
-      'A $feePercent% fee is paid when you buy and when you sell. Prices move '
-      'once a day, at midnight.',
+      tr(
+        'A {feePercent}% fee is paid when you buy and when you sell. Prices '
+        'move once a day, at midnight.',
+        {'feePercent': feePercent},
+      ),
       style: text.bodySmall,
     ),
   ];
@@ -422,54 +452,86 @@ List<(String, String)> _facts(
   final skill = engine.skillById(spec.skillId);
   final level = state.skillLevel(spec.skillId);
   final facts = <(String, String)>[
-    ('Your ${skill.name} skill', '$level/${skill.maxLevel}'),
+    (
+      tr('Your {skill} skill', {'skill': tr(skill.name)}),
+      '$level/${skill.maxLevel}',
+    ),
   ];
   List<(String, String)> history(MarketStats m) => [
-    ('Real life since 1970', 'about ${_pct(m.averageBp)} a year'),
-    ('Worst year', '${_pct(m.worstYearBp)} in ${m.worstYear}'),
     (
-      'Biggest fall',
-      '${_pct(m.biggestFallBp)} from ${m.fallYear}, '
-          '${(m.recoveryMonths / 12).round()} years to recover',
+      tr('Real life since 1970'),
+      tr('about {pct} a year', {'pct': _pct(m.averageBp)}),
+    ),
+    (
+      tr('Worst year'),
+      tr('{pct} in {year}', {'pct': _pct(m.worstYearBp), 'year': m.worstYear}),
+    ),
+    (
+      tr('Biggest fall'),
+      tr('{pct} from {year}, {years} years to recover', {
+        'pct': _pct(m.biggestFallBp),
+        'year': m.fallYear,
+        'years': (m.recoveryMonths / 12).round(),
+      }),
     ),
   ];
   switch (spec.kind) {
     case InvestmentKind.fund:
       facts.addAll([
-        ('Skill bonus', '+${_pct(engine.skillGrowthBp(state, spec))} a year'),
+        (
+          tr('Skill bonus'),
+          tr('+{pct} a year', {'pct': _pct(engine.skillGrowthBp(state, spec))}),
+        ),
         ...history(MarketStats.stocks),
       ]);
     case InvestmentKind.market:
       facts.addAll([
         (
-          'Dividends now',
-          '${_pct(engine.dividendYieldBp(state, spec))} a year, in cash',
+          tr('Dividends now'),
+          tr('{pct} a year, in cash', {
+            'pct': _pct(engine.dividendYieldBp(state, spec)),
+          }),
         ),
-        ('Moves with the market', '${spec.betaPercent}%'),
-        ('Own swings', _pct(engine.ownVolatilityBp(state, spec))),
-        ('Skill bonus', '+${_pct(engine.skillGrowthBp(state, spec))} a year'),
+        (tr('Moves with the market'), '${spec.betaPercent}%'),
+        (tr('Own swings'), _pct(engine.ownVolatilityBp(state, spec))),
+        (
+          tr('Skill bonus'),
+          tr('+{pct} a year', {'pct': _pct(engine.skillGrowthBp(state, spec))}),
+        ),
       ]);
     case InvestmentKind.bond:
       facts.addAll([
-        ('Interest now', '${_pct(engine.bondRateBp(state))} a year'),
         (
-          'Chance of a default',
-          '${_pct(engine.bondDefaultChanceBp(state))} a year',
+          tr('Interest now'),
+          tr('{pct} a year', {'pct': _pct(engine.bondRateBp(state))}),
+        ),
+        (
+          tr('Chance of a default'),
+          tr('{pct} a year', {'pct': _pct(engine.bondDefaultChanceBp(state))}),
         ),
         ...history(MarketStats.bonds),
       ]);
     case InvestmentKind.crypto:
       facts.addAll([
-        ('Chance of a good year', '${engine.cryptoGoodYearPercent(state)}%'),
         (
-          'Chance of going to zero',
-          '${_pct(engine.cryptoZeroChanceBp(state))} a year',
+          tr('Chance of a good year'),
+          '${engine.cryptoGoodYearPercent(state)}%',
+        ),
+        (
+          tr('Chance of going to zero'),
+          tr('{pct} a year', {'pct': _pct(engine.cryptoZeroChanceBp(state))}),
         ),
       ]);
     case InvestmentKind.options:
       facts.addAll([
-        ('Contract length', '${engine.config.optionDays} days'),
-        ('Most it can pay', '${engine.config.optionMaxPayout}x the stake'),
+        (
+          tr('Contract length'),
+          tr('{days} days', {'days': engine.config.optionDays}),
+        ),
+        (
+          tr('Most it can pay'),
+          tr('{times}x the stake', {'times': engine.config.optionMaxPayout}),
+        ),
       ]);
   }
   return facts;
@@ -485,7 +547,7 @@ List<Widget> _contracts(
   if (state.optionContracts.isEmpty) {
     return [
       const SizedBox(height: 8),
-      Text('No open contracts.', style: small),
+      Text(tr('No open contracts.'), style: small),
     ];
   }
   return [
@@ -526,12 +588,12 @@ class _ContractRow extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${contract.up ? 'Up' : 'Down'} · ${value.format()}',
+                  '${contract.up ? tr('Up') : tr('Down')} · ${value.format()}',
                   style: const TextStyle(fontWeight: FontWeight.w900),
                 ),
                 Text(
                   '${signedWithPercent(pnl, contract.stake)} · '
-                  '${days <= 1 ? 'ends today' : 'ends in $days days'}',
+                  '${days <= 1 ? tr('ends today') : tr('ends in {days} days', {'days': days})}',
                   style: Theme.of(context).textTheme.bodySmall
                       ?.copyWith(color: _signColor(pnl)),
                 ),
@@ -542,7 +604,7 @@ class _ContractRow extends ConsumerWidget {
             key: Key('sell-option-$index'),
             onPressed: () =>
                 ref.read(gameControllerProvider.notifier).sellOption(index),
-            child: const Text('Sell'),
+            child: Text(tr('Sell')),
           ),
         ],
       ),
@@ -585,7 +647,7 @@ class _ChartsState extends State<_Charts> {
       children: [
         SegmentedButton<bool>(
           segments: [
-            const ButtonSegment(value: false, label: Text('Your money')),
+            ButtonSegment(value: false, label: Text(tr('Your money'))),
             ButtonSegment(value: true, label: Text(widget.marketLabel)),
           ],
           selected: {showMarket},
@@ -604,7 +666,7 @@ class _ChartsState extends State<_Charts> {
         Text(
           showMarket
               ? widget.marketNote
-              : 'The value of your investment, day by day.',
+              : tr('The value of your investment, day by day.'),
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ],

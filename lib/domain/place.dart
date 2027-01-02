@@ -1,3 +1,5 @@
+import '../l10n/tr.dart';
+
 /// A place to live. Choosing one is the first big decision of a life, and
 /// it holds until the end of it.
 final class PlaceSpec {
@@ -30,14 +32,17 @@ final class PlaceSpec {
 
   /// What living there changes, one line each, and whether it is good.
   List<(String, bool)> get effects => [
-    if (tapPercent != 100) ('${_signed(tapPercent - 100)}% per tap', true),
+    if (tapPercent != 100)
+      (tr('{percent}% per tap', {'percent': _signed(tapPercent - 100)}), true),
     if (spendingPercent != 100)
       (
-        '${_signed(spendingPercent - 100)}% living costs',
+        tr('{percent}% living costs', {
+          'percent': _signed(spendingPercent - 100),
+        }),
         spendingPercent < 100,
       ),
-    if (happinessBase > 0) ('Life feels happier', true),
-    if (happinessBase < 0) ('You get homesick', false),
+    if (happinessBase > 0) (tr('Life feels happier'), true),
+    if (happinessBase < 0) (tr('You get homesick'), false),
   ];
 
   static String _signed(int percent) => percent > 0 ? '+$percent' : '$percent';

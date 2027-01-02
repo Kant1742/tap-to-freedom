@@ -13,6 +13,7 @@ import '../../domain/venture.dart';
 import 'danger_warning.dart';
 import 'lifestyle_creep.dart';
 import 'news_window.dart';
+import '../../l10n/tr.dart';
 
 /// Pops up news: dividends paid, a holiday taken, a project or deal done,
 /// the first hire, the Money and Skills tabs opening, retiring becoming possible, and living costs rising when net
@@ -94,8 +95,8 @@ class _MoneyNoticesState extends ConsumerState<MoneyNotices> {
       key: const Key('holiday-notice'),
       icon: Icons.beach_access_rounded,
       tone: NewsTone.calm,
-      title: 'Vacation!',
-      text: '$name refilled your energy.',
+      title: tr('Vacation!'),
+      text: tr('{name} refilled your energy.', {'name': name}),
     );
   }
 
@@ -109,7 +110,7 @@ class _MoneyNoticesState extends ConsumerState<MoneyNotices> {
       icon: Icons.savings_rounded,
       tone: NewsTone.money,
       title: '+${amount.format()}',
-      text: 'Your dividends arrived',
+      text: tr('Your dividends arrived'),
     );
   }
 
@@ -171,8 +172,8 @@ class _MoneyNoticesState extends ConsumerState<MoneyNotices> {
         key: const Key('money-tabs-notice'),
         icon: Icons.lock_open_rounded,
         tone: NewsTone.money,
-        title: 'New tabs!',
-        text: 'Money and Skills are open now.',
+        title: tr('New tabs!'),
+        text: tr('Money and Skills are open now.'),
         seconds: 4,
       );
     });
@@ -188,10 +189,12 @@ class _MoneyNoticesState extends ConsumerState<MoneyNotices> {
           key: const Key('team-notice'),
           icon: Icons.groups_rounded,
           tone: NewsTone.calm,
-          title: 'Your team earns while you work',
-          text:
-              'If you do not tap for ${engine.config.teamAloneDays} days, it stops '
-              'until you do.',
+          title: tr('Your team earns while you work'),
+          text: tr(
+            'If you do not tap for {days} days, it stops until you '
+            'do.',
+            {'days': engine.config.teamAloneDays},
+          ),
           seconds: 6,
         );
       },
@@ -206,8 +209,8 @@ class _MoneyNoticesState extends ConsumerState<MoneyNotices> {
         key: const Key('retire-notice'),
         icon: Icons.beach_access_rounded,
         tone: NewsTone.money,
-        title: 'You can retire now',
-        text: 'At the top of the Money tab. Or keep going!',
+        title: tr('You can retire now'),
+        text: tr('At the top of the Money tab. Or keep going!'),
         seconds: 6,
       );
     });

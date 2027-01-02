@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
 import '../../../domain/money.dart';
+import '../../../l10n/tr.dart';
 
 /// A simple line chart of values in cents over game days, with the highest
 /// and lowest value and the age at both ends. Green when it ended higher
@@ -39,7 +40,7 @@ class ValueChart extends StatelessWidget {
         height: height,
         child: Center(
           child: Text(
-            'The graph starts after the first day.',
+            tr('The graph starts after the first day.'),
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ),
@@ -49,7 +50,7 @@ class ValueChart extends StatelessWidget {
     final high = values.reduce(max);
     final low = values.reduce(min);
     final up = points.last.$2 >= points.first.$2;
-    String age(int day) => ageOnDay(day).toStringAsFixed(1);
+    String age(int day) => decimal(ageOnDay(day), 1);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -72,7 +73,10 @@ class ValueChart extends StatelessWidget {
             Text(format(low), style: small),
             const Spacer(),
             Text(
-              'age ${age(points.first.$1)} to ${age(points.last.$1)}',
+              tr('age {from} to {to}', {
+                'from': age(points.first.$1),
+                'to': age(points.last.$1),
+              }),
               style: small,
             ),
           ],

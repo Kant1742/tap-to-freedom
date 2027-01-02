@@ -1,6 +1,7 @@
 import 'conditions.dart';
 import 'life_event.dart';
 import 'money.dart';
+import '../l10n/tr.dart';
 
 /// What a life in a scenario has to reach.
 enum GoalKind {
@@ -118,8 +119,9 @@ final class ScenarioSpec {
   bool get hasGoal => goalKind != GoalKind.none;
 
   /// The goal in words, with its age limit.
-  String get goalText =>
-      beforeAge == null ? goal : '$goal before age $beforeAge';
+  String get goalText => beforeAge == null
+      ? tr(goal)
+      : tr('{goal} before age {age}', {'goal': tr(goal), 'age': beforeAge!});
 }
 
 /// The number of scenario levels.

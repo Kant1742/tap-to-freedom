@@ -8,6 +8,7 @@ import '../../../domain/achievement.dart';
 import '../../../domain/money.dart';
 import 'news.dart';
 import 'panel_row.dart';
+import '../../../l10n/tr.dart';
 
 /// Every goal with its progress, reached ones first. Tapping one opens it
 /// with the full description.
@@ -58,8 +59,11 @@ class _AchievementsTabState extends ConsumerState<AchievementsTab> {
         if (done.isNotEmpty)
           PanelCard(
             key: const Key('achievement-count'),
-            title: 'Reached',
-            note: '${done.length} of ${all.length}',
+            title: tr('Reached'),
+            note: tr('{count} of {all}', {
+              'count': done.length,
+              'all': all.length,
+            }),
             children: [
               for (final a in done)
                 Spotlight(
@@ -75,7 +79,7 @@ class _AchievementsTabState extends ConsumerState<AchievementsTab> {
           ),
         if (left.isNotEmpty)
           PanelCard(
-            title: 'Still to go',
+            title: tr('Still to go'),
             note: '${left.length}',
             children: [
               for (final a in left)
@@ -95,31 +99,25 @@ class _AchievementsTabState extends ConsumerState<AchievementsTab> {
 String progressLabel(AchievementSpec spec, int value, {bool done = false}) {
   final shown = done ? spec.goal : value.clamp(0, spec.goal);
   return switch (spec.unit) {
-    MeasureUnit.count => '${_grouped(shown)} / ${_grouped(spec.goal)}',
+    MeasureUnit.count => '${grouped(shown)} / ${grouped(spec.goal)}',
     MeasureUnit.money =>
       '${Money.cents(shown).formatCompact()} / '
           '${Money.cents(spec.goal).formatCompact()}',
-    MeasureUnit.days => '$shown / ${spec.goal} days',
+    MeasureUnit.days => tr('{shown} / {goal} days', {
+      'shown': shown,
+      'goal': spec.goal,
+    }),
     MeasureUnit.percent => '$shown%',
-    MeasureUnit.yesNo => done || value >= spec.goal ? 'Done' : 'Not yet',
+    MeasureUnit.yesNo =>
+      done || value >= spec.goal ? tr('Done') : tr('Not yet'),
   };
 }
 
 String difficultyLabel(Difficulty d) => switch (d) {
-  Difficulty.easy => 'Easy',
-  Difficulty.medium => 'Medium',
-  Difficulty.hard => 'Hard',
+  Difficulty.easy => tr('Easy'),
+  Difficulty.medium => tr('Medium'),
+  Difficulty.hard => tr('Hard'),
 };
-
-String _grouped(int n) {
-  final digits = n.toString();
-  final out = StringBuffer();
-  for (var i = 0; i < digits.length; i++) {
-    if (i > 0 && (digits.length - i) % 3 == 0) out.write(',');
-    out.write(digits[i]);
-  }
-  return out.toString();
-}
 
 class _AchievementRow extends StatelessWidget {
   const _AchievementRow({
@@ -142,8 +140,8 @@ class _AchievementRow extends StatelessWidget {
         key: Key('achievement-${spec.id}'),
         icon: Icons.emoji_events_rounded,
         color: AppTheme.gold,
-        title: spec.title,
-        subtitle: spec.description,
+        title: tr(spec.title),
+        subtitle: tr(spec.description),
         onTap: () => showAchievementDetails(context, spec),
         trailing: const Icon(Icons.check_rounded, color: AppTheme.gain),
       );
@@ -178,7 +176,7 @@ class _AchievementRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    spec.title,
+                    tr(spec.title),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -210,7 +208,7 @@ class _AchievementRow extends StatelessWidget {
                 ],
               ),
             ),
-            if (done) ...[const SizedBox(width: 8), const DoneBadge('Done')],
+            if (done) ...[const SizedBox(width: 8), DoneBadge(tr('Done'))],
           ],
         ),
       ),
@@ -226,7 +224,7 @@ Future<void> showAchievementDetails(
 ) => showDialog<void>(
   context: context,
   barrierDismissible: true,
-  barrierLabel: 'Close',
+  barrierLabel: tr('Close'),
   builder: (context) => _AchievementDialog(spec: spec),
 );
 
@@ -273,7 +271,7 @@ class _AchievementDialog extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                spec.title,
+                tr(spec.title),
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontSize: 22,
@@ -282,14 +280,16 @@ class _AchievementDialog extends ConsumerWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                spec.description,
+                tr(spec.description),
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyLarge,
               ),
               const SizedBox(height: 10),
               Text(
-                '${difficultyLabel(spec.difficulty)} · '
-                'Reward: ${spec.bonus.describe()}',
+                tr('{difficulty} · Reward: {bonus}', {
+                  'difficulty': difficultyLabel(spec.difficulty),
+                  'bonus': spec.bonus.describe(),
+                }),
                 key: const Key('achievement-reward'),
                 textAlign: TextAlign.center,
                 style: TextStyle(
@@ -308,13 +308,13 @@ class _AchievementDialog extends ConsumerWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                done ? 'Reached!' : progressLabel(spec, value),
+                done ? tr('Reached!') : progressLabel(spec, value),
                 style: const TextStyle(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 4),
               TextButton(
                 onPressed: () => closeWindow(context),
-                child: const Text('Close'),
+                child: Text(tr('Close')),
               ),
             ],
           ),

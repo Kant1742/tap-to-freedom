@@ -9,6 +9,7 @@ import 'money.dart';
 import 'life_event.dart';
 import 'story_rules.dart';
 import 'venture.dart';
+import '../l10n/tr.dart';
 
 /// How an achievement's progress is counted, for showing it.
 enum MeasureUnit { count, money, days, percent, yesNo }
@@ -53,13 +54,17 @@ final class AchievementBonus {
   /// For the player, such as "+5 max energy".
   String describe() {
     final parts = [
-      if (maxEnergy != 0) '+$maxEnergy max energy',
-      if (refillPercent != 0) '+$refillPercent% energy refill',
-      if (tapPercent != 0) '+$tapPercent% tap income',
-      if (healthSlowerPercent != 0) 'health falls $healthSlowerPercent% slower',
+      if (maxEnergy != 0) tr('+{points} max energy', {'points': maxEnergy}),
+      if (refillPercent != 0)
+        tr('+{percent}% energy refill', {'percent': refillPercent}),
+      if (tapPercent != 0)
+        tr('+{percent}% tap income', {'percent': tapPercent}),
+      if (healthSlowerPercent != 0)
+        tr('health falls {percent}% slower', {'percent': healthSlowerPercent}),
       if (happinessPerDay != 0)
-        '+${(happinessPerDay * 30 / lifePoint).toStringAsFixed(2)} happiness a '
-            'month',
+        tr('+{points} happiness a month', {
+          'points': decimal(happinessPerDay * 30 / lifePoint, 2),
+        }),
     ];
     return parts.join(', ');
   }

@@ -10,6 +10,7 @@ import '../../domain/place_rules.dart';
 import '../../domain/scenario_rules.dart';
 import 'panel/panel_row.dart';
 import 'widgets/scene.dart';
+import '../../l10n/tr.dart';
 
 /// Says that it is time to choose where to live. Like a life event, it
 /// never opens by itself, so a tap of work cannot choose by accident.
@@ -39,7 +40,7 @@ class PlacePill extends ConsumerWidget {
             ),
           ),
       icon: const Icon(Icons.signpost_rounded, size: 18),
-      label: const Text('Where will you live?'),
+      label: Text(tr('Where will you live?')),
     );
   }
 }
@@ -60,14 +61,14 @@ class PlaceDialog extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
-              'Where will you live?',
+            Text(
+              tr('Where will you live?'),
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 4),
             Text(
-              'A big decision: it is for the rest of this life.',
+              tr('A big decision: it is for the rest of this life.'),
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyMedium,
             ),
@@ -95,7 +96,7 @@ class _PlaceCard extends ConsumerWidget {
     final blockedBy = ref.watch(
       gameControllerProvider.select(
         (s) => engine.isPlaceBlocked(s, place.id)
-            ? engine.conditionsOf(s).label
+            ? tr(engine.conditionsOf(s).label)
             : null,
       ),
     );
@@ -129,7 +130,7 @@ class _PlaceCard extends ConsumerWidget {
                       children: [
                         Expanded(
                           child: Text(
-                            place.name,
+                            tr(place.name),
                             style: const TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.w900,
@@ -139,7 +140,7 @@ class _PlaceCard extends ConsumerWidget {
                         if (blockedBy != null) LockBadge(blockedBy),
                       ],
                     ),
-                    Text(place.flavor, style: text.bodySmall),
+                    Text(tr(place.flavor), style: text.bodySmall),
                     const SizedBox(height: 4),
                     Wrap(
                       spacing: 12,

@@ -5,6 +5,7 @@ import 'character/character_motion.dart';
 import 'character/character_painter.dart';
 import 'character/character_pose.dart';
 import 'character/moving_character_painter.dart';
+import '../../../l10n/tr.dart';
 
 /// The player's character, drawn in code. The look changes with the career
 /// role, so a promotion is visible at a glance.
@@ -32,7 +33,7 @@ class Character extends StatelessWidget {
   Widget build(BuildContext context) {
     final look = CharacterLook.of(role);
     return Semantics(
-      label: 'Your character, dressed as a $role',
+      label: tr('Your character, dressed as a {role}', {'role': role}),
       child: CustomPaint(
         size: Size(size, size),
         painter: switch (motion) {

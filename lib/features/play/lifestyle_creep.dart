@@ -8,6 +8,7 @@ import '../../domain/money.dart';
 import '../../domain/scenario_rules.dart';
 import '../../domain/venture.dart';
 import 'news_window.dart';
+import '../../l10n/tr.dart';
 
 /// Tells the player that a promotion raised their living costs, and which
 /// career options it unlocked. Tapping outside closes it.
@@ -15,7 +16,7 @@ Future<void> showLifestyleCreep(BuildContext context, String role) =>
     showDialog<void>(
       context: context,
       barrierDismissible: true,
-      barrierLabel: 'Close',
+      barrierLabel: tr('Close'),
       builder: (context) => _LifestyleCreepDialog(role: role),
     );
 
@@ -28,7 +29,7 @@ Future<void> showWealthCreep(
 ) => showDialog<void>(
   context: context,
   barrierDismissible: true,
-  barrierLabel: 'Close',
+  barrierLabel: tr('Close'),
   builder: (context) =>
       _LifestyleCreepDialog(milestone: milestone, wealthPercent: percent),
 );
@@ -55,7 +56,7 @@ class _LifestyleCreepDialog extends ConsumerWidget {
     final unlocked = [
       if (promotion)
         for (final u in engine.config.upgrades)
-          if (u.unlockRoleIndex == index) u.name,
+          if (u.unlockRoleIndex == index) tr(u.name),
     ];
     List<String> ventures(VentureGroup group) => [
       if (promotion)
@@ -64,14 +65,14 @@ class _LifestyleCreepDialog extends ConsumerWidget {
               v.unlockRoleIndex == index &&
               v.requires == null &&
               !engine.conditionsOf(state).blockedVentures.contains(v.id))
-            v.name,
+            tr(v.name),
     ];
     final jobs = [
-      if (promotion && index == projectsRoleIndex) 'Projects',
+      if (promotion && index == projectsRoleIndex) tr('Projects'),
       ...ventures(VentureGroup.team),
     ];
     final businesses = [
-      if (promotion && index == dealsRoleIndex) 'Deals',
+      if (promotion && index == dealsRoleIndex) tr('Deals'),
       ...ventures(VentureGroup.business),
     ];
     final dreams = ventures(VentureGroup.dream);
@@ -80,15 +81,17 @@ class _LifestyleCreepDialog extends ConsumerWidget {
       key: const Key('lifestyle-creep'),
       tone: NewsTone.spending,
       speech: promotion
-          ? 'Where does all my money go?'
-          : 'I have ${milestone!.formatCompact()} now, and bills to match.',
+          ? tr('Where does all my money go?')
+          : tr('I have {money} now, and bills to match.', {
+              'money': milestone!.formatCompact(),
+            }),
       mood: NewsMood.worried,
-      title: 'Lifestyle creep',
+      title: tr('Lifestyle creep'),
       facts: [
         (
           icon: Icons.trending_up_rounded,
           color: AppTheme.loss,
-          label: 'Your spending',
+          label: tr('Your spending'),
           value: '+$percent%',
           valueColor: AppTheme.loss,
         ),
@@ -96,35 +99,42 @@ class _LifestyleCreepDialog extends ConsumerWidget {
           icon: Icons.home_rounded,
           color: const Color(0xFFDB2777),
           label: engine.halfPaidDaysLeft(state) > 0
-              ? "Living costs without parents' help"
-              : 'Living costs',
-          value: '${engine.regularSpendingPerDay(state).format()} a day',
+              ? tr('Living costs without parents\' help')
+              : tr('Living costs'),
+          value: tr('{money} a day', {
+            'money': engine.regularSpendingPerDay(state).format(),
+          }),
           valueColor: null,
         ),
         if (unlocked.isNotEmpty)
-          _opened(Icons.school_rounded, const Color(0xFF3B82F6), 'Career', [
+          _opened(Icons.school_rounded, const Color(0xFF3B82F6), tr('Career'), [
             ...unlocked,
           ]),
         if (jobs.isNotEmpty)
-          _opened(Icons.work_rounded, const Color(0xFFF97316), 'Work', jobs),
+          _opened(
+            Icons.work_rounded,
+            const Color(0xFFF97316),
+            tr('Work'),
+            jobs,
+          ),
         if (businesses.isNotEmpty)
           _opened(
             Icons.storefront_rounded,
             AppTheme.gain,
-            'Businesses',
+            tr('Businesses'),
             businesses,
           ),
         if (dreams.isNotEmpty)
           _opened(
             Icons.auto_awesome_rounded,
             const Color(0xFF8B5CF6),
-            'Dreams',
+            tr('Dreams'),
             dreams,
           ),
       ],
       button: FilledButton(
         onPressed: () => closeWindow(context),
-        child: const Text('Got it'),
+        child: Text(tr('Got it')),
       ),
     );
   }
@@ -137,10 +147,13 @@ class _LifestyleCreepDialog extends ConsumerWidget {
   ) => (
     icon: icon,
     color: color,
-    label: 'New in $where',
+    label: tr('New in {where}', {'where': where}),
     // A long list would push the button far down.
     value: names.length > 3
-        ? '${names.first} and ${names.length - 1} more'
+        ? tr('{first} and {more} more', {
+            'first': names.first,
+            'more': names.length - 1,
+          })
         : names.join(', '),
     valueColor: null,
   );

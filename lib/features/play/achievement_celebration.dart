@@ -11,6 +11,7 @@ import '../../domain/achievement.dart';
 import 'news_window.dart';
 import 'widgets/confetti.dart';
 import 'widgets/work_area.dart';
+import '../../l10n/tr.dart';
 
 /// Shows a window with confetti and a sparkle sound for every achievement
 /// reached, one after another. Each stays until the player closes it;
@@ -147,21 +148,21 @@ class _AchievementCelebrationState extends ConsumerState<AchievementCelebration>
                   NewsWindow(
                     tone: NewsTone.achievement,
                     mood: NewsMood.happy,
-                    speech: 'Yes! A new achievement!',
-                    title: current.title,
-                    text: Text(current.description),
+                    speech: tr('Yes! A new achievement!'),
+                    title: tr(current.title),
+                    text: Text(tr(current.description)),
                     facts: [
                       (
                         icon: Icons.emoji_events_rounded,
                         color: const Color(0xFFF59E0B),
-                        label: 'Reward',
+                        label: tr('Reward'),
                         value: current.bonus.describe(),
                         valueColor: AppTheme.gain,
                       ),
                     ],
                     button: FilledButton(
                       onPressed: _showNext,
-                      child: const Text('Awesome!'),
+                      child: Text(tr('Awesome!')),
                     ),
                   ),
                 ),

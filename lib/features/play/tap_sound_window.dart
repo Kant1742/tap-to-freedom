@@ -8,6 +8,7 @@ import '../../application/game_controller.dart';
 import '../../application/game_sounds.dart';
 import '../../application/settings.dart';
 import '../../application/tap_sound.dart';
+import '../../l10n/tr.dart';
 
 /// Whether the player still has to choose a tap sound: on the first start,
 /// and once after the update that brought the choice. It waits while sound
@@ -119,14 +120,16 @@ class _TapSoundChooserState extends ConsumerState<_TapSoundChooser> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
-              'Choose your tap sound',
+            Text(
+              tr('Choose your tap sound'),
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 6),
             Text(
-              'Touch one to hear it. You can change it any time in Settings.',
+              tr(
+                'Touch one to hear it. You can change it any time in Settings.',
+              ),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 15,
@@ -159,9 +162,9 @@ class _TapSoundChooserState extends ConsumerState<_TapSoundChooser> {
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
                 onPressed: _keep,
-                child: const Text(
-                  'Use this sound',
-                  style: TextStyle(fontSize: 18),
+                child: Text(
+                  tr('Use this sound'),
+                  style: const TextStyle(fontSize: 18),
                 ),
               ),
             ),
@@ -217,7 +220,7 @@ class _TapSoundRow extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          sound.label,
+                          tr(sound.label),
                           style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w800,
@@ -225,7 +228,7 @@ class _TapSoundRow extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          sound.description,
+                          tr(sound.description),
                           style: TextStyle(fontSize: 14, color: ink),
                         ),
                       ],

@@ -5,6 +5,7 @@ import '../../application/game_controller.dart';
 import '../../domain/scenario_rules.dart';
 import 'scenario_picker.dart';
 import 'welcome.dart';
+import '../../l10n/tr.dart';
 
 /// The story that starts a life in hard times. Nothing to celebrate: a dark
 /// page that fades in, without sound or confetti.
@@ -62,7 +63,7 @@ class HardTimesStory extends ConsumerWidget {
                             Icon(icon, size: 40, color: accent),
                             const SizedBox(height: 12),
                             Text(
-                              scenario.name,
+                              tr(scenario.name),
                               style: const TextStyle(
                                 fontSize: 34,
                                 height: 1.1,
@@ -71,7 +72,7 @@ class HardTimesStory extends ConsumerWidget {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              scenario.tagline,
+                              tr(scenario.tagline),
                               style: const TextStyle(
                                 fontSize: 16,
                                 color: _quiet,
@@ -79,9 +80,12 @@ class HardTimesStory extends ConsumerWidget {
                             ),
                             const SizedBox(height: 20),
                             if (replaced) ...[
-                              const Text(
-                                newRulesNote,
-                                style: TextStyle(fontSize: 15, height: 1.35),
+                              Text(
+                                tr(newRulesNote),
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  height: 1.35,
+                                ),
                               ),
                               const SizedBox(height: 12),
                             ],
@@ -139,7 +143,7 @@ class HardTimesStory extends ConsumerWidget {
                       onPressed: () =>
                           ref.read(welcomeProvider.notifier).dismiss(),
                       child: Text(
-                        scenario.startLabel,
+                        tr(scenario.startLabel),
                         style: const TextStyle(fontSize: 18),
                       ),
                     ),
@@ -149,7 +153,7 @@ class HardTimesStory extends ConsumerWidget {
                       onPressed: () => ref
                           .read(gameControllerProvider.notifier)
                           .chooseScenario(null),
-                      child: const Text('Choose another life'),
+                      child: Text(tr('Choose another life')),
                     ),
                   ],
                 ),

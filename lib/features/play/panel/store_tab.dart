@@ -9,6 +9,7 @@ import '../../../domain/money.dart';
 import '../../../domain/store_product.dart';
 import 'details_dialog.dart';
 import 'panel_row.dart';
+import '../../../l10n/tr.dart';
 
 /// Rewards for watching an ad, and real-money purchases through Google
 /// Play or the App Store.
@@ -38,11 +39,14 @@ class StoreTab extends ConsumerWidget {
     final ads = ref.watch(adControllerProvider);
 
     final status = switch (store.status) {
-      StoreStatus.loading => 'Connecting to the store…',
-      StoreStatus.unavailable =>
+      StoreStatus.loading => tr('Connecting to the store…'),
+      StoreStatus.unavailable => tr(
         'The store is not available right now. Purchases open once the app '
-            'is in Google Play or the App Store.',
-      StoreStatus.ready when store.prices.isEmpty => 'Nothing is for sale yet.',
+        'is in Google Play or the App Store.',
+      ),
+      StoreStatus.ready when store.prices.isEmpty => tr(
+        'Nothing is for sale yet.',
+      ),
       StoreStatus.ready => null,
     };
 
@@ -58,9 +62,11 @@ class StoreTab extends ConsumerWidget {
         if (ads.status == AdStatus.unavailable)
           Text(
             ads.privacyOptions
-                ? 'Ads are off. To turn them on, allow ads in Ad privacy '
-                      'settings.'
-                : 'Rewarded ads coming soon.',
+                ? tr(
+                    'Ads are off. To turn them on, allow ads in Ad privacy '
+                    'settings.',
+                  )
+                : tr('Rewarded ads coming soon.'),
             key: const Key('ads-status'),
             style: Theme.of(context).textTheme.bodySmall,
           ),
@@ -78,7 +84,7 @@ class StoreTab extends ConsumerWidget {
               onPressed: ref
                   .read(adControllerProvider.notifier)
                   .showPrivacyOptions,
-              child: const Text('Ad privacy settings'),
+              child: Text(tr('Ad privacy settings')),
             ),
           ),
         const Divider(height: 16),
@@ -112,13 +118,15 @@ class StoreTab extends ConsumerWidget {
             alignment: Alignment.centerLeft,
             child: TextButton(
               onPressed: controller.restore,
-              child: const Text('Restore purchases'),
+              child: Text(tr('Restore purchases')),
             ),
           ),
           Text(
-            "Bought the Golden briefcase or the Boss's cousin before, on "
-            'another phone or before reinstalling? Restore gets them back '
-            'for free.',
+            tr(
+              'Bought the Golden briefcase or the Boss\'s cousin before, on '
+              'another phone or before reinstalling? Restore gets them back '
+              'for free.',
+            ),
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ],
@@ -151,7 +159,7 @@ class _ProductRow extends StatelessWidget {
     final (icon, color) = look;
     final Widget trailing;
     if (owned) {
-      trailing = const DoneBadge('Owned');
+      trailing = DoneBadge(tr('Owned'));
     } else if (busy) {
       trailing = const SizedBox(
         width: 24,
@@ -162,15 +170,15 @@ class _ProductRow extends StatelessWidget {
       trailing = PriceButton(
         key: Key('store-${product.id}'),
         icon: null,
-        label: price ?? 'Unavailable',
+        label: price ?? tr('Unavailable'),
         onPressed: price == null ? null : onBuy,
       );
     }
     return PanelRow(
       icon: icon,
       color: color,
-      title: product.title,
-      subtitle: product.flavor,
+      title: tr(product.title),
+      subtitle: tr(product.flavor),
       italicSubtitle: true,
       trailing: trailing,
       onTap: () => showDetails(
@@ -178,18 +186,21 @@ class _ProductRow extends StatelessWidget {
         (context, ref) => DetailsCard(
           icon: icon,
           color: color,
-          title: product.title,
-          flavor: product.flavor,
-          description: product.description,
+          title: tr(product.title),
+          flavor: tr(product.flavor),
+          description: tr(product.description),
           facts: [
             if (product.cashPercent > 0)
-              ('You would get now', cashNow.format()),
-            ('Price', price ?? 'Unavailable'),
+              (tr('You would get now'), cashNow.format()),
+            (tr('Price'), price ?? tr('Unavailable')),
           ],
           note: owned
-              ? 'You own it.'
-              : 'Paid with real money through '
-                    '${Theme.of(context).platform == TargetPlatform.iOS ? 'the App Store' : 'Google Play'}.',
+              ? tr('You own it.')
+              : tr('Paid with real money through {store}.', {
+                  'store': Theme.of(context).platform == TargetPlatform.iOS
+                      ? tr('App Store')
+                      : tr('Google Play'),
+                }),
           action: owned || price == null || busy
               ? null
               : PriceButton(
@@ -237,7 +248,10 @@ class _AdRow extends ConsumerWidget {
         child: CircularProgressIndicator(strokeWidth: 3),
       );
     } else if (zoneLeft > 0) {
-      trailing = DoneBadge('On · ${zoneLeft}s', key: Key('ad-on-${reward.id}'));
+      trailing = DoneBadge(
+        tr('On · {seconds}s', {'seconds': zoneLeft}),
+        key: Key('ad-on-${reward.id}'),
+      );
     } else if (wait > 0) {
       trailing = FilledButton(
         key: Key('ad-${reward.id}'),
@@ -249,7 +263,7 @@ class _AdRow extends ConsumerWidget {
         key: Key('ad-${reward.id}'),
         onPressed: canWatch ? watch : null,
         icon: const Icon(Icons.play_circle_rounded, size: 18),
-        label: Text(unavailable ? 'Coming soon' : 'Watch ad'),
+        label: Text(unavailable ? tr('Coming soon') : tr('Watch ad')),
       );
     }
 
@@ -258,8 +272,8 @@ class _AdRow extends ConsumerWidget {
     return PanelRow(
       icon: icon,
       color: color,
-      title: reward.title,
-      subtitle: reward.flavor,
+      title: tr(reward.title),
+      subtitle: tr(reward.flavor),
       italicSubtitle: true,
       trailing: trailing,
       onTap: () => showDetails(
@@ -267,30 +281,33 @@ class _AdRow extends ConsumerWidget {
         (context, ref) => DetailsCard(
           icon: icon,
           color: color,
-          title: reward.title,
-          flavor: reward.flavor,
-          description: reward.description,
+          title: tr(reward.title),
+          flavor: tr(reward.flavor),
+          description: tr(reward.description),
           facts: [
             if (reward.id == luckyCoinAd)
               (
-                'You would get now',
+                tr('You would get now'),
                 engine
                     .luckyCoinCash(ref.watch(gameControllerProvider))
                     .format(),
               ),
             if (reward.id == inTheZoneAd)
               (
-                'Per tap while in the zone',
+                tr('Per tap while in the zone'),
                 engine
                     .usualRatePerClick(ref.watch(gameControllerProvider))
                     .times(2)
                     .format(),
               ),
-            ('Ready again after', '$cooldown minutes'),
+            (
+              tr('Ready again after'),
+              tr('{minutes} minutes', {'minutes': cooldown}),
+            ),
           ],
           note: unavailable
-              ? 'Rewarded ads are currently unavailable.'
-              : 'Watch a short ad to get it.',
+              ? tr('Rewarded ads are currently unavailable.')
+              : tr('Watch a short ad to get it.'),
           action: wait > 0 || zoneLeft > 0 || !canWatch
               ? null
               : FilledButton.icon(
@@ -300,7 +317,7 @@ class _AdRow extends ConsumerWidget {
                     watch();
                   },
                   icon: const Icon(Icons.play_circle_rounded, size: 18),
-                  label: const Text('Watch ad'),
+                  label: Text(tr('Watch ad')),
                 ),
         ),
       ),

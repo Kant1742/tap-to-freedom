@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/close_window.dart';
 import '../../application/game_controller.dart';
 import 'news_window.dart';
+import '../../l10n/tr.dart';
 
 /// Real time without a touch after which the game pauses.
 final idleLimitProvider = Provider<Duration>(
@@ -84,13 +85,13 @@ class _ReadyDialog extends StatelessWidget {
   Widget build(BuildContext context) => NewsWindow(
     key: const Key('idle-pause'),
     tone: NewsTone.calm,
-    speech: 'Hey, are you still there?',
-    title: 'Game paused',
-    text: const Text('You were away for a while, so time stopped.'),
+    speech: tr('Hey, are you still there?'),
+    title: tr('Game paused'),
+    text: Text(tr('You were away for a while, so time stopped.')),
     button: FilledButton(
       key: const Key('idle-continue'),
       onPressed: () => closeWindow(context),
-      child: const Text('Continue'),
+      child: Text(tr('Continue')),
     ),
   );
 }
