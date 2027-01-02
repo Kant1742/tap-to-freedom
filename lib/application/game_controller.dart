@@ -49,12 +49,15 @@ final newGameSeedProvider = Provider<int?>((ref) => null);
 /// The real clock, replaceable in tests.
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
-/// What the bank earned while the app was closed.
+/// What to tell the player on return: what the bank earned while the app was
+/// closed and, after a long break, how the last visit went.
 final class AwayReport {
   const AwayReport({
     required this.realSeconds,
     required this.interest,
     required this.capped,
+    this.visit,
+    this.lastVisitEarned,
   });
 
   /// Real time away, counted up to the limit.
@@ -63,6 +66,13 @@ final class AwayReport {
 
   /// Whether the player was away longer than the bank keeps earning.
   final bool capped;
+
+  /// After a long break, the number of the visit that starts now; null after
+  /// a short one.
+  final int? visit;
+
+  /// What the last visit earned, when that is known.
+  final Money? lastVisitEarned;
 }
 
 /// Real time between autosaves while playing.
@@ -102,8 +112,8 @@ class GameController extends Notifier<GameState> {
   /// When the player last left the app, while it stayed in memory.
   DateTime? _leftAt;
 
-  /// Set when the bank earned interest while the app was closed, for the
-  /// "While you were away" message. The message clears it.
+  /// Set when there is something to tell on return: bank interest, or a
+  /// break long enough for a welcome back. The message clears it.
   final ValueNotifier<AwayReport?> awayReport = ValueNotifier(null);
 
   DateTime _now() => ref.read(clockProvider)();
@@ -169,7 +179,7 @@ class GameController extends Notifier<GameState> {
     var game = _withSeed(engine.withKnownUpgradesOnly(loaded));
     final lastSeen = loaded.lastSeenMs;
     if (lastSeen != null) {
-      game = _payAway(
+      game = _comeBack(
         game,
         _now().millisecondsSinceEpoch ~/ 1000 - lastSeen ~/ 1000,
       );
@@ -184,17 +194,33 @@ class GameController extends Notifier<GameState> {
   static GameState _withSeed(GameState loaded) =>
       loaded.rngSeed == 1 ? loaded.copyWith(rngSeed: _freshSeed()) : loaded;
 
-  /// Pays the bank interest for [seconds] away, and reports it.
-  GameState _payAway(GameState game, int seconds) {
+  /// Pays the bank interest for [seconds] away, starts a new visit after a
+  /// long break, and reports both.
+  GameState _comeBack(GameState game, int seconds) {
     final interest = _engine.awayInterest(game, seconds);
-    if (interest <= Money.zero) return game;
+    final newVisit =
+        seconds >= _engine.config.newVisitRealSeconds &&
+        _started &&
+        !game.isOver;
+    if (interest <= Money.zero && !newVisit) return game;
     final max = _engine.config.awayMaxRealSeconds;
+    final earnedBefore = game.visit.earnedBefore;
+    final paid = _engine.collectAwayInterest(game, interest);
+    final next = newVisit ? _engine.startVisit(paid) : paid;
+    // A report nobody has read yet goes on in this one.
+    final unread = awayReport.value;
     awayReport.value = AwayReport(
       realSeconds: seconds > max ? max : seconds,
-      interest: interest + (awayReport.value?.interest ?? Money.zero),
+      interest: interest + (unread?.interest ?? Money.zero),
       capped: seconds > max,
+      visit: newVisit ? next.visit.number : unread?.visit,
+      lastVisitEarned:
+          unread?.lastVisitEarned ??
+          (newVisit && earnedBefore != null
+              ? game.earned - earnedBefore
+              : null),
     );
-    return _engine.collectAwayInterest(game, interest);
+    return next;
   }
 
   /// Back in the app after leaving it open in the background.
@@ -205,7 +231,7 @@ class GameController extends Notifier<GameState> {
     final seconds = _now().difference(left).inSeconds;
     // A glance at the notifications is not time away.
     if (seconds < 60) return;
-    _apply(_payAway(state, seconds));
+    _apply(_comeBack(state, seconds));
   }
 
   /// Saves the game if it changed since the last save, stamped with the

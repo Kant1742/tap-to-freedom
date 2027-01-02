@@ -12,6 +12,7 @@ import 'scenario_rules.dart';
 import 'scenario.dart';
 import 'story_state.dart';
 import 'venture.dart';
+import 'visit.dart';
 
 /// The rules around the job: team, businesses, dreams, projects, deals,
 /// life events, family and retirement.
@@ -580,6 +581,7 @@ extension StoryRules on GameEngine {
       balance: fresh.balance + config.cashPerStar.times(stars),
       perks: ended.perks,
       grantedPurchases: ended.grantedPurchases,
+      visit: Visit(number: ended.visit.number, earnedBefore: Money.zero),
       story: fresh.story.copyWith(
         legacyStars: stars,
         goalsReached: ended.story.goalsReached,

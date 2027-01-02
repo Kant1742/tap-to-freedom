@@ -5,6 +5,7 @@ import 'life.dart';
 import 'life_event.dart';
 import 'money.dart';
 import 'story_state.dart';
+import 'visit.dart';
 
 /// A complete snapshot of one game. Immutable: the engine returns a new state
 /// for every change.
@@ -38,6 +39,7 @@ final class GameState {
     this.giftedRole = -1,
     this.life = const LifeState(),
     this.story = const StoryState(),
+    this.visit = const Visit(),
   });
 
   /// Cash on hand. Negative means the player is in debt.
@@ -136,6 +138,20 @@ final class GameState {
   /// Team, businesses, projects, family and events.
   final StoryState story;
 
+  /// The stretch of play that goes on now.
+  final Visit visit;
+
+  /// Everything this life has earned; what was bought in the store is not
+  /// earned.
+  Money get earned =>
+      stats.workEarned +
+      stats.gigEarned +
+      stats.interestEarned +
+      stats.investmentIncome +
+      story.teamEarned +
+      story.businessEarned +
+      story.projectEarned;
+
   /// Whether the life is over: health ran out, the player retired, did not
   /// come back from the front, went to prison for debt, or missed the
   /// scenario's goal.
@@ -175,6 +191,7 @@ final class GameState {
     int? giftedRole,
     LifeState? life,
     StoryState? story,
+    Visit? visit,
   }) {
     return GameState(
       balance: balance ?? this.balance,
@@ -219,6 +236,7 @@ final class GameState {
       giftedRole: giftedRole ?? this.giftedRole,
       life: life ?? this.life,
       story: story ?? this.story,
+      visit: visit ?? this.visit,
     );
   }
 
@@ -252,7 +270,8 @@ final class GameState {
       _sameLevels(other.adsWatched, adsWatched) &&
       other.giftedRole == giftedRole &&
       other.life == life &&
-      other.story == story;
+      other.story == story &&
+      other.visit == visit;
 
   @override
   int get hashCode => Object.hash(
@@ -293,6 +312,7 @@ final class GameState {
       giftedRole,
       life,
       story,
+      visit,
       Object.hashAllUnordered(
         adsWatched.entries.map((e) => Object.hash(e.key, e.value)),
       ),

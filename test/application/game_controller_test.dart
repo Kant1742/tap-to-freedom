@@ -6,7 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tap_to_freedom/application/game_controller.dart';
 import 'package:tap_to_freedom/application/game_store.dart';
 import 'package:tap_to_freedom/domain/game_state.dart';
+import 'package:tap_to_freedom/domain/game_stats.dart';
 import 'package:tap_to_freedom/domain/money.dart';
+import 'package:tap_to_freedom/domain/visit.dart';
 
 import '../support/round_numbers.dart';
 
@@ -146,6 +148,51 @@ void main() {
     test('a clock set backwards pays nothing', () {
       final c = open(saved(seen: now.add(const Duration(hours: 5))));
       expect(c.read(gameControllerProvider).balance, Money.zero);
+      expect(c.read(gameControllerProvider.notifier).awayReport.value, isNull);
+    });
+
+    test('a long break starts a new visit and reports the last one', () {
+      GameState left(Duration ago) =>
+          const GameEngine(roundNumbers).newGame().copyWith(
+            stats: const GameStats(
+              workEarned: Money.dollars(900),
+              storeCash: Money.dollars(5000),
+            ),
+            visit: const Visit(number: 4, earnedBefore: Money.dollars(40)),
+            lastSeenMs: now.subtract(ago).millisecondsSinceEpoch,
+          );
+      var c = open(left(const Duration(minutes: 59)));
+      expect(c.read(gameControllerProvider).visit.number, 4);
+      expect(c.read(gameControllerProvider.notifier).awayReport.value, isNull);
+
+      c = open(left(const Duration(hours: 1)));
+      final state = c.read(gameControllerProvider);
+      expect(state.visit.number, 5);
+      expect(state.visit.earnedBefore, const Money.dollars(900));
+      final report = c.read(gameControllerProvider.notifier).awayReport.value!;
+      expect(report.visit, 5);
+      expect(report.lastVisitEarned, const Money.dollars(860));
+      expect(report.interest, Money.zero);
+    });
+
+    test('bank interest does not count for the next visit', () {
+      final c = open(saved(seen: now.subtract(const Duration(hours: 2))));
+      final state = c.read(gameControllerProvider);
+      expect(state.stats.interestEarned > Money.zero, isTrue);
+      expect(state.visit.earnedBefore, state.earned);
+      final report = c.read(gameControllerProvider.notifier).awayReport.value!;
+      expect(report.lastVisitEarned, isNull);
+    });
+
+    test('a life that is over is not welcomed back', () {
+      final game = saved(seen: now.subtract(const Duration(hours: 2)));
+      final c = open(
+        game.copyWith(
+          deposit: Money.zero,
+          story: game.story.copyWith(retired: true),
+        ),
+      );
+      c.read(gameControllerProvider);
       expect(c.read(gameControllerProvider.notifier).awayReport.value, isNull);
     });
 

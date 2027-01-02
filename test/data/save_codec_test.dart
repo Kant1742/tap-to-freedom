@@ -7,6 +7,7 @@ import 'package:tap_to_freedom/domain/game_stats.dart';
 import 'package:tap_to_freedom/domain/investment.dart';
 import 'package:tap_to_freedom/domain/life.dart';
 import 'package:tap_to_freedom/domain/money.dart';
+import 'package:tap_to_freedom/domain/visit.dart';
 import 'package:tap_to_freedom/domain/scenario.dart';
 
 void main() {
@@ -83,6 +84,7 @@ void main() {
     cryptoYear: 2,
     cryptoYearBp: -1500,
     lastSeenMs: 1766000000000,
+    visit: Visit(number: 7, earnedBefore: Money.cents(123456)),
     wealthMilestones: 3,
     gigMultiplier: 17,
     boostUntilMinute: 4000,
@@ -200,6 +202,14 @@ void main() {
     expect(loaded.rngSeed, 1);
     expect(loaded.stats.feesPaid, Money.zero);
     expect(loaded.upgradeLevels, state.upgradeLevels);
+  });
+
+  test('reads saves from before visits were counted', () {
+    final json = SaveCodec.encode(state)
+      ..remove('visitNumber')
+      ..remove('visitEarnedBeforeCents');
+    final loaded = SaveCodec.decode(json);
+    expect(loaded, state.copyWith(visit: const Visit()));
   });
 
   test('reads format 4 saves, with a fresh economy', () {
