@@ -16,7 +16,7 @@ const List<LifeEventSpec> laterEvents = [
         'The phone used to ring on Sundays. You once took a meeting, and a '
         'small tree looked for you in the front row.',
     childFrom: 21,
-    needs: [kidsGrownFlag],
+    needs: [kidsFlag],
     maxHurt: 4,
     recalls: missedPlayMemory,
     choices: [
@@ -36,9 +36,9 @@ const List<LifeEventSpec> laterEvents = [
     id: 'tree_number_two',
     mood: EventMood.good,
     title: 'Tree Number Two',
-    text: 'Your child calls. "Remember the play? I still have the costume."',
+    text: '{Name} calls. "Remember the play? I still have the costume."',
     childFrom: 21,
-    needs: [kidsGrownFlag],
+    needs: [kidsFlag],
     maxHurt: 4,
     recalls: sawPlayMemory,
     choices: [
@@ -359,11 +359,12 @@ const List<LifeEventSpec> laterEvents = [
   ),
   LifeEventSpec(
     id: 'mother',
+    // Only after 45.
     mood: EventMood.bad,
     title: 'Your mother forgets the stove',
     text: 'The neighbor smelled the smoke. Your mother says it was nothing.',
     minRole: 5,
-    minAge: 50,
+    minAge: 46,
     soon: true,
     once: true,
     choices: [
@@ -423,7 +424,7 @@ const List<LifeEventSpec> laterEvents = [
   ),
   LifeEventSpec(
     id: 'child_job',
-    title: 'Your child asks for a job',
+    title: '{Name} asks for a job',
     text:
         '"I can start on Monday." You have heard that sentence before. You '
         'said it.',
@@ -431,12 +432,12 @@ const List<LifeEventSpec> laterEvents = [
     childFrom: 22,
     soon: true,
     once: true,
-    needs: [kidsGrownFlag],
+    needs: [kidsFlag],
     maxHurt: 3,
     choices: [
       EventChoice('Start at the bottom, like I did', [
         EventOutcome(
-          'Your child brings the coffee, and two good ideas.',
+          '{Name} brings the coffee, and two good ideas.',
           happiness: 10,
         ),
       ]),
@@ -455,7 +456,7 @@ const List<LifeEventSpec> laterEvents = [
         ),
       ]),
       EventChoice('Better find your own way', [
-        EventOutcome('Your child nods and hangs up quickly.', happiness: -6),
+        EventOutcome('{Name} nods and hangs up quickly.', happiness: -6),
       ]),
     ],
   ),

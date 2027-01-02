@@ -6,14 +6,15 @@ import 'package:tap_to_freedom/domain/story_rules.dart';
 import 'simulated_player.dart';
 
 /// Plays a whole life by the real rules until [retireAt] and retires. The
-/// player has a child if he can, and picks the answer [answer] says; null
-/// means the first one there is money for.
+/// player has this many [children] if he can, and picks the answer [answer] says; null
+/// means the first one there is money for. Without the money for the answer
+/// he wants, he takes the last one he can pay.
 GameState playLife({
   required int? Function(LifeEventSpec event) answer,
   int seed = 1,
   double tapsPerSecond = 5,
   int retireAt = 65,
-  bool children = true,
+  int children = 1,
 }) {
   final player = SimulatedPlayer(
     tapsPerSecond: tapsPerSecond,
@@ -28,7 +29,7 @@ GameState playLife({
       player.state = engine.retire(player.state);
       break;
     }
-    if (children &&
+    if (player.state.story.children.length < children &&
         engine.ageYears(player.state) >= 26 &&
         engine.canAskForChild(player.state)) {
       player.state = engine.askForChild(player.state);
@@ -36,11 +37,14 @@ GameState playLife({
     final event = engine.pendingEvent(player.state);
     if (event == null) continue;
     final wanted = answer(event);
+    bool possible(EventChoice c) => engine.canChoose(player.state, c);
     player.state = engine.answerEvent(
       player.state,
-      wanted != null && engine.canChoose(player.state, event.choices[wanted])
+      wanted == null
+          ? event.choices.indexWhere(possible)
+          : possible(event.choices[wanted])
           ? wanted
-          : event.choices.indexWhere((c) => engine.canChoose(player.state, c)),
+          : event.choices.lastIndexWhere(possible),
     );
   }
   return player.state;

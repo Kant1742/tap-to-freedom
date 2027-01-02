@@ -1,4 +1,7 @@
+import 'dart:math';
+
 import 'career.dart';
+import 'child.dart';
 import 'game_engine.dart';
 import 'game_state.dart';
 import 'life.dart';
@@ -85,7 +88,7 @@ final class LifeStory {
   final List<String> neverGotTo;
 }
 
-typedef _Told = ({Deed deed, int minute});
+typedef _Told = ({Deed deed, String event, String line, int minute});
 
 /// Reads the story of a life out of its saved game.
 final class _Teller {
@@ -107,7 +110,13 @@ final class _Teller {
   /// What the player did, worst first.
   late final List<_Told> _told = [
     for (final a in s.story.answers)
-      if (_deedOf(a) case final deed?) (deed: deed, minute: a.minute),
+      if (_deedOf(a) case final deed?)
+        (
+          deed: deed,
+          event: a.event,
+          line: _lineOf(deed, a.child ?? 0),
+          minute: a.minute,
+        ),
   ]..sort((a, b) => a.deed.score.compareTo(b.deed.score));
 
   late final List<_Told> _chosen = [
@@ -118,14 +127,72 @@ final class _Teller {
   late final bool _loved = engine.hasPartner(s);
   late final bool _father = s.story.flags.contains(kidsFlag);
 
-  /// The child wants nothing to do with him any more.
-  late final bool _resented = _father && engine.childResentment(s) >= 5;
+  late final List<Child> _children = s.story.children;
+
+  /// What each child holds against him. Old saves do not list the only one.
+  late final List<int> _resentments = [
+    if (_father)
+      for (var i = 0; i < max(1, _children.length); i++)
+        engine.childResentment(s, i),
+  ];
+
+  /// The children who want nothing to do with him any more.
+  late final int _lost = _resentments.where((r) => r >= 5).length;
+
+  /// The longest line that fits into every picture.
+  static const int _maxLine = 50;
+
+  /// [deed] in words, about the son or the daughter with this number. Which
+  /// one it was is left out when the line would get too long.
+  String _lineOf(Deed deed, int child) {
+    String tell(String kid) => deed.line.replaceAll('{kid}', kid);
+    final which = tell(_whichKid(child));
+    return which.length <= _maxLine ? which : tell(_kid(child));
+  }
+
+  String _kid(int child) => switch (_children.elementAtOrNull(child)) {
+    null => 'child',
+    Child(isGirl: true) => 'daughter',
+    _ => 'son',
+  };
+
+  /// "son", or "older son" if there are two of them.
+  String _whichKid(int child) {
+    final kid = _kid(child);
+    final alike = [
+      for (var i = 0; i < _children.length; i++)
+        if (_kid(i) == kid) i,
+    ];
+    final place = alike.indexOf(child);
+    return switch (alike.length) {
+      < 2 => kid,
+      2 => '${place == 0 ? 'older' : 'younger'} $kid',
+      _ when place == 0 => 'oldest $kid',
+      final n when place == n - 1 => 'youngest $kid',
+      _ => '${const ['second', 'third', 'fourth'][place - 1]} $kid',
+    };
+  }
+
+  /// All the children in a few words: "son", "2 daughters", "4 children".
+  late final List<String> _kids = switch ((
+    _children.where((c) => !c.isGirl).length,
+    _children.where((c) => c.isGirl).length,
+  )) {
+    _ when !_father => const [],
+    (0, 0) => const ['child'],
+    (1, 0) => const ['son'],
+    (0, 1) => const ['daughter'],
+    (1, 1) => const ['son', 'daughter'],
+    (final sons, 0) => ['$sons sons'],
+    (0, final daughters) => ['$daughters daughters'],
+    (final sons, final daughters) => ['${sons + daughters} children'],
+  };
 
   LifeStory tell() {
     final ending = _ending;
     final rich = _realWorth >= 10000000;
-    final worst = _chosen.where((t) => t.deed.score < 0).firstOrNull?.deed;
-    final best = _chosen.where((t) => t.deed.score > 0).lastOrNull?.deed;
+    final worst = _chosen.where((t) => t.deed.score < 0).firstOrNull;
+    final best = _chosen.where((t) => t.deed.score > 0).lastOrNull;
     final punchline = _punchline(ending);
     return LifeStory(
       ending: ending,
@@ -169,7 +236,13 @@ final class _Teller {
   String _punchline(LifeEnding ending) {
     if (ending == LifeEnding.fallen) return 'Never came home.';
     if (s.story.flags.contains(notInvitedFlag)) {
-      return 'Not invited to the wedding.';
+      if (_children.length < 2) return 'Not invited to the wedding.';
+      // Another child may have invited him.
+      final whose = s.story.answers
+          .where((a) => a.event == 'not_invited')
+          .firstOrNull
+          ?.child;
+      return "Not invited to a ${_kid(whose ?? 0)}'s wedding.";
     }
     final bad = _chosen.where((t) => t.deed.headline != null).firstOrNull;
     if (bad != null && bad.deed.score <= -50) return bad.deed.headline!;
@@ -183,7 +256,9 @@ final class _Teller {
     return switch (ending) {
       LifeEnding.prison => 'Somebody still visits.',
       LifeEnding.health => alone ? 'All alone.' : 'Missed at home.',
-      _ when _resented => 'The phone never rings.',
+      _ when _father && _lost == _resentments.length =>
+        'The phone never rings.',
+      _ when _lost > 0 => 'Not every child still calls.',
       _ when _loved && _father => 'And the family still calls.',
       _ when _loved => 'And still in love.',
       _ => 'And the phone still rings.',
@@ -203,7 +278,7 @@ final class _Teller {
     return [
       'His parents',
       if (_loved) _married ? 'His wife' : 'His girlfriend',
-      if (_father) 'His child',
+      if (_father) 'His ${_kids.join(' and ')}',
       for (final v in things.take(_father ? 1 : 2)) _capital(_named(v)),
       if (worth > Money.zero) '${worth.formatCompact()} he will never spend',
     ];
@@ -212,7 +287,10 @@ final class _Teller {
   List<String> get _neverGotTo => [
     'Turn ${(_age ~/ 10 + 1) * 10}',
     if (!_loved) 'Fall in love' else if (!_married) 'Marry her',
-    _father ? 'See his child grow up' : 'Become a father',
+    if (!_father)
+      'Become a father'
+    else if (_children.isEmpty || engine.kidsAtHome(s).isNotEmpty)
+      'See his ${_children.length > 1 ? 'children' : _kid(0)} grow up',
     'Grow old',
   ];
 
@@ -220,11 +298,12 @@ final class _Teller {
     if (!_loved && !_father) return 'Nobody';
     final people = [
       if (_loved) _married ? 'wife' : 'girlfriend',
-      if (_father) 'child',
-      if (s.story.eventLog.contains('grandchild')) 'grandchild',
+      ..._kids,
+      if (s.story.eventLog.contains('grandchild'))
+        _children.length > 1 ? 'a grandchild' : 'grandchild',
     ];
     final text = people.length == 1
-        ? 'a ${people.single}'
+        ? (_children.length > 1 ? people.single : 'a ${people.single}')
         : '${people.sublist(0, people.length - 1).join(', ')} '
               'and ${people.last}';
     return _capital(text);
@@ -285,14 +364,17 @@ final class _Teller {
   List<LifeMoment> _moments(LifeEnding ending) {
     final start = engine.startingAge(s);
     // The weight says what is kept when there is too much to tell.
+    final left = <String>{};
     final between = <({int weight, int minute, String text, int mood})>[
       for (final t in _told)
-        (
-          weight: t.deed.score.abs() + (t.deed.milestone ? 40 : 0),
-          minute: t.minute,
-          text: t.deed.line,
-          mood: t.deed.score,
-        ),
+        // What came of it is told once, not for every child.
+        if (t.deed.chosen || left.add(t.event))
+          (
+            weight: t.deed.score.abs() + (t.deed.milestone ? 40 : 0),
+            minute: t.minute,
+            text: t.line,
+            mood: t.deed.score,
+          ),
     ];
     final bought = [
       for (final v in _things)
@@ -411,11 +493,17 @@ final class _Teller {
     ];
   }
 
-  /// Having a family is not enough: what the child holds against him costs
-  /// points, and so does every other bad choice.
+  /// Having a family is not enough: what the children hold against him, on
+  /// average, costs points, and so does every other bad choice.
   int get _familyPoints {
     var points =
-        (_loved ? 35 : 0) + (_father ? 35 - 12 * engine.childResentment(s) : 0);
+        (_loved ? 35 : 0) +
+        (_father
+            ? 35 -
+                  12 *
+                      _resentments.fold(0, (sum, r) => sum + r) ~/
+                      _resentments.length
+            : 0);
     for (final a in s.story.answers) {
       final deed = _deedOf(a);
       if (deed == null || !deed.family || !deed.chosen) continue;

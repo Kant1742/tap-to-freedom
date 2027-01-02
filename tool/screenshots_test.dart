@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tap_to_freedom/app/app.dart';
 import 'package:tap_to_freedom/application/game_controller.dart';
 import 'package:tap_to_freedom/domain/career.dart';
+import 'package:tap_to_freedom/domain/child.dart';
 import 'package:tap_to_freedom/domain/game_config.dart';
 import 'package:tap_to_freedom/domain/game_engine.dart';
 import 'package:tap_to_freedom/domain/game_state.dart';
@@ -83,6 +84,21 @@ GameState _life(
     // Far away, so no event comes up by chance.
     story: story.copyWith(
       nextEventMinute: 1 << 40,
+      children: [
+        if (story.children.isEmpty && story.flags.contains(kidsFlag)) ...[
+          Child(
+            name: 'Mia',
+            isGirl: true,
+            born: _engine.minutesToAge(fresh, 24),
+          ),
+          Child(
+            name: 'Leo',
+            isGirl: false,
+            born: _engine.minutesToAge(fresh, 27),
+          ),
+        ] else
+          ...story.children,
+      ],
       lastWorkMinute:
           _engine.minutesToAge(fresh, age) + day * GameConfig.minutesPerDay,
     ),
@@ -102,11 +118,15 @@ class _FastLife {
       if (_player.state.isOver) throw StateError('The life ended too early.');
       _player.playUntil((_player.seconds + 10) / 3600);
       if (engine.ageYears(_player.state) >= 26 &&
+          _player.state.story.children.isEmpty &&
           engine.canAskForChild(_player.state)) {
         _player.state = engine.askForChild(_player.state);
       }
     }
     var state = _player.state;
+    for (final (i, child) in state.story.children.indexed) {
+      state = engine.nameChild(state, i, child.name);
+    }
     for (final id in state.holdings.keys.toList()) {
       state = engine.sell(state, id, 100);
     }

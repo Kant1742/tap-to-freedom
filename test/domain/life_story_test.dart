@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tap_to_freedom/domain/child.dart';
 import 'package:tap_to_freedom/domain/game_engine.dart';
 import 'package:tap_to_freedom/domain/game_state.dart';
 import 'package:tap_to_freedom/domain/life_deeds.dart';
@@ -19,6 +20,8 @@ void main() {
     Set<String> flags = const {},
     int dollars = 20000000,
     bool retired = true,
+    List<Child> children = const [],
+    int? about,
   }) {
     final fresh = engine.newGame();
     final then = engine.minutesToAge(fresh, 40);
@@ -27,11 +30,18 @@ void main() {
       elapsedMinutes: engine.minutesToAge(fresh, 65),
       story: StoryState(
         flags: flags,
+        children: children,
         retired: retired,
         eventLog: [for (final a in answers) a.$1],
         answers: [
           for (final (i, a) in answers.indexed)
-            (event: a.$1, choice: a.$2, outcome: a.$3, minute: then + i),
+            (
+              event: a.$1,
+              choice: a.$2,
+              outcome: a.$3,
+              minute: then + i,
+              child: about,
+            ),
         ],
       ),
     );
@@ -50,7 +60,9 @@ void main() {
         reason: event,
       );
       expect(deed.score, isNot(0), reason: event);
-      expect(deed.line.length, lessThan(52), reason: deed.line);
+      final longest = deed.line.replaceAll('{kid}', 'daughter');
+      expect(longest.length, lessThan(55), reason: longest);
+      expect(longest, isNot(contains('{')));
       expect(deed.line, isNot(contains('partner')));
       expect(deed.headline?.length ?? 0, lessThan(28), reason: event);
     }
@@ -121,6 +133,61 @@ void main() {
     );
   });
 
+  Child kid(String name, {bool girl = false}) =>
+      Child(name: name, isGirl: girl);
+  final sons = [kid('Leo'), kid('Max'), kid('Ben')];
+  final mia = kid('Mia', girl: true);
+
+  test('the children are counted, never named', () {
+    String of(List<Child> children, {bool loved = true}) => tell(
+      life(
+        flags: loved ? family : {kidsFlag},
+        children: children,
+        answers: [('wedding', 0, 0), if (!loved) (childEventId, 0, 0)],
+      ),
+    ).family;
+    expect(of([mia]), 'Wife and daughter');
+    expect(of([mia], loved: false), 'A daughter');
+    expect(of([sons[0], mia]), 'Wife, son and daughter');
+    expect(of(sons, loved: false), '3 sons');
+    expect(of([...sons, mia]), 'Wife and 4 children');
+  });
+
+  test('a decision says which child it was about, without the name', () {
+    String? worst(List<Child> children, int about) => tell(
+      life(
+        flags: family,
+        children: children,
+        about: about,
+        answers: [('open_diary', 0, 0)],
+      ),
+    ).worst;
+    expect(worst([mia], 0), "Read my daughter's diary");
+    expect(worst([mia, ...sons.take(2)], 1), "Read my older son's diary");
+    expect(worst([mia, ...sons.take(2)], 2), "Read my younger son's diary");
+    expect(worst(sons, 1), "Read my second son's diary");
+    expect(worst(sons, 2), "Read my youngest son's diary");
+  });
+
+  test('one lost child among several is not hidden, nor is it all', () {
+    LifeStory of(List<Child> children) => tell(
+      life(
+        flags: family,
+        children: children,
+        about: 0,
+        answers: [
+          ('wedding', 0, 0),
+          ('hospital_call', 0, 0),
+          ('wrong_love', 0, 1),
+        ],
+      ),
+    );
+    expect(of([mia]).grades.last.grade, 'F');
+    final several = of([mia, ...sons]);
+    expect(several.grades.last.grade, isIn(['D', 'F']));
+    expect(several.worst, startsWith('Signed a contract during my daughter'));
+  });
+
   test('being there for the family decides its grade', () {
     String grade(Set<String> flags, List<(String, int, int)> answers) =>
         tell(life(flags: flags, answers: answers)).grades.last.grade;
@@ -139,7 +206,7 @@ void main() {
     final answers = [('school_play', 0, 0), ('hospital_call', 0, 0)];
     final story = tell(life(flags: family, answers: answers));
     expect(story.punchline, 'Late to the hospital.');
-    expect(story.worst, 'Signed a contract while my child was in surgery');
+    expect(story.worst, "Signed a contract during my child's surgery");
     final wedding = tell(
       life(
         flags: {...family, notInvitedFlag},
@@ -147,6 +214,15 @@ void main() {
       ),
     );
     expect(wedding.punchline, 'Not invited to the wedding.');
+    final oneOfTwo = tell(
+      life(
+        flags: {...family, notInvitedFlag},
+        children: [sons[0], mia],
+        about: 1,
+        answers: [('not_invited', 0, 0)],
+      ),
+    );
+    expect(oneOfTwo.punchline, "Not invited to a daughter's wedding.");
     // The wedding is what came of it, not a decision.
     expect(wedding.worst, story.worst);
   });
@@ -170,6 +246,16 @@ void main() {
     final father = tell(life(flags: {...family, fallenFlag}, retired: false));
     expect(father.leftBehind.take(3), ['His parents', 'His wife', 'His child']);
     expect(father.neverGotTo, contains('See his child grow up'));
+    final ofFour = tell(
+      life(
+        flags: {...family, fallenFlag},
+        retired: false,
+        children: [for (final s in sons) s, mia],
+      ),
+    );
+    expect(ofFour.leftBehind, contains('His 4 children'));
+    // They are all grown up.
+    expect(ofFour.neverGotTo.join(), isNot(contains('grow up')));
     // Everyone else gets grades instead.
     expect(tell(life()).leftBehind, isEmpty);
   });

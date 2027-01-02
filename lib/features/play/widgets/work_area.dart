@@ -15,6 +15,7 @@ import '../../../domain/life.dart';
 import '../../../domain/story_rules.dart';
 import '../../../domain/venture.dart';
 import '../life_event_dialog.dart';
+import '../name_child.dart';
 import '../place_dialog.dart';
 import '../lifestyle_creep.dart';
 import '../panel/one_time_tab.dart';
@@ -250,7 +251,7 @@ class _WorkAreaState extends ConsumerState<WorkArea>
               right: 0,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
-                children: [PlacePill(), LifeEventPill()],
+                children: [PlacePill(), NameChildPill(), LifeEventPill()],
               ),
             ),
           ],

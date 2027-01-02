@@ -17,7 +17,8 @@ final class Deed {
   /// score, whatever they earned or cost.
   final int score;
 
-  /// The choice in the player's own words.
+  /// The choice in the player's own words. {kid} stands for the son or the
+  /// daughter it was about: never for a name, which may be a real child's.
   final String line;
 
   /// A few words big enough for the top of the picture, if it can carry it.
@@ -110,6 +111,11 @@ const Map<DeedKey, Deed> lifeDeeds = {
     family: true,
     milestone: true,
   ),
+  (anotherChildEventId, 0, null): Deed(
+    20,
+    'Became a father again',
+    family: true,
+  ),
   ('school_play', 1, null): Deed(
     46,
     'Sat in the front row at the school play',
@@ -123,34 +129,34 @@ const Map<DeedKey, Deed> lifeDeeds = {
   ),
   ('quiet_sunday', 0, null): Deed(
     62,
-    'Drove to my child to say sorry',
+    'Drove to my {kid} to say sorry',
     family: true,
   ),
   ('quiet_sunday', 1, null): Deed(
     -70,
-    'Waited for a call instead of calling my child',
+    'Waited for a call instead of calling my {kid}',
     headline: 'The phone never rings.',
     family: true,
   ),
   ('child_job', 0, null): Deed(
     33,
-    'Made my child start at the bottom, like I did',
+    'Made my {kid} start at the bottom, like I did',
     family: true,
   ),
   ('child_job', 1, 1): Deed(
     -24,
-    'Gave my child an office. It has a ping-pong table',
+    'Gave my {kid} an office. It has a ping-pong table',
   ),
   ('child_job', 2, null): Deed(
     -52,
-    'Told my child to find a job somewhere else',
+    'Told my {kid} to find a job somewhere else',
     headline: 'Said no to my own child.',
     family: true,
   ),
   // What a child does not forget.
   ('dog_bite', 0, null): Deed(
     -62,
-    'Gave the dog away. Told my child he ran off',
+    'Gave the dog away. Told my {kid} it ran off',
     headline: 'Lied about the dog.',
     family: true,
   ),
@@ -161,7 +167,7 @@ const Map<DeedKey, Deed> lifeDeeds = {
   ),
   ('hospital_call', 0, null): Deed(
     -92,
-    'Signed a contract while my child was in surgery',
+    "Signed a contract during my {kid}'s surgery",
     headline: 'Late to the hospital.',
     family: true,
   ),
@@ -172,18 +178,18 @@ const Map<DeedKey, Deed> lifeDeeds = {
   ),
   ('move_away', 0, null): Deed(
     -56,
-    'Moved for money. My child ate lunch alone',
+    'Moved for money. My {kid} ate lunch alone',
     headline: 'Moved for the money.',
     family: true,
   ),
   ('move_away', 1, null): Deed(
     40,
-    'Said no to a bigger job, for my child',
+    'Said no to a bigger job, for my {kid}',
     family: true,
   ),
   ('boarding_school', 0, null): Deed(
     -60,
-    'Sent my child away so I could work',
+    'Sent my {kid} away so I could work',
     headline: 'Sent the kid away.',
     family: true,
   ),
@@ -194,59 +200,59 @@ const Map<DeedKey, Deed> lifeDeeds = {
   ),
   ('cover_story', 0, null): Deed(
     -74,
-    "Told a magazine my child's secret",
+    "Let a magazine print my {kid}'s love letter",
     headline: 'Sold a family secret.',
     family: true,
   ),
   ('open_diary', 0, null): Deed(
     -45,
-    "Read my child's diary",
+    "Read my {kid}'s diary",
     headline: 'Read the diary.',
     family: true,
   ),
   ('open_diary', 1, 1): Deed(
     42,
-    'Asked my child, and waited for the answer',
+    'Asked my {kid}, and waited for the answer',
     family: true,
   ),
   ('police_call', 0, null): Deed(
     -66,
-    'Left my child at the police station overnight',
+    'Left my {kid} at the police station overnight',
     headline: 'Left the kid in a cell.',
     family: true,
   ),
   ('police_call', 2, null): Deed(
     49,
-    'Picked my child up from the police station',
+    'Picked my {kid} up from the police station',
     family: true,
   ),
   ('art_school', 0, null): Deed(
     -64,
-    'Made my child give up painting',
+    'Made my {kid} give up painting',
     headline: 'No money for art school.',
     family: true,
   ),
   ('art_school', 1, null): Deed(57, 'Paid for art school', family: true),
   ('wrong_love', 0, 0): Deed(
     -70,
-    "Paid my child's first love to disappear",
+    "Paid my {kid}'s first love to disappear",
     headline: 'Paid off true love.',
     family: true,
   ),
   ('wrong_love', 0, 1): Deed(
     -86,
-    "Paid my child's first love to disappear",
+    "Paid my {kid}'s first love to disappear",
     headline: 'Paid off true love.',
     family: true,
   ),
   ('wrong_love', 1, null): Deed(
     41,
-    'Invited the wrong one to dinner',
+    'Invited the wrong man to dinner',
     family: true,
   ),
   ('slammed_door', 0, null): Deed(
     -47,
-    'Talked about money when my child cried',
+    'Talked about money when my {kid} wanted time',
     family: true,
   ),
   ('slammed_door', 1, null): Deed(
@@ -267,35 +273,35 @@ const Map<DeedKey, Deed> lifeDeeds = {
   // What came of it, without a choice.
   ('kids_leave_cold', 0, null): Deed(
     -50,
-    'My child left without looking back',
+    'My {kid} left without looking back',
     family: true,
     chosen: false,
     milestone: true,
   ),
   ('kids_leave_cold', 1, null): Deed(
     -50,
-    'My child left without looking back',
+    'My {kid} left without looking back',
     family: true,
     chosen: false,
     milestone: true,
   ),
   ('wedding_toast', 0, null): Deed(
     45,
-    "My child's wedding toast: he was busy, but he came",
+    'My {kid}\'s wedding toast: "But he came"',
     family: true,
     chosen: false,
     milestone: true,
   ),
   ('not_invited', 0, null): Deed(
     -90,
-    "Saw my child's wedding in photos online",
+    "Saw my {kid}'s wedding in photos online",
     family: true,
     chosen: false,
     milestone: true,
   ),
   ('not_invited', 1, null): Deed(
     -90,
-    "Saw my child's wedding in photos online",
+    "Saw my {kid}'s wedding in photos online",
     family: true,
     chosen: false,
     milestone: true,

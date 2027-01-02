@@ -908,8 +908,8 @@ class HomeScene extends StatelessWidget {
   final String housingId;
   final bool partner;
 
-  /// Whether children live at home.
-  final bool kids;
+  /// The ages of the children at home, oldest first.
+  final List<int> kids;
   final bool cat;
 
   /// Dreams owned, by id.
@@ -944,6 +944,14 @@ class HomeScene extends StatelessWidget {
   );
 }
 
+const List<Color> _kidClothes = [
+  Color(0xFFFBBF24),
+  Color(0xFF60A5FA),
+  Color(0xFFF87171),
+  Color(0xFF34D399),
+  Color(0xFFA78BFA),
+];
+
 class _HomePainter extends CustomPainter {
   _HomePainter({
     required this.housingId,
@@ -957,7 +965,7 @@ class _HomePainter extends CustomPainter {
 
   final String housingId;
   final bool partner;
-  final bool kids;
+  final List<int> kids;
   final bool cat;
   final Set<String> dreams;
   final String? place;
@@ -996,13 +1004,13 @@ class _HomePainter extends CustomPainter {
         hair: const Color(0xFF9A3412),
       );
     }
-    if (kids) {
-      x += 24;
+    for (final (i, age) in kids.indexed) {
+      x += i == 0 ? 24 : 18;
       _person(
         canvas,
-        Offset(x, ground + 11),
-        33,
-        const Color(0xFFFBBF24),
+        Offset(x, ground + 11 + i % 2 * 5),
+        min(49, 22 + 1.4 * age),
+        _kidClothes[i % _kidClothes.length],
         hair: const Color(0xFF7C4A2D),
       );
     }
@@ -1198,7 +1206,7 @@ class _HomePainter extends CustomPainter {
       old.housingId != housingId ||
       old.place != place ||
       old.partner != partner ||
-      old.kids != kids ||
+      !listEquals(old.kids, kids) ||
       old.cat != cat ||
       old.dim != dim ||
       !setEquals(old.dreams, dreams);

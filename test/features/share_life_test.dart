@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,9 +8,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tap_to_freedom/app/app.dart';
 import 'package:tap_to_freedom/application/game_controller.dart';
 import 'package:tap_to_freedom/application/share.dart';
+import 'package:tap_to_freedom/domain/child.dart';
 import 'package:tap_to_freedom/domain/game_engine.dart';
 import 'package:tap_to_freedom/domain/game_state.dart';
+import 'package:tap_to_freedom/domain/life_deeds.dart';
 import 'package:tap_to_freedom/domain/life_event.dart';
+import 'package:tap_to_freedom/domain/life_story.dart';
+import 'package:tap_to_freedom/domain/money.dart';
+import 'package:tap_to_freedom/domain/story_state.dart';
 import 'package:tap_to_freedom/features/play/widgets/work_area.dart';
 import 'package:tap_to_freedom/features/share/life_cards.dart';
 
@@ -127,5 +133,50 @@ void main() {
     await swipe(tester);
     expect(find.byType(LeftBehindCard), findsOneWidget);
     expect(find.byType(ReportCard), findsNothing);
+  });
+
+  testWidgets('every moment of a life fits into its line', (tester) async {
+    tester.view
+      ..physicalSize = lifeCardSize
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final fresh = engine.newGame();
+    const daughter = Child(name: 'Mia', isGirl: true);
+    for (final (event, choice, outcome) in lifeDeeds.keys) {
+      for (final about in [0, 1, 2]) {
+        final story = LifeStory.of(
+          fresh.copyWith(
+            balance: const Money.dollars(888880000),
+            elapsedMinutes: engine.minutesToAge(fresh, 65),
+            story: StoryState(
+              retired: true,
+              flags: const {partnerFlag, kidsFlag},
+              children: const [daughter, daughter, daughter],
+              years: const [(age: 18, role: 0, worthCents: 88888000000)],
+              answers: [
+                (
+                  event: event,
+                  choice: choice,
+                  outcome: outcome ?? 0,
+                  minute: engine.minutesToAge(fresh, 40),
+                  child: about,
+                ),
+              ],
+            ),
+          ),
+          engine,
+        );
+        await tester.pumpWidget(MaterialApp(home: WholeLifeCard(story)));
+        for (final text in tester.renderObjectList<RenderParagraph>(
+          find.byType(RichText),
+        )) {
+          expect(
+            text.didExceedMaxLines,
+            isFalse,
+            reason: text.text.toPlainText(),
+          );
+        }
+      }
+    }
   });
 }

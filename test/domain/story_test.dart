@@ -7,6 +7,7 @@ import 'package:tap_to_freedom/domain/game_config.dart';
 import 'package:tap_to_freedom/domain/game_engine.dart';
 import 'package:tap_to_freedom/domain/game_state.dart';
 import 'package:tap_to_freedom/domain/life.dart';
+import 'package:tap_to_freedom/domain/child.dart';
 import 'package:tap_to_freedom/domain/life_event.dart';
 import 'package:tap_to_freedom/domain/money.dart';
 import 'package:tap_to_freedom/domain/story_rules.dart';
@@ -139,7 +140,10 @@ void main() {
         greaterThan(engine.choicesHappinessPerDay(s)),
       );
       final family = s.copyWith(
-        story: s.story.copyWith(flags: {partnerFlag, kidsFlag}),
+        story: s.story.copyWith(
+          flags: {partnerFlag, kidsFlag},
+          children: [const Child(name: 'Leo', isGirl: false)],
+        ),
       );
       expect(engine.storyHappinessPerDay(family), greaterThan(0));
       expect(
@@ -285,6 +289,7 @@ void main() {
                       choice: 0,
                       outcome: 0,
                       minute: engine.minutesToAge(start, 28),
+                      child: null,
                     ),
                   ],
             nextEventMinute: 0,
@@ -321,6 +326,7 @@ void main() {
                 choice: 0,
                 outcome: 0,
                 minute: engine.minutesToAge(start, born),
+                child: null,
               ),
             ],
             nextEventMinute: 0,
@@ -341,7 +347,13 @@ void main() {
     test('every answer is kept with its choice, outcome and time', () {
       final s = withEvent(at(5, age: 40), 'school_play');
       expect(engine.answerEvent(s, 1).story.answers, [
-        (event: 'school_play', choice: 1, outcome: 0, minute: s.elapsedMinutes),
+        (
+          event: 'school_play',
+          choice: 1,
+          outcome: 0,
+          minute: s.elapsedMinutes,
+          child: null,
+        ),
       ]);
     });
 
@@ -397,6 +409,213 @@ void main() {
       expect(explained, lessThan(all ~/ 4));
     });
 
+    test('a newborn is a son or a daughter and waits for a name', () {
+      final girls = <bool>{};
+      for (var seed = 0; seed < 20; seed++) {
+        var s = withEvent(at(3, age: 28), childEventId);
+        s = engine.answerEvent(s.copyWith(rngSeed: seed), 0);
+        final child = s.story.children.single;
+        girls.add(child.isGirl);
+        expect(child.named, isFalse);
+        expect(child.born, s.elapsedMinutes);
+        s = engine.nameChild(s, 0, '  Ann   Mary ');
+        expect(s.story.children, [
+          Child(name: 'Ann Mary', isGirl: child.isGirl, born: child.born),
+        ]);
+        // It stays the same child from then on.
+        expect(engine.storyDay(s).story.children, s.story.children);
+      }
+      expect(girls, hasLength(2));
+      // A life that starts with a child gets one on the first day.
+      final father = engine.newGame(scenario: 'young_father');
+      expect(engine.storyDay(father).story.children, hasLength(1));
+      expect(engine.storyDay(engine.newGame()).story.children, isEmpty);
+    });
+
+    test('up to five children, a year apart, each with a name', () {
+      var s = at(3, age: 24);
+      s = s.copyWith(story: s.story.copyWith(flags: {partnerFlag}));
+      for (var i = 0; i < Child.most; i++) {
+        expect(engine.canAskForChild(s), isTrue, reason: 'child $i');
+        s = engine.answerEvent(engine.askForChild(s), 0);
+        expect(s.story.children, hasLength(i + 1));
+        expect(engine.canAskForChild(s), isFalse);
+        s = s.copyWith(
+          elapsedMinutes: s.elapsedMinutes + 2 * GameConfig.minutesPerYear,
+        );
+        s = s.copyWith(elapsedMinutes: engine.minutesToAge(s, 26 + 2 * i));
+      }
+      expect(engine.ageYears(s), lessThan(36));
+      expect(engine.canAskForChild(s), isFalse);
+      expect({for (final c in s.story.children) c.name}, hasLength(5));
+      expect(
+        [for (final c in s.story.children) engine.childAge(s, c).round()],
+        [10, 8, 6, 4, 2],
+      );
+      expect(engine.kidsAtHome(s), hasLength(5));
+    });
+
+    group('with two children', () {
+      GameState family({
+        required int first,
+        required int second,
+        List<EventAnswer> answers = const [],
+        Map<String, Memory> memories = const {},
+      }) {
+        final s = at(6, age: 58);
+        int ago(int years) => engine.minutesToAge(s, 58 - years);
+        return s.copyWith(
+          story: s.story.copyWith(
+            flags: {partnerFlag, kidsFlag},
+            children: [
+              Child(name: 'Mia', isGirl: true, born: ago(first)),
+              Child(name: 'Leo', isGirl: false, born: ago(second)),
+            ],
+            answers: answers,
+            memories: memories,
+            nextEventMinute: 0,
+          ),
+        );
+      }
+
+      EventAnswer did(GameState s, String event, int choice, int child) => (
+        event: event,
+        choice: choice,
+        outcome: 0,
+        minute: s.elapsedMinutes,
+        child: child,
+      );
+
+      test('what hurts one hurts the other by about half', () {
+        var s = family(first: 15, second: 12);
+        final happy = engine.storyHappinessPerDay(s);
+        s = s.copyWith(
+          story: s.story.copyWith(
+            answers: [
+              did(s, 'hospital_call', 0, 0),
+              did(s, 'move_away', 0, 0),
+              did(s, 'school_play', 0, 0),
+            ],
+          ),
+        );
+        expect(engine.childResentment(s, 0), 6);
+        // Half of the big ones; a missed play is between the two of you.
+        expect(engine.childResentment(s, 1), 3);
+        expect(engine.storyHappinessPerDay(s), lessThan(happy));
+      });
+
+      test('nobody holds what came before their birth against you', () {
+        var s = family(first: 15, second: 12);
+        s = s.copyWith(
+          story: s.story.copyWith(
+            answers: [
+              (
+                event: 'dog_bite',
+                choice: 0,
+                outcome: 0,
+                minute: s.story.children.last.born - 1,
+                child: 0,
+              ),
+            ],
+          ),
+        );
+        expect(engine.childResentment(s, 0), 2);
+        expect(engine.childResentment(s, 1), 0);
+      });
+
+      test('each moves out at about 20, and only once', () {
+        var s = engine.storyDay(family(first: 21, second: 18));
+        expect(s.story.pendingEvent, 'kids_leave');
+        expect(engine.eventChild(s).name, 'Mia');
+        expect(engine.kidsAtHome(s).single.name, 'Leo');
+        s = engine.answerEvent(s, 1);
+        expect(s.story.answers.last.child, 0);
+        s = s.copyWith(story: s.story.copyWith(nextEventMinute: 0));
+        expect(engine.storyDay(s).story.pendingEvent, isNot('kids_leave'));
+      });
+
+      test('every child remembers its own school play', () {
+        var s = family(first: 11, second: 9);
+        GameState play(GameState s, int child, int choice) =>
+            engine.answerEvent(
+              s.copyWith(
+                story: s.story.copyWith(
+                  pendingEvent: 'school_play',
+                  eventChild: child,
+                ),
+              ),
+              choice,
+            );
+        s = play(play(s, 1, 0), 0, 1);
+        expect(s.story.memories, hasLength(2));
+        final later = family(
+          first: 27,
+          second: 25,
+          memories: s.story.memories.map(
+            (key, m) => MapEntry(key, (minute: 0, times: m.times)),
+          ),
+          // Both have moved out.
+          answers: [did(s, 'kids_leave', 1, 0), did(s, 'kids_leave', 1, 1)],
+        );
+        final sunday = engine.storyDay(later);
+        expect(sunday.story.pendingEvent, 'quiet_sunday');
+        expect(engine.eventChild(sunday).name, 'Leo');
+      });
+    });
+
+    test('names are cut to size, and never empty', () {
+      expect(Child.cleanName(' \n{} '), isNull);
+      expect(Child.cleanName('{Name}'), 'Name');
+      expect(Child.cleanName('A' * 40), 'A' * Child.maxNameLength);
+    });
+
+    test('every text names the child and fits a son and a daughter', () {
+      const son = Child(name: 'Leo', isGirl: false);
+      const daughter = Child(name: 'Mia', isGirl: true);
+      expect(son.tell('{Name}: {He} and {his} dog'), 'Leo: He and his dog');
+      expect(daughter.tell('{Name}: {he} and {him}'), 'Mia: she and her');
+      for (final e in engine.config.events) {
+        for (final text in [
+          e.title,
+          e.text,
+          for (final c in e.choices) ...[
+            c.label,
+            for (final o in c.outcomes) ...[o.text, ?o.right, ?o.wrong],
+          ],
+        ]) {
+          for (final child in [son, daughter]) {
+            expect(child.tell(text), isNot(matches(r'[{}]')), reason: e.id);
+          }
+        }
+      }
+    });
+
+    test('the wrong man only comes for a daughter', () {
+      Set<String?> comes({required bool isGirl}) {
+        final s = at(4, age: 20 + 18);
+        final parent = s.copyWith(
+          story: s.story.copyWith(
+            flags: {partnerFlag, kidsFlag},
+            children: [
+              Child(
+                name: 'Kim',
+                isGirl: isGirl,
+                born: engine.minutesToAge(s, 19),
+              ),
+            ],
+            nextEventMinute: 0,
+          ),
+        );
+        return {
+          for (var seed = 0; seed < 300; seed++)
+            engine.storyDay(parent.copyWith(rngSeed: seed)).story.pendingEvent,
+        };
+      }
+
+      expect(comes(isGirl: true), contains('wrong_love'));
+      expect(comes(isGirl: false), isNot(contains('wrong_love')));
+    });
+
     test('a waiting event that was removed from the game blocks nothing', () {
       final s = withEvent(at(5, age: 40), 'removed_event');
       final next = engine.storyDay(
@@ -422,7 +641,7 @@ void main() {
 
     test('the clock never hurts a child at home', () {
       for (final e in engine.config.events.where(
-        (e) => e.childFrom != null && !e.needs.contains(kidsGrownFlag),
+        (e) => e.childFrom != null && e.childTo < 200,
       )) {
         for (final o in e.choices[e.lateChoice].outcomes) {
           expect(o.childHurt, lessThanOrEqualTo(0), reason: e.id);
@@ -436,10 +655,17 @@ void main() {
         return s.copyWith(
           story: s.story.copyWith(
             flags: {kidsFlag, kidsGrownFlag},
+            children: const [Child(name: 'Leo', isGirl: false)],
             nextEventMinute: 0,
             answers: [
               for (final (event, choice, outcome) in answers)
-                (event: event, choice: choice, outcome: outcome, minute: 0),
+                (
+                  event: event,
+                  choice: choice,
+                  outcome: outcome,
+                  minute: 0,
+                  child: 0,
+                ),
             ],
           ),
         );
@@ -450,11 +676,11 @@ void main() {
           engine.storyDay(s.copyWith(rngSeed: seed)).story.pendingEvent,
       };
       final good = father([('hospital_call', 1, 0), ('dog_bite', 0, 0)]);
-      expect(engine.childResentment(good), 2);
+      expect(engine.childResentment(good, 0), 2);
       expect(comes(good), contains('wedding_toast'));
       expect(comes(good), isNot(contains('not_invited')));
       final bad = father([('hospital_call', 0, 0), ('move_away', 0, 0)]);
-      expect(engine.childResentment(bad), 5);
+      expect(engine.childResentment(bad, 0), 5);
       expect(comes(bad), contains('not_invited'));
       expect(
         comes(bad).intersection({'wedding_toast', 'child_job', 'grandchild'}),
@@ -481,14 +707,22 @@ void main() {
       final cold = engine.answerEvent(
         missed.copyWith(
           story: missed.story.copyWith(
-            answers: [(event: 'school_play', choice: 0, outcome: 0, minute: 0)],
+            answers: [
+              (
+                event: 'school_play',
+                choice: 0,
+                outcome: 0,
+                minute: 0,
+                child: 0,
+              ),
+            ],
           ),
         ),
         1,
       );
       expect(
         engine.storyHappinessPerDay(cold),
-        engine.storyHappinessPerDay(s) ~/ 2,
+        engine.storyHappinessPerDay(missed) ~/ 2,
       );
     });
 
@@ -640,11 +874,18 @@ void main() {
         ventureSpent: Money.cents(5),
         eventMoney: Money.cents(-6),
         legacyStars: 7,
-        answers: [(event: 'wallet', choice: 1, outcome: 0, minute: 9)],
+        answers: [
+          (event: 'wallet', choice: 1, outcome: 0, minute: 9, child: 1),
+        ],
         memories: {loanMemory: (minute: 9, times: 2)},
         soldToRival: 'rental',
         years: [(age: 18, role: 0, worthCents: -5)],
         boughtAt: {'rental': 12},
+        children: [
+          Child(name: 'Mia', isGirl: true, born: 7),
+          Child.unnamed(name: 'Leo', isGirl: false, born: 8),
+        ],
+        eventChild: 1,
       ),
     );
     final json =

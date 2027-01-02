@@ -1,8 +1,11 @@
 import 'booster.dart';
+import 'child.dart';
 
 /// Lasting facts events can set.
 const String partnerFlag = 'partner';
 const String kidsFlag = 'kids';
+
+/// Set in lives from before every child had its own age: it has moved out.
 const String kidsGrownFlag = 'kids_grown';
 const String generatorFlag = 'generator';
 
@@ -60,6 +63,7 @@ final class EventOutcome {
     this.cashPercent = 0,
     this.sellsBusinessAt = 0,
     this.childHurt = 0,
+    this.newChild = false,
     this.right,
     this.wrong,
   });
@@ -101,6 +105,9 @@ final class EventOutcome {
   /// How much it hurts the child, from 1 to 3, or how much it makes up for
   /// (below 0). The sum over a life is [StoryRules.childResentment].
   final int childHurt;
+
+  /// A child is born.
+  final bool newChild;
 
   /// Why the choice was right from one side and wrong from the other. Only
   /// for hard choices: both or none.
@@ -144,6 +151,8 @@ final class LifeEventSpec {
     this.often = false,
     this.minHurt = 0,
     this.maxHurt,
+    this.daughterOnly = false,
+    this.leavesHome = false,
     this.onlyCalled = false,
     this.mayComeBack = false,
     this.recalls,
@@ -156,6 +165,8 @@ final class LifeEventSpec {
 
   /// Stable id stored in save files. Never change it once released.
   final String id;
+
+  /// The texts of events and answers may name the child: see [Child.tell].
   final String title;
   final String text;
   final List<EventChoice> choices;
@@ -182,7 +193,7 @@ final class LifeEventSpec {
   /// Comes before all others whenever it can happen, and again each time.
   final bool urgent;
 
-  /// Needs a child from this age, up to [childTo]. Null: any age, or none.
+  /// Is about a child from this age, up to [childTo]. Null: about none.
   final int? childFrom;
   final int childTo;
 
@@ -192,6 +203,11 @@ final class LifeEventSpec {
   /// How much the child must hold against the player, and at most may.
   final int minHurt;
   final int? maxHurt;
+
+  final bool daughterOnly;
+
+  /// The child moves out: once for every child.
+  final bool leavesHome;
 
   /// Never comes by chance; the rules bring it.
   final bool onlyCalled;
@@ -217,6 +233,9 @@ final class LifeEventSpec {
 
 /// Having a child: comes by chance, and whenever the player asks for it.
 const String childEventId = 'child';
+
+/// Having another one: only when the player asks for it.
+const String anotherChildEventId = 'another_child';
 
 const _more = TimedEffectKind.tapMore;
 const _less = TimedEffectKind.tapLess;
@@ -324,6 +343,8 @@ const List<LifeEventSpec> defaultEvents = [
           'He hugs you and drives off. The truck makes a strange noise.',
           happiness: 4,
           remember: loanMemory,
+          right: 'You believed in him when nobody else did.',
+          wrong: 'A friend who owes you money may stop calling.',
         ),
       ]),
       EventChoice('Help on weekends instead', [
@@ -758,12 +779,33 @@ const List<LifeEventSpec> defaultEvents = [
       EventChoice('Yes!', [
         EventOutcome(
           'Ten tiny fingers. Nothing is the same.',
+          newChild: true,
           happiness: 20,
           energy: -80,
           addFlag: kidsFlag,
         ),
       ]),
       EventChoice('Not now', [EventOutcome('She smiles and makes fresh tea.')]),
+    ],
+  ),
+  LifeEventSpec(
+    id: anotherChildEventId,
+    onlyCalled: true,
+    title: 'One more?',
+    text: 'It is loud at home. The two of you wonder if it should get louder.',
+    needs: [partnerFlag, kidsFlag],
+    choices: [
+      EventChoice('Yes!', [
+        EventOutcome(
+          'Ten more tiny fingers. You had almost learned to sleep again.',
+          newChild: true,
+          happiness: 15,
+          energy: -80,
+        ),
+      ]),
+      EventChoice('Not now', [
+        EventOutcome('You count the beds. There are enough for now.'),
+      ]),
     ],
   ),
   LifeEventSpec(
@@ -774,7 +816,6 @@ const List<LifeEventSpec> defaultEvents = [
     childTo: 12,
     soon: true,
     needs: [kidsFlag],
-    without: [kidsGrownFlag],
     once: true,
     choices: [
       EventChoice('The robotics lab', costTaps: 350, [
@@ -789,12 +830,11 @@ const List<LifeEventSpec> defaultEvents = [
     id: 'school_play',
     mayComeBack: true,
     title: 'The school play',
-    text: 'Your child is Tree Number Two. It clashes with a meeting.',
+    text: '{Name} is Tree Number Two. It clashes with a meeting.',
     childFrom: 6,
     childTo: 12,
     soon: true,
     needs: [kidsFlag],
-    without: [kidsGrownFlag],
     choices: [
       EventChoice('Take the meeting', [
         EventOutcome(
@@ -829,24 +869,22 @@ const List<LifeEventSpec> defaultEvents = [
     maxHurt: 4,
     mood: EventMood.bad,
     title: 'An empty room',
-    text: 'The last box is in the car. Your child waves all the way to the corner.',
+    text: 'The last box is in the car. {Name} waves all the way to the corner.',
     childFrom: 20,
     needs: [kidsFlag],
     without: [kidsGrownFlag],
-    once: true,
+    leavesHome: true,
     choices: [
       EventChoice('Help with the first rent', costTaps: 250, [
         EventOutcome(
           'You remember who helped you when you started.',
           happiness: 15,
-          addFlag: kidsGrownFlag,
         ),
       ]),
       EventChoice('Wave back', [
         EventOutcome(
-          'The house is quiet. The phone rings on Sundays.',
+          'One plate fewer at dinner. The phone rings on Sundays.',
           happiness: 3,
-          addFlag: kidsGrownFlag,
         ),
       ]),
     ],
@@ -859,7 +897,7 @@ const List<LifeEventSpec> defaultEvents = [
     text: 'You are a grandfather. The baby already has your nose.',
     childFrom: 28,
     soon: true,
-    needs: [kidsGrownFlag],
+    needs: [kidsFlag],
     once: true,
     choices: [
       EventChoice('Open a savings account for the baby', costTaps: 300, [

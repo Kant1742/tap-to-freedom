@@ -7,6 +7,7 @@ import '../domain/investment.dart';
 import '../domain/life.dart';
 import '../domain/money.dart';
 import '../domain/scenario.dart';
+import '../domain/child.dart';
 import '../domain/story_state.dart';
 import '../domain/venture.dart';
 import '../domain/visit.dart';
@@ -293,6 +294,7 @@ abstract final class SaveCodec {
           'choice': a.choice,
           'outcome': a.outcome,
           'minute': a.minute,
+          'child': a.child,
         },
     ],
     'memories': {
@@ -305,6 +307,11 @@ abstract final class SaveCodec {
         {'age': y.age, 'role': y.role, 'worthCents': y.worthCents},
     ],
     'boughtAt': s.boughtAt,
+    'children': [
+      for (final c in s.children)
+        {'name': c.name, 'girl': c.isGirl, 'born': c.born, 'named': c.named},
+    ],
+    'eventChild': s.eventChild,
   };
 
   static StoryState _story(Map<String, Object?> json, int version) {
@@ -388,11 +395,14 @@ abstract final class SaveCodec {
       soldToRival: raw['soldToRival'] as String?,
       years: raw.containsKey('years') ? _years(raw) : const [],
       boughtAt: raw.containsKey('boughtAt') ? _boughtAt(raw) : const {},
+      children: raw.containsKey('children') ? _children(raw) : const [],
+      eventChild: raw['eventChild'] as int?,
     );
     if (story.nextEventMinute < 0 ||
         story.projectsDone < 0 ||
         story.legacyStars < 0 ||
         story.goalDays < 0 ||
+        (story.eventChild ?? 0) < 0 ||
         (story.project?.workLeft ?? 1) < 1 ||
         (story.deal?.stake.isNegative ?? false)) {
       throw const FormatException('Save story has impossible values.');
@@ -413,6 +423,7 @@ abstract final class SaveCodec {
             choice: _int(m, 'choice'),
             outcome: _int(m, 'outcome'),
             minute: _int(m, 'minute'),
+            child: m['child'] as int?,
           ),
           _ => throw const FormatException('An answer is invalid.'),
         },
@@ -433,6 +444,32 @@ abstract final class SaveCodec {
             worthCents: _int(m, 'worthCents'),
           ),
           _ => throw const FormatException('A year is invalid.'),
+        },
+    ]);
+  }
+
+  static List<Child> _children(Map<String, Object?> story) {
+    final raw = story['children'];
+    if (raw is! List || raw.length > Child.most) {
+      throw const FormatException('Save field "children" is invalid.');
+    }
+    return List.unmodifiable([
+      for (final c in raw)
+        switch (c) {
+          {
+            'name': final String name,
+            'girl': final bool girl,
+            'born': final int born,
+            'named': final bool named,
+          }
+              when Child.cleanName(name) != null =>
+            Child(
+              name: Child.cleanName(name)!,
+              isGirl: girl,
+              born: born,
+              named: named,
+            ),
+          _ => throw const FormatException('A child is invalid.'),
         },
     ]);
   }

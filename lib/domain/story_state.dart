@@ -1,3 +1,4 @@
+import 'child.dart';
 import 'money.dart';
 import 'scenario.dart';
 import 'venture.dart';
@@ -9,8 +10,15 @@ typedef Memory = ({int minute, int times});
 /// What the player answered to a life event: the event's id, the number of
 /// the choice and of the outcome in `life_event.dart`, both from 0, and when,
 /// in game minutes. New choices and outcomes go at the end of their lists, so
-/// old answers keep their meaning.
-typedef EventAnswer = ({String event, int choice, int outcome, int minute});
+/// old answers keep their meaning. [child] is the number of the child it was
+/// about in [StoryState.children]; null when it was about none of them.
+typedef EventAnswer = ({
+  String event,
+  int choice,
+  int outcome,
+  int minute,
+  int? child,
+});
 
 /// How a life stood when the player turned [age], for the pictures of a whole
 /// life: the career role and the net worth in cents.
@@ -50,6 +58,8 @@ final class StoryState {
     this.soldToRival,
     this.years = const [],
     this.boughtAt = const {},
+    this.children = const [],
+    this.eventChild,
   });
 
   /// Ventures owned, by id.
@@ -131,6 +141,12 @@ final class StoryState {
   /// When each venture was first bought, in game minutes, by id.
   final Map<String, int> boughtAt;
 
+  /// The children, oldest first.
+  final List<Child> children;
+
+  /// The number of the child the waiting event is about.
+  final int? eventChild;
+
   static const Object _keep = Object();
 
   StoryState copyWith({
@@ -164,6 +180,8 @@ final class StoryState {
     Object? soldToRival = _keep,
     List<YearNote>? years,
     Map<String, int>? boughtAt,
+    List<Child>? children,
+    Object? eventChild = _keep,
   }) => StoryState(
     ventures: ventures != null ? Set.unmodifiable(ventures) : this.ventures,
     flags: flags != null ? Set.unmodifiable(flags) : this.flags,
@@ -201,6 +219,10 @@ final class StoryState {
         : soldToRival as String?,
     years: years != null ? List.unmodifiable(years) : this.years,
     boughtAt: boughtAt != null ? Map.unmodifiable(boughtAt) : this.boughtAt,
+    children: children != null ? List.unmodifiable(children) : this.children,
+    eventChild: identical(eventChild, _keep)
+        ? this.eventChild
+        : eventChild as int?,
   );
 
   List<Object?> get _scalars => [
@@ -226,6 +248,7 @@ final class StoryState {
     place,
     lastWorkMinute,
     soldToRival,
+    eventChild,
   ];
 
   static bool _sameList(List<Object?> a, List<Object?> b) {
@@ -251,6 +274,7 @@ final class StoryState {
           _sameSet(other.goalsReached, goalsReached) &&
           _sameList(other.eventLog, eventLog) &&
           _sameList(other.answers, answers) &&
+          _sameList(other.children, children) &&
           _sameMap(other.memories, memories) &&
           _sameList(other.years, years) &&
           _sameMap(other.boughtAt, boughtAt) &&
@@ -263,6 +287,7 @@ final class StoryState {
     Object.hashAllUnordered(goalsReached),
     Object.hashAll(eventLog),
     Object.hashAll(answers),
+    Object.hashAll(children),
     Object.hashAllUnordered(memories.keys),
     Object.hashAll(years),
     Object.hashAllUnordered(boughtAt.keys),
