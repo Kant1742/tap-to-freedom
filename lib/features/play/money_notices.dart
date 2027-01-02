@@ -54,6 +54,31 @@ class _MoneyNoticesState extends ConsumerState<MoneyNotices> {
     super.dispose();
   }
 
+  /// The net worth milestone just passed and how much it raised spending (1
+  /// is not at all), until the player hears of it.
+  (Money, double)? _wealth;
+
+  /// Waits for windows on top of the game to close: an answer that pays well
+  /// first shows how it turned out.
+  void _tellWealth() {
+    final wealth = _wealth;
+    if (wealth == null || !mounted) return;
+    if (!(ModalRoute.isCurrentOf(context) ?? true)) return;
+    _wealth = null;
+    if (ref.read(gameControllerProvider).isOver) return;
+    unawaited(
+      showWealthCreep(context, wealth.$1, ((wealth.$2 - 1) * 100).round()),
+    );
+  }
+
+  /// Also called when a window on top of the game closes.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    ModalRoute.isCurrentOf(context);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _tellWealth());
+  }
+
   void _soldForDebt() {
     final sale = _debtSale.value;
     if (sale == null || !mounted) return;
@@ -148,17 +173,18 @@ class _MoneyNoticesState extends ConsumerState<MoneyNotices> {
       before,
       after,
     ) {
-      if (before == null || after <= before) return;
+      // Fewer than before: a new life.
+      if (before == null || after <= before) {
+        _wealth = null;
+        return;
+      }
       // Several at once (a lucky day) are told as one.
-      var percent = 1.0;
+      var percent = _wealth?.$2 ?? 1;
       for (var i = before; i < after; i++) {
         percent *= 1 + engine.config.wealthMilestones[i].$2 / 100;
       }
-      showWealthCreep(
-        context,
-        engine.config.wealthMilestones[after - 1].$1,
-        ((percent - 1) * 100).round(),
-      );
+      _wealth = (engine.config.wealthMilestones[after - 1].$1, percent);
+      _tellWealth();
     });
     ref.listen(gameControllerProvider.select(engine.moneyTabsOpen), (
       before,

@@ -225,6 +225,8 @@ class VentureRow extends ConsumerWidget {
           ],
           note: !has && !canOpen
               ? 'Opens with: $waitsFor.'
+              : !has && s.story.soldToRival == v.id
+              ? 'Your rival owns it now and asks for much more.'
               : sellable && first != null
               ? 'Sell "${first.name}" first.'
               : null,

@@ -111,6 +111,25 @@ const Set<String> _outdoorEvents = {
   'meet_dog',
   'meet_train',
   'meet_dance',
+  'overtime',
+  'friend_loan',
+  'wedding',
+  'parents_anniversary',
+  'class_talk',
+  'new_hobby',
+  'documentary',
+  'auction',
+  'statue',
+  'quiet_sunday',
+  'billboard',
+  'old_puppy',
+  'school_play',
+  'dog_bite',
+  'hospital_call',
+  'move_away',
+  'boarding_school',
+  'police_call',
+  'slammed_door',
 };
 
 const Set<String> _allPlaces = {cityPlaceId, abroadPlaceId, familyPlaceId};
@@ -179,7 +198,18 @@ const Conditions joblessConditions = Conditions(
   tapPercent: 40,
   happinessBase: 40,
   blockedProjects: {ProjectSize.medium, ProjectSize.large},
-  blockedEvents: {'overtime', 'headhunter', 'burnout'},
+  // Whoever has no job does not work too much, and has no clients.
+  blockedEvents: {
+    'overtime',
+    'headhunter',
+    'burnout',
+    'argument',
+    'move_away',
+    'hospital_call',
+    'dog_bite',
+    'boarding_school',
+    'slammed_door',
+  },
 );
 
 /// Two years at home.
@@ -230,6 +260,7 @@ const Conditions replacedConditions = Conditions(
   ],
   tapPercent: 50,
   workPercent: 150,
+  blockedEvents: {'overtime', 'headhunter'},
 );
 
 /// A body that needs care.
@@ -339,6 +370,7 @@ const List<LifeEventSpec> hardTimesEvents = [
     needs: [invadedFlag],
     without: [generatorFlag],
     urgent: true,
+    repeatGap: 4,
     choices: [
       EventChoice('Buy the generator', costTaps: 400, [
         EventOutcome(
@@ -472,6 +504,12 @@ const List<LifeEventSpec> hardTimesEvents = [
         EventOutcome(
           'A month later it is worth double. You sell some.',
           taps: 100,
+          weight: 2,
+        ),
+        EventOutcome(
+          'The freezer breaks. You eat ice cream for three days, and then '
+          'nobody wants ice cream.',
+          happiness: -3,
         ),
       ]),
       EventChoice('Buy just the bread', [

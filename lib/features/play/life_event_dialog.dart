@@ -6,10 +6,14 @@ import '../../app/theme.dart';
 import '../../application/game_controller.dart';
 import '../../application/game_sounds.dart';
 import '../../domain/booster.dart';
+import '../../domain/child.dart';
 import '../../domain/conditions.dart';
+import '../../domain/game_engine.dart';
+import '../../domain/game_state.dart';
 import '../../domain/life_event.dart';
 import '../../domain/money.dart';
 import '../../domain/story_rules.dart';
+import 'name_child.dart';
 import 'news_window.dart';
 import 'widgets/life_bars.dart';
 
@@ -25,6 +29,9 @@ class LifeEventPill extends ConsumerWidget {
       gameControllerProvider.select((s) => engine.pendingEvent(s)),
     );
     if (event == null) return const SizedBox.shrink();
+    final title = ref.watch(
+      gameControllerProvider.select((s) => engine.tell(s, event.title)),
+    );
     return FilledButton.icon(
       key: const Key('life-event'),
       style: FilledButton.styleFrom(
@@ -38,11 +45,7 @@ class LifeEventPill extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Flexible(
-            child: Text(
-              event.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
           ),
           const _TimeLeft(prefix: ' · '),
         ],
@@ -78,14 +81,21 @@ Future<void> showLifeEvent(
   BuildContext context,
   WidgetRef ref,
   LifeEventSpec event,
-) => ref
-    .read(gameControllerProvider.notifier)
-    .whileAnswering(
-      () => showDialog<void>(
-        context: context,
-        builder: (_) => LifeEventDialog(event: event),
-      ),
-    );
+) async {
+  await ref
+      .read(gameControllerProvider.notifier)
+      .whileAnswering(
+        () => showDialog<void>(
+          context: context,
+          builder: (_) => LifeEventDialog(event: event),
+        ),
+      );
+  // A newborn gets its name at once.
+  if (const {childEventId, anotherChildEventId}.contains(event.id) &&
+      context.mounted) {
+    await showNameChild(context, ref);
+  }
+}
 
 /// A life event: what happened, the answers, then how it turned out.
 class LifeEventDialog extends ConsumerStatefulWidget {
@@ -100,6 +110,10 @@ class LifeEventDialog extends ConsumerStatefulWidget {
 class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
   (EventOutcome, Money)? _result;
   bool _late = false;
+
+  /// Whom it is about, from before the answer: then the event is over.
+  late final Child _child;
+  late final List<Child> _siblings;
   late final ValueNotifier<(EventOutcome, Money)?> _timeUp = ref
       .read(gameControllerProvider.notifier)
       .eventTimeUp;
@@ -107,6 +121,10 @@ class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
   @override
   void initState() {
     super.initState();
+    final engine = ref.read(gameEngineProvider);
+    final state = ref.read(gameControllerProvider);
+    _child = engine.eventChild(state);
+    _siblings = engine.siblingsOf(state, state.story.eventChild ?? 0);
     _timeUp.addListener(_onTimeUp);
   }
 
@@ -149,8 +167,11 @@ class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
       };
     }
     final (o, money) = result;
+    // Tired, and happy all the same.
+    if (o.newChild) return (NewsMood.happy, 'Hello, little one!');
     final signs = [
       o.happiness.sign,
+      -o.childHurt.sign,
       o.health.sign,
       o.energy.sign,
       money.cents.sign,
@@ -178,12 +199,16 @@ class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
     final state = ref.watch(gameControllerProvider);
     final result = _result;
     final (mood, speech) = _reaction(result);
+    String tell(String text) => _child.tell(text);
+    final heard = result == null || _siblings.isEmpty
+        ? 0
+        : StoryRules.siblingHurt(result.$1.childHurt);
     return NewsWindow(
       key: const Key('life-event-dialog'),
       tone: NewsTone.story,
       mood: mood,
       speech: speech,
-      title: widget.event.title,
+      title: tell(widget.event.title),
       text: Column(
         children: [
           if (_late)
@@ -191,18 +216,40 @@ class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
               padding: const EdgeInsets.only(bottom: 6),
               child: Text(
                 'Time is up: '
-                '${widget.event.choices[widget.event.lateChoice].label}',
+                '${tell(widget.event.choices[widget.event.lateChoice].label)}',
                 key: const Key('event-late'),
                 style: const TextStyle(fontWeight: FontWeight.w900),
               ),
             ),
           Text(
-            result?.$1.text ?? widget.event.text,
+            tell(result?.$1.text ?? widget.event.text),
             key: Key(result == null ? 'event-text' : 'event-result'),
           ),
+          if (result == null && widget.event.mayComeBack)
+            const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: Row(
+                key: Key('event-may-come-back'),
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.history_rounded, size: 18, color: _later),
+                  SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      'This may come back one day',
+                      style: TextStyle(
+                        color: _later,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
-      facts: result == null ? const [] : _changes(result),
+      facts: result == null ? _offer(engine, state) : _changes(result, heard),
+      note: heard > 0 ? 'Kids talk to each other.' : null,
       button: result == null
           ? null
           : FilledButton(
@@ -211,6 +258,24 @@ class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
               child: const Text('Go on'),
             ),
       children: [
+        if (result?.$1 case EventOutcome(:final right?, :final wrong?)) ...[
+          const SizedBox(height: 10),
+          _Side(
+            key: const Key('event-right'),
+            icon: Icons.thumb_up_rounded,
+            color: AppTheme.gain,
+            label: 'Why it was right',
+            text: tell(right),
+          ),
+          const SizedBox(height: 8),
+          _Side(
+            key: const Key('event-wrong'),
+            icon: Icons.thumb_down_rounded,
+            color: AppTheme.loss,
+            label: 'Why it was wrong',
+            text: tell(wrong),
+          ),
+        ],
         if (result == null) ...[
           const SizedBox(height: 10),
           _TimeLeft(
@@ -235,8 +300,8 @@ class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Text(
                     choice.costTaps == 0
-                        ? choice.label
-                        : '${choice.label} · '
+                        ? tell(choice.label)
+                        : '${tell(choice.label)} · '
                               '${engine.eventCost(state, choice).formatCompact()}',
                     textAlign: TextAlign.center,
                   ),
@@ -248,8 +313,34 @@ class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
     );
   }
 
+  static const Color _later = Color(0xFF7C3AED);
+
+  /// What the rival wants to buy, and for how much.
+  List<NewsFact> _offer(GameEngine engine, GameState state) {
+    final business = widget.event.needsBusiness
+        ? engine.biggestBusiness(state)
+        : null;
+    if (business == null) return const [];
+    return [
+      (
+        icon: Icons.storefront_rounded,
+        color: const Color(0xFF2563EB),
+        label: business.name,
+        value: '${engine.businessIncome(state, business).formatCompact()}/day',
+        valueColor: null,
+      ),
+      (
+        icon: Icons.monetization_on_rounded,
+        color: AppTheme.gold,
+        label: 'He offers',
+        value: engine.businessOffer(state, business, 200).formatCompact(),
+        valueColor: AppTheme.gain,
+      ),
+    ];
+  }
+
   /// What the outcome changed, green when it is good and red when it is bad.
-  static List<NewsFact> _changes((EventOutcome, Money) result) {
+  List<NewsFact> _changes((EventOutcome, Money) result, int heard) {
     final (o, money) = result;
     String signed(int n) => n > 0 ? '+$n' : '$n';
     NewsFact fact(
@@ -272,6 +363,18 @@ class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
       value,
       good,
     );
+    NewsFact feels(String who, int hurt) => fact(
+      Icons.child_care_rounded,
+      const Color(0xFF0EA5E9),
+      who,
+      switch (hurt) {
+        < 0 => 'Closer to you',
+        1 => 'A little hurt',
+        2 => 'Hurt',
+        _ => 'Deeply hurt',
+      },
+      hurt < 0,
+    );
     return [
       if (money != Money.zero)
         fact(
@@ -288,6 +391,14 @@ class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
           'Happiness',
           signed(o.happiness),
           o.happiness > 0,
+        ),
+      if (o.childHurt != 0) feels(_child.name, o.childHurt),
+      if (heard != 0)
+        feels(
+          _siblings.length < 3
+              ? _siblings.map((c) => c.name).join(' and ')
+              : 'The other kids',
+          heard,
         ),
       if (o.health != 0)
         fact(
@@ -311,4 +422,44 @@ class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
         pay('-${o.effectPercent}%', false),
     ];
   }
+}
+
+/// One side of a hard choice, after it was made.
+class _Side extends StatelessWidget {
+  const _Side({
+    required this.icon,
+    required this.color,
+    required this.label,
+    required this.text,
+    super.key,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String label;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Padding(
+        padding: const EdgeInsets.only(top: 2),
+        child: Icon(icon, size: 18, color: color),
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              style: TextStyle(color: color, fontWeight: FontWeight.w900),
+            ),
+            Text(text),
+          ],
+        ),
+      ),
+    ],
+  );
 }
