@@ -424,9 +424,8 @@ const Map<String, String> russianInterface = {
   // Achievements.
   'Reached': 'Получены',
   'Still to go': 'Ещё впереди',
-  'Easy': 'Легко',
-  'Medium': 'Средне',
-  'Hard': 'Сложно',
+  'Easy': 'Лёгкое',
+  'Hard': 'Сложное',
   '{difficulty} · Reward: {bonus}': '{difficulty} · Награда: {bonus}',
   'Reached!': 'Готово!',
   'Not reached in time': 'Не успел',
