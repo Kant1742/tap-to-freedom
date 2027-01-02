@@ -60,6 +60,8 @@ final class EventOutcome {
     this.cashPercent = 0,
     this.sellsBusinessAt = 0,
     this.childHurt = 0,
+    this.right,
+    this.wrong,
   });
 
   /// What happened, for the player.
@@ -99,6 +101,11 @@ final class EventOutcome {
   /// How much it hurts the child, from 1 to 3, or how much it makes up for
   /// (below 0). The sum over a life is [StoryRules.childResentment].
   final int childHurt;
+
+  /// Why the choice was right from one side and wrong from the other. Only
+  /// for hard choices: both or none.
+  final String? right;
+  final String? wrong;
 }
 
 final class EventChoice {
@@ -331,6 +338,8 @@ const List<LifeEventSpec> defaultEvents = [
           'An awkward silence follows.',
           happiness: -3,
           remember: refusedLoanMemory,
+          right: 'Money between friends often ends the friendship.',
+          wrong: 'He thought you were the one he could ask.',
         ),
       ]),
     ],
@@ -795,6 +804,8 @@ const List<LifeEventSpec> defaultEvents = [
           remember: missedPlayMemory,
           forget: {sawPlayMemory},
           childHurt: 1,
+          right: 'One good client feeds the family for months.',
+          wrong: 'There is only one front row, and your seat was empty.',
         ),
       ]),
       EventChoice('Front row, of course', [
@@ -813,13 +824,13 @@ const List<LifeEventSpec> defaultEvents = [
   ),
   LifeEventSpec(
     id: 'kids_leave',
-    often: true,
+    // At once, so it does not wait for other events for years.
+    urgent: true,
     maxHurt: 4,
     mood: EventMood.bad,
     title: 'An empty room',
     text: 'The last box is in the car. Your child waves all the way to the corner.',
-    minAge: 56,
-    soon: true,
+    childFrom: 20,
     needs: [kidsFlag],
     without: [kidsGrownFlag],
     once: true,
@@ -846,7 +857,7 @@ const List<LifeEventSpec> defaultEvents = [
     mood: EventMood.good,
     title: 'A very small visitor',
     text: 'You are a grandfather. The baby already has your nose.',
-    minAge: 61,
+    childFrom: 28,
     soon: true,
     needs: [kidsGrownFlag],
     once: true,

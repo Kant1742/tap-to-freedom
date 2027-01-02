@@ -235,6 +235,24 @@ class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
               child: const Text('Go on'),
             ),
       children: [
+        if (result?.$1 case EventOutcome(:final right?, :final wrong?)) ...[
+          const SizedBox(height: 10),
+          _Side(
+            key: const Key('event-right'),
+            icon: Icons.thumb_up_rounded,
+            color: AppTheme.gain,
+            label: 'Why it was right',
+            text: right,
+          ),
+          const SizedBox(height: 8),
+          _Side(
+            key: const Key('event-wrong'),
+            icon: Icons.thumb_down_rounded,
+            color: AppTheme.loss,
+            label: 'Why it was wrong',
+            text: wrong,
+          ),
+        ],
         if (result == null) ...[
           const SizedBox(height: 10),
           _TimeLeft(
@@ -374,4 +392,44 @@ class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
         pay('-${o.effectPercent}%', false),
     ];
   }
+}
+
+/// One side of a hard choice, after it was made.
+class _Side extends StatelessWidget {
+  const _Side({
+    required this.icon,
+    required this.color,
+    required this.label,
+    required this.text,
+    super.key,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String label;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Padding(
+        padding: const EdgeInsets.only(top: 2),
+        child: Icon(icon, size: 18, color: color),
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              style: TextStyle(color: color, fontWeight: FontWeight.w900),
+            ),
+            Text(text),
+          ],
+        ),
+      ),
+    ],
+  );
 }

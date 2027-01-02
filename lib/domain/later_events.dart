@@ -15,7 +15,7 @@ const List<LifeEventSpec> laterEvents = [
     text:
         'The phone used to ring on Sundays. You once took a meeting, and a '
         'small tree looked for you in the front row.',
-    minAge: 57,
+    childFrom: 21,
     needs: [kidsGrownFlag],
     maxHurt: 4,
     recalls: missedPlayMemory,
@@ -37,7 +37,7 @@ const List<LifeEventSpec> laterEvents = [
     mood: EventMood.good,
     title: 'Tree Number Two',
     text: 'Your child calls. "Remember the play? I still have the costume."',
-    minAge: 57,
+    childFrom: 21,
     needs: [kidsGrownFlag],
     maxHurt: 4,
     recalls: sawPlayMemory,
@@ -371,6 +371,8 @@ const List<LifeEventSpec> laterEvents = [
         EventOutcome(
           'She complains about the food. She has three new friends.',
           happiness: 5,
+          right: 'She is safe there, and never alone.',
+          wrong: 'It is not her home, and she knows it.',
         ),
       ]),
       EventChoice('Bring her home to you', [
@@ -380,6 +382,8 @@ const List<LifeEventSpec> laterEvents = [
           effect: _less,
           effectPercent: 10,
           effectDays: 150,
+          right: 'She is with her family.',
+          wrong: 'She gave up her own home, and you gave up your evenings.',
         ),
       ]),
       EventChoice('Call her more often', [
@@ -424,7 +428,7 @@ const List<LifeEventSpec> laterEvents = [
         '"I can start on Monday." You have heard that sentence before. You '
         'said it.',
     minRole: 5,
-    minAge: 57,
+    childFrom: 22,
     soon: true,
     once: true,
     needs: [kidsGrownFlag],

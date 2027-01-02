@@ -308,6 +308,36 @@ void main() {
       }
     });
 
+    test('a child moves out at about 20, whatever the age of the father', () {
+      Set<String?> comes(int born, int childAge) {
+        final start = at(3);
+        final s = at(3, age: born + childAge);
+        final parent = s.copyWith(
+          story: s.story.copyWith(
+            flags: {partnerFlag, kidsFlag},
+            answers: [
+              (
+                event: childEventId,
+                choice: 0,
+                outcome: 0,
+                minute: engine.minutesToAge(start, born),
+              ),
+            ],
+            nextEventMinute: 0,
+          ),
+        );
+        return {
+          for (var seed = 0; seed < 200; seed++)
+            engine.storyDay(parent.copyWith(rngSeed: seed)).story.pendingEvent,
+        };
+      }
+
+      for (final born in [24, 35]) {
+        expect(comes(born, 18), isNot(contains('kids_leave')));
+        expect(comes(born, 21), {'kids_leave'});
+      }
+    });
+
     test('every answer is kept with its choice, outcome and time', () {
       final s = withEvent(at(5, age: 40), 'school_play');
       expect(engine.answerEvent(s, 1).story.answers, [
@@ -353,6 +383,28 @@ void main() {
       expect(after.story.memories, isEmpty);
     });
 
+    test('a hard choice is explained from both sides, others not at all', () {
+      var explained = 0;
+      var all = 0;
+      for (final e in engine.config.events) {
+        for (final o in e.choices.expand((c) => c.outcomes)) {
+          expect(o.right == null, o.wrong == null, reason: o.text);
+          all++;
+          if (o.right != null) explained++;
+        }
+      }
+      expect(explained, greaterThan(10));
+      expect(explained, lessThan(all ~/ 4));
+    });
+
+    test('a waiting event that was removed from the game blocks nothing', () {
+      final s = withEvent(at(5, age: 40), 'removed_event');
+      final next = engine.storyDay(
+        s.copyWith(story: s.story.copyWith(nextEventMinute: 0)),
+      );
+      expect(engine.pendingEvent(next), isNotNull);
+    });
+
     test('what the clock answers is not remembered', () {
       final s = withEvent(at(5, age: 40), 'school_play');
       expect(engine.answerEvent(s, 0).story.memories.keys, [missedPlayMemory]);
@@ -368,8 +420,10 @@ void main() {
       expect(saw.story.memories.keys, [sawPlayMemory]);
     });
 
-    test('the clock never hurts the child', () {
-      for (final e in engine.config.events.where((e) => e.childFrom != null)) {
+    test('the clock never hurts a child at home', () {
+      for (final e in engine.config.events.where(
+        (e) => e.childFrom != null && !e.needs.contains(kidsGrownFlag),
+      )) {
         for (final o in e.choices[e.lateChoice].outcomes) {
           expect(o.childHurt, lessThanOrEqualTo(0), reason: e.id);
         }
