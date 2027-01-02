@@ -153,7 +153,7 @@ class _Face extends StatelessWidget {
         maxHeight: size * 2,
         alignment: Alignment.topCenter,
         child: Padding(
-          padding: EdgeInsets.only(top: size * 0.07),
+          padding: EdgeInsets.only(top: size * 0.1),
           child: CustomPaint(
             size: Size.square(size * 1.75),
             painter: CharacterPainter(
@@ -667,5 +667,94 @@ class ReportCard extends StatelessWidget {
         ),
       ],
     ),
+  );
+}
+
+/// For someone who died in a war. Nobody grades that life: it says who and
+/// what he left behind, and what he had no time for.
+class LeftBehindCard extends StatelessWidget {
+  const LeftBehindCard(this.story, {super.key});
+
+  final LifeStory story;
+
+  static const Color _paper = Color(0xFFF4F1EA);
+  static const Color _quiet = Color(0xFF6B7280);
+  static const Color _dark = Color(0xFF1F2937);
+
+  @override
+  Widget build(BuildContext context) => _Card(
+    color: const Color(0xFF374151),
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
+      child: Column(
+        children: [
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
+              decoration: BoxDecoration(
+                color: _paper,
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      _Face(
+                        role: story.role,
+                        age: story.age,
+                        size: 84,
+                        radius: 14,
+                        color: const Color(0xFFCBD5E1),
+                        pose: _calm,
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _Fit(
+                              'He was ${story.age}.',
+                              _style(31, FontWeight.w900, _dark),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              'Sent to war.\nNobody asked him.',
+                              style: _style(14, FontWeight.w700, _quiet),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _list('He left behind', story.leftBehind),
+                        const Divider(height: 1, color: Color(0xFFD6D0C4)),
+                        _list('He never got to', story.neverGotTo),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 44, child: _Brand(Colors.white)),
+        ],
+      ),
+    ),
+  );
+
+  Widget _list(String title, List<String> lines) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(title, style: _style(13, FontWeight.w800, _quiet)),
+      const SizedBox(height: 3),
+      for (final line in lines)
+        _Fit(line, _style(17, FontWeight.w800, _dark, 1.28)),
+    ],
   );
 }

@@ -115,7 +115,7 @@ void main() {
     expect(find.byKey(const Key('share-failed')), findsOneWidget);
   });
 
-  testWidgets('a life that ended in a war has no report card', (tester) async {
+  testWidgets('a life that ended in a war gets no grades', (tester) async {
     final fresh = engine.newGame(scenario: 'war');
     await open(
       tester,
@@ -125,7 +125,7 @@ void main() {
     );
     await swipe(tester);
     await swipe(tester);
-    expect(find.byType(WholeLifeCard), findsOneWidget);
+    expect(find.byType(LeftBehindCard), findsOneWidget);
     expect(find.byType(ReportCard), findsNothing);
   });
 }

@@ -34,7 +34,10 @@ class _ShareLifeWindowState extends ConsumerState<ShareLifeWindow> {
   late final List<Widget> _cards = [
     HeadlineCard(_story),
     WholeLifeCard(_story),
-    if (_story.grades.isNotEmpty) ReportCard(_story),
+    if (_story.ending == LifeEnding.fallen)
+      LeftBehindCard(_story)
+    else
+      ReportCard(_story),
   ];
   late final List<GlobalKey> _drawings = [for (final _ in _cards) GlobalKey()];
   int _page = 0;

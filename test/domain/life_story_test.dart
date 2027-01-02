@@ -160,6 +160,18 @@ void main() {
       'Sent to war. Never came home.',
     );
     expect(story.grades, isEmpty);
+    expect(story.leftBehind.first, 'His parents');
+    expect(story.neverGotTo, [
+      'Turn 70',
+      'Fall in love',
+      'Become a father',
+      'Grow old',
+    ]);
+    final father = tell(life(flags: {...family, fallenFlag}, retired: false));
+    expect(father.leftBehind.take(3), ['His parents', 'His wife', 'His child']);
+    expect(father.neverGotTo, contains('See his child grow up'));
+    // Everyone else gets grades instead.
+    expect(tell(life()).leftBehind, isEmpty);
   });
 
   test('being sent to war and coming home is no decision', () {

@@ -48,6 +48,8 @@ final class LifeStory {
     required this.moments,
     required this.grades,
     required this.comment,
+    this.leftBehind = const [],
+    this.neverGotTo = const [],
   });
 
   factory LifeStory.of(GameState s, GameEngine engine) =>
@@ -76,6 +78,11 @@ final class LifeStory {
   /// Empty for someone who died in a war: nobody grades that.
   final List<LifeGrade> grades;
   final String comment;
+
+  /// For someone who died in a war, instead of grades: who and what he left,
+  /// and what he had no time for.
+  final List<String> leftBehind;
+  final List<String> neverGotTo;
 }
 
 typedef _Told = ({Deed deed, int minute});
@@ -144,6 +151,8 @@ final class _Teller {
       moments: _moments(ending),
       grades: ending == LifeEnding.fallen ? const [] : _grades(ending),
       comment: '$_career $punchline',
+      leftBehind: ending == LifeEnding.fallen ? _leftBehind : const [],
+      neverGotTo: ending == LifeEnding.fallen ? _neverGotTo : const [],
     );
   }
 
@@ -181,14 +190,36 @@ final class _Teller {
     };
   }
 
+  /// Some lives start married, without a wedding.
+  bool get _married =>
+      _loved &&
+      (s.story.answers.any((a) => a.event == 'wedding' && a.choice < 2) ||
+          _father && !s.story.eventLog.contains(childEventId));
+
+  List<String> get _leftBehind {
+    final things = _things.where((v) => v.id != 'orbit').toList()
+      ..sort((a, b) => b.cost.compareTo(a.cost));
+    final worth = engine.netWorth(s);
+    return [
+      'His parents',
+      if (_loved) _married ? 'His wife' : 'His girlfriend',
+      if (_father) 'His child',
+      for (final v in things.take(_father ? 1 : 2)) _capital(_named(v)),
+      if (worth > Money.zero) '${worth.formatCompact()} he will never spend',
+    ];
+  }
+
+  List<String> get _neverGotTo => [
+    'Turn ${(_age ~/ 10 + 1) * 10}',
+    if (!_loved) 'Fall in love' else if (!_married) 'Marry her',
+    _father ? 'See his child grow up' : 'Become a father',
+    'Grow old',
+  ];
+
   String get _family {
     if (!_loved && !_father) return 'Nobody';
-    // Some lives start married, without a wedding.
-    final married =
-        s.story.answers.any((a) => a.event == 'wedding' && a.choice < 2) ||
-        _father && !s.story.eventLog.contains(childEventId);
     final people = [
-      if (_loved) married ? 'wife' : 'girlfriend',
+      if (_loved) _married ? 'wife' : 'girlfriend',
       if (_father) 'child',
       if (s.story.eventLog.contains('grandchild')) 'grandchild',
     ];
@@ -196,7 +227,7 @@ final class _Teller {
         ? 'a ${people.single}'
         : '${people.sublist(0, people.length - 1).join(', ')} '
               'and ${people.last}';
-    return text[0].toUpperCase() + text.substring(1);
+    return _capital(text);
   }
 
   Iterable<VentureSpec> get _things => engine.config.ventures.where(
@@ -395,6 +426,9 @@ final class _Teller {
   }
 
   // Words --------------------------------------------------------------------
+
+  static String _capital(String text) =>
+      text[0].toUpperCase() + text.substring(1);
 
   static String _an(String role) =>
       '${'AEIOU'.contains(role[0]) ? 'an' : 'a'} $role';

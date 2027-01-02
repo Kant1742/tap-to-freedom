@@ -81,7 +81,10 @@ void main() {
       for (final (i, card) in [
         HeadlineCard(story),
         WholeLifeCard(story),
-        if (story.grades.isNotEmpty) ReportCard(story),
+        if (story.ending == LifeEnding.fallen)
+          LeftBehindCard(story)
+        else
+          ReportCard(story),
       ].indexed) {
         await tester.pumpWidget(
           MaterialApp(
