@@ -7,6 +7,7 @@ import '../domain/investment.dart';
 import '../domain/life.dart';
 import '../domain/money.dart';
 import '../domain/scenario.dart';
+import '../domain/child.dart';
 import '../domain/story_state.dart';
 import '../domain/venture.dart';
 import '../domain/visit.dart';
@@ -286,6 +287,26 @@ abstract final class SaveCodec {
     'goalsReached': s.goalsReached.toList()..sort(),
     'place': s.place,
     'lastWork': s.lastWorkMinute,
+    'answers': [
+      for (final a in s.answers)
+        {
+          'event': a.event,
+          'choice': a.choice,
+          'outcome': a.outcome,
+          'minute': a.minute,
+          'child': a.child,
+        },
+    ],
+    'memories': {
+      for (final MapEntry(:key, :value) in s.memories.entries)
+        key: {'minute': value.minute, 'times': value.times},
+    },
+    'soldToRival': s.soldToRival,
+    'children': [
+      for (final c in s.children)
+        {'name': c.name, 'girl': c.isGirl, 'born': c.born, 'named': c.named},
+    ],
+    'eventChild': s.eventChild,
   };
 
   static StoryState _story(Map<String, Object?> json, int version) {
@@ -304,6 +325,7 @@ abstract final class SaveCodec {
         pending is! String? ||
         scenario is! String? ||
         place is! String? ||
+        raw['soldToRival'] is! String? ||
         raw['retired'] is! bool) {
       throw const FormatException('Save field "story" is invalid.');
     }
@@ -362,16 +384,86 @@ abstract final class SaveCodec {
       lastWorkMinute: raw.containsKey('lastWork')
           ? _int(raw, 'lastWork')
           : _int(json, 'elapsedMinutes'),
+      // Not in older saves.
+      answers: raw.containsKey('answers') ? _answers(raw) : const [],
+      memories: raw.containsKey('memories') ? _memories(raw) : const {},
+      soldToRival: raw['soldToRival'] as String?,
+      children: raw.containsKey('children') ? _children(raw) : const [],
+      eventChild: _optionalInt(raw, 'eventChild'),
     );
     if (story.nextEventMinute < 0 ||
         story.projectsDone < 0 ||
         story.legacyStars < 0 ||
         story.goalDays < 0 ||
+        (story.eventChild ?? 0) < 0 ||
         (story.project?.workLeft ?? 1) < 1 ||
         (story.deal?.stake.isNegative ?? false)) {
       throw const FormatException('Save story has impossible values.');
     }
     return story;
+  }
+
+  static List<EventAnswer> _answers(Map<String, Object?> story) {
+    final raw = story['answers'];
+    if (raw is! List) {
+      throw const FormatException('Save field "answers" is invalid.');
+    }
+    return List.unmodifiable([
+      for (final a in raw)
+        switch (a) {
+          {'event': final String event} && final Map<String, Object?> m => (
+            event: event,
+            choice: _int(m, 'choice'),
+            outcome: _int(m, 'outcome'),
+            minute: _int(m, 'minute'),
+            child: _optionalInt(m, 'child'),
+          ),
+          _ => throw const FormatException('An answer is invalid.'),
+        },
+    ]);
+  }
+
+  static List<Child> _children(Map<String, Object?> story) {
+    final raw = story['children'];
+    if (raw is! List || raw.length > Child.most) {
+      throw const FormatException('Save field "children" is invalid.');
+    }
+    return List.unmodifiable([
+      for (final c in raw)
+        switch (c) {
+          {
+            'name': final String name,
+            'girl': final bool girl,
+            'born': final int born,
+            'named': final bool named,
+          }
+              when Child.cleanName(name) != null =>
+            Child(
+              name: Child.cleanName(name)!,
+              isGirl: girl,
+              born: born,
+              named: named,
+            ),
+          _ => throw const FormatException('A child is invalid.'),
+        },
+    ]);
+  }
+
+  static Map<String, Memory> _memories(Map<String, Object?> story) {
+    final raw = story['memories'];
+    if (raw is! Map<String, Object?>) {
+      throw const FormatException('Save field "memories" is invalid.');
+    }
+    return Map.unmodifiable({
+      for (final MapEntry(:key, :value) in raw.entries)
+        key: switch (value) {
+          final Map<String, Object?> m => (
+            minute: _int(m, 'minute'),
+            times: _int(m, 'times'),
+          ),
+          _ => throw const FormatException('A memory is invalid.'),
+        },
+    });
   }
 
   static bool _inRange(int lifePoints, int maxPoints) =>

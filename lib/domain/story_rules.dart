@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'booster.dart';
+import 'child.dart';
 import 'game_config.dart';
 import 'game_engine.dart';
 import 'game_state.dart';
@@ -44,7 +45,15 @@ extension StoryRules on GameEngine {
       .ventures
       .where((v) => v.group == group && s.story.ventures.contains(v.id));
 
-  Money venturePrice(GameState s, String id) =>
+  /// What [id] costs now. The rival who bought it wants much more.
+  Money venturePrice(GameState s, String id) {
+    final price = _usualPrice(s, id);
+    return s.story.soldToRival == id
+        ? Money.cents(price.cents * config.buyBackPercent ~/ 100)
+        : price;
+  }
+
+  Money _usualPrice(GameState s, String id) =>
       inflated(s, ventureById(id).cost);
 
   bool isVentureUnlocked(GameState s, VentureSpec v) =>
@@ -78,6 +87,7 @@ extension StoryRules on GameEngine {
       balance: s.balance - price,
       story: s.story.copyWith(
         ventures: {...s.story.ventures, id},
+        soldToRival: s.story.soldToRival == id ? null : s.story.soldToRival,
         ventureSpent: s.story.ventureSpent + price,
       ),
     );
@@ -85,7 +95,7 @@ extension StoryRules on GameEngine {
 
   /// What selling business [id] brings: most of what it costs today.
   Money ventureResale(GameState s, String id) => Money.cents(
-    venturePrice(s, id).cents * config.ventureResalePercent ~/ 100,
+    _usualPrice(s, id).cents * config.ventureResalePercent ~/ 100,
   );
 
   /// The business built on top of [id], which has to be sold first.
@@ -112,6 +122,16 @@ extension StoryRules on GameEngine {
         ventureSpent: s.story.ventureSpent - price,
       ),
     );
+  }
+
+  /// The business worth most among those that can be sold now.
+  VentureSpec? biggestBusiness(GameState s) {
+    VentureSpec? best;
+    for (final v in ownedVentures(s, VentureGroup.business)) {
+      if (!canSellVenture(s, v.id)) continue;
+      if (best == null || v.cost > best.cost) best = v;
+    }
+    return best;
   }
 
   /// What all businesses would sell for, as part of net worth.
@@ -160,9 +180,9 @@ extension StoryRules on GameEngine {
 
   bool hasPartner(GameState s) => s.story.flags.contains(partnerFlag);
 
-  bool hasKidsAtHome(GameState s) =>
-      s.story.flags.contains(kidsFlag) &&
-      !s.story.flags.contains(kidsGrownFlag);
+  /// The children who still live at home.
+  Iterable<Child> kidsAtHome(GameState s) =>
+      s.story.children.where((c) => childAge(s, c) < config.moveOutAge);
 
   /// Happiness from family and dreams a day, in life points.
   int storyHappinessPerDay(GameState s) {
@@ -177,17 +197,94 @@ extension StoryRules on GameEngine {
           (100 + 10 * s.skillLevel('relationships')) ~/
           100;
     }
-    if (s.story.flags.contains(kidsFlag)) {
-      sum +=
-          config.kidsHappiness * (100 + 10 * s.skillLevel('parenting')) ~/ 100;
+    final children = s.story.children.length;
+    if (children > 0) {
+      // Each further child adds less, so five do not make five times happy.
+      final all =
+          config.kidsHappiness *
+          config.kidsHappinessPercent[children - 1] *
+          (100 + 10 * s.skillLevel('parenting'));
+      // Every hurt takes some of a child's joy; from 8 on, none is left.
+      var joy = 0;
+      for (var i = 0; i < children; i++) {
+        joy += max(0, 8 - childResentment(s, i));
+      }
+      sum += all * joy ~/ (80000 * children);
     }
     return sum;
   }
 
-  /// What children at home cost a day, before inflation and lifestyle.
-  Money kidsBaseCost(GameState s) => hasKidsAtHome(s)
-      ? config.kidsCostPerDay.scaledBy(1 - 0.05 * s.skillLevel('parenting'))
-      : Money.zero;
+  /// What children at home cost a day, before inflation and lifestyle. Each
+  /// further child costs less than the first.
+  Money kidsBaseCost(GameState s) {
+    final kids = kidsAtHome(s).length;
+    if (kids == 0) return Money.zero;
+    return config.kidsCostPerDay.scaledBy(
+      (1 + 0.7 * (kids - 1)) * (1 - 0.05 * s.skillLevel('parenting')),
+    );
+  }
+
+  /// A life with a child that is not in the list yet: one that starts with a
+  /// baby, or one from before children had names.
+  GameState _withChild(GameState s) {
+    if (s.story.children.isNotEmpty || !s.story.flags.contains(kidsFlag)) {
+      return s;
+    }
+    final answer = s.story.answers
+        .where((a) => a.event == childEventId && a.choice == 0)
+        .lastOrNull;
+    return _addChild(
+      s,
+      answer?.minute ??
+          // Without answers the birth is not known: most come around 30.
+          (s.story.eventLog.contains(childEventId)
+              ? min(s.elapsedMinutes, minutesToAge(s, 30))
+              : 0),
+    );
+  }
+
+  /// A son or a daughter, with a name until the player chooses one.
+  GameState _addChild(GameState s, int born) {
+    final dice = _dice(s, 4);
+    final isGirl = dice.chance(0.5);
+    final names = Child.suggestions(s.story.children, girl: isGirl);
+    return s.copyWith(
+      story: s.story.copyWith(
+        children: [
+          ...s.story.children,
+          Child.unnamed(
+            name: names[(dice.nextDouble() * names.length).floor()],
+            isGirl: isGirl,
+            born: born,
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The player names child number [index] as [typed].
+  GameState nameChild(GameState s, int index, String typed) {
+    final child = s.story.children.elementAtOrNull(index);
+    final name = Child.cleanName(typed);
+    if (child == null || name == null) {
+      throw const GameRuleException('There is nobody to name.');
+    }
+    return s.copyWith(
+      story: s.story.copyWith(
+        children: [...s.story.children]
+          ..[index] = Child(name: name, isGirl: child.isGirl, born: child.born),
+      ),
+    );
+  }
+
+  /// The child the waiting event is about; the oldest if it does not say.
+  Child eventChild(GameState s) =>
+      s.story.children.elementAtOrNull(s.story.eventChild ?? 0) ??
+      s.story.children.firstOrNull ??
+      const Child(name: 'Emma', isGirl: true);
+
+  /// The [text] of the waiting event with the child's name, see [Child.tell].
+  String tell(GameState s, String text) => eventChild(s).tell(text);
 
   // Projects -----------------------------------------------------------------
 
@@ -311,49 +408,162 @@ extension StoryRules on GameEngine {
   LifeEventSpec? get childEvent =>
       config.events.where((e) => e.id == childEventId).firstOrNull;
 
-  /// Whether the player can bring up having a child: with a partner, at the
-  /// right age, and with no other event waiting for an answer.
+  /// Whether the player can bring up having a child, or another one: with a
+  /// wife or girlfriend, at the right age, a year after the last one, and
+  /// with no other event waiting for an answer.
   bool canAskForChild(GameState s) {
     final child = childEvent;
     if (child == null || s.isOver || s.story.pendingEvent != null) return false;
     final age = ageYears(s);
+    final children = s.story.children;
     return age >= child.minAge &&
         age <= child.maxAge &&
         s.story.flags.containsAll(child.needs) &&
-        !child.without.any(s.story.flags.contains);
+        (children.isEmpty
+            ? !child.without.any(s.story.flags.contains)
+            : children.length < Child.most && childAge(s, children.last) >= 1);
   }
 
   GameState askForChild(GameState s) {
     if (!canAskForChild(s)) {
       throw const GameRuleException('Not the time for a child.');
     }
-    return s.copyWith(story: s.story.copyWith(pendingEvent: childEventId));
+    return _withEvent(
+      s,
+      s.story.children.isEmpty ? childEventId : anotherChildEventId,
+    );
   }
 
-  /// A baby does not go to school at once: a few other things happen first.
-  bool _childIsAtSchool(GameState s) {
-    final log = s.story.eventLog;
-    final born = log.lastIndexOf(childEventId);
-    return born < 0 || log.length - born > config.eventsBeforeSchool;
+  GameState _withEvent(GameState s, String id, {int? child}) => s.copyWith(
+    story: s.story.copyWith(pendingEvent: id, eventChild: child),
+  );
+
+  /// The player's age at game minute [minute], with its fraction.
+  double ageAt(GameState s, int minute) =>
+      ageOnDay(s, minute ~/ GameConfig.minutesPerDay);
+
+  /// How old [child] is, with the fraction of the year.
+  double childAge(GameState s, Child child) =>
+      max(0, ageAt(s, s.elapsedMinutes) - ageAt(s, child.born));
+
+  /// What [answer] did to the child it was about, see
+  /// [EventOutcome.childHurt].
+  int hurtOf(EventAnswer answer) => _outcomeOf(answer)?.childHurt ?? 0;
+
+  EventOutcome? _outcomeOf(EventAnswer answer) => config.events
+      .where((e) => e.id == answer.event)
+      .firstOrNull
+      ?.choices
+      .elementAtOrNull(answer.choice)
+      ?.outcomes
+      .elementAtOrNull(answer.outcome);
+
+  /// What brothers and sisters feel of a [hurt] to one of them: they talk to
+  /// each other. Half of it, and nothing of a small one.
+  static int siblingHurt(int hurt) =>
+      hurt.abs() < 2 ? 0 : (hurt.abs() + 1) ~/ 2 * hurt.sign;
+
+  /// What child number [index] holds against the player, from 0. Making up
+  /// for something takes away from it, but cannot be saved up. From 2 the
+  /// child resents the player, from 5 it wants nothing to do with them.
+  int childResentment(GameState s, int index) {
+    final born = s.story.children.elementAtOrNull(index)?.born ?? 0;
+    return s.story.answers.fold(0, (sum, a) {
+      if (a.minute < born) return sum;
+      final hurt = hurtOf(a);
+      // Old answers do not say which child: there was only one.
+      if ((a.child ?? 0) == index) return max(0, sum + hurt);
+      return _understands(s, born, a.minute)
+          ? max(0, sum + siblingHurt(hurt))
+          : sum;
+    });
   }
 
-  bool _canHappen(GameState s, LifeEventSpec e) {
+  /// Whether a child born at minute [born] is old enough at [minute] to hear
+  /// what happened to a brother or sister.
+  bool _understands(GameState s, int born, int minute) =>
+      ageAt(s, minute) - ageAt(s, born) >= config.siblingsTalkFrom;
+
+  /// The brothers and sisters of child number [index] who are old enough to
+  /// hear about it.
+  List<Child> siblingsOf(GameState s, int index) => [
+    for (final (i, c) in s.story.children.indexed)
+      if (i != index && _understands(s, c.born, s.elapsedMinutes)) c,
+  ];
+
+  /// The numbers of the children [e] can be about now.
+  List<int> _childrenFor(GameState s, LifeEventSpec e) => [
+    for (final (i, c) in s.story.children.indexed)
+      if (_childFits(s, e, i, c)) i,
+  ];
+
+  bool _childFits(GameState s, LifeEventSpec e, int index, Child child) {
+    final age = childAge(s, child);
+    if (age < e.childFrom! || age >= e.childTo + 1) return false;
+    if (e.daughterOnly && !child.isGirl) return false;
+    if (e.recalls != null && !_isRecalled(s, e, index)) return false;
+    if (e.milestone != null &&
+        s.story.answers.any(
+          (a) =>
+              (a.child ?? 0) == index &&
+              config.events.any(
+                (other) =>
+                    other.milestone == e.milestone && other.id == a.event,
+              ),
+        )) {
+      return false;
+    }
+    final hurt = childResentment(s, index);
+    return hurt >= e.minHurt && hurt <= (e.maxHurt ?? hurt);
+  }
+
+  /// The child [e] is about. One that is already hurt gets into trouble with
+  /// the player more often.
+  int? _pickChild(GameState s, LifeEventSpec e) {
+    if (e.childFrom == null) return null;
+    final possible = [
+      for (final i in _childrenFor(s, e))
+        ...List.filled(1 + childResentment(s, i), i),
+    ];
+    if (possible.isEmpty) return null;
+    return possible[(_dice(s, 5).nextDouble() * possible.length).floor()];
+  }
+
+  /// Every child has its own memory of a choice.
+  static String _memoryKey(String name, int? child) =>
+      child == null || child == 0 ? name : '$name@$child';
+
+  /// Whether the choice [e] is about was made, long enough ago.
+  bool _isRecalled(GameState s, LifeEventSpec e, [int? child]) {
+    final memory = s.story.memories[_memoryKey(e.recalls!, child)];
+    return memory != null &&
+        memory.times >= e.recallTimes &&
+        ageAt(s, s.elapsedMinutes) - ageAt(s, memory.minute) >= e.yearsLater;
+  }
+
+  /// Whether [e] can come now, when it was not among the last [gap] events.
+  bool _canHappen(GameState s, LifeEventSpec e, [int? gap]) {
     final log = s.story.eventLog;
     final age = ageYears(s);
+    // What is urgent may come back soon, but never twice in a row.
+    final others = e.repeatGap ?? (e.urgent ? 1 : gap ?? config.eventRepeatGap);
     return !e.onlyCalled &&
         !conditionsOf(s).blockedEvents.contains(e.id) &&
+        !scenarioOf(s).skipsEvents.contains(e.id) &&
         roleIndex(s) >= e.minRole &&
+        roleIndex(s) <= e.maxRole &&
         age >= e.minAge &&
         age <= e.maxAge &&
         s.story.flags.containsAll(e.needs) &&
         !e.without.any(s.story.flags.contains) &&
-        (!e.schoolAge || _childIsAtSchool(s)) &&
+        (!e.needsTeam || ownedVentures(s, VentureGroup.team).isNotEmpty) &&
+        (!e.needsBusiness || biggestBusiness(s) != null) &&
+        (e.childFrom == null
+            ? e.recalls == null || _isRecalled(s, e)
+            : _childrenFor(s, e).isNotEmpty) &&
         (!e.once || !log.contains(e.id)) &&
-        // What is urgent may come back, but never twice in a row.
-        (e.urgent && log.lastOrNull != e.id ||
-            !log
-                .skip(max(0, log.length - config.eventRepeatGap))
-                .contains(e.id));
+        !log.contains(e.notAfter) &&
+        !log.skip(max(0, log.length - others)).contains(e.id);
   }
 
   int _eventPause(GameState s) =>
@@ -366,28 +576,38 @@ extension StoryRules on GameEngine {
       100;
 
   GameState _maybeEvent(GameState s) {
-    if (s.story.pendingEvent != null) return s;
+    // An event that is no longer in the game does not block the next one.
+    if (pendingEvent(s) != null) return s;
     if (s.elapsedMinutes < s.story.nextEventMinute) return s;
     final urgent = config.events
         .where((e) => e.urgent && _canHappen(s, e))
         .firstOrNull;
     if (urgent != null) {
-      return s.copyWith(story: s.story.copyWith(pendingEvent: urgent.id));
+      return _withEvent(s, urgent.id, child: _pickChild(s, urgent));
+    }
+    final recalled = config.events
+        .where((e) => e.recalls != null && _canHappen(s, e))
+        .firstOrNull;
+    if (recalled != null) {
+      return _withEvent(s, recalled.id, child: _pickChild(s, recalled));
     }
     // Hard times open with an event of their own.
     final flag = conditionsOf(s).flag;
     final own = s.story.eventLog.isEmpty && flag.isNotEmpty;
-    final possible = [
+    List<LifeEventSpec> after(int gap) => [
       for (final e in config.events)
-        if (_canHappen(s, e) && (!own || e.needs.contains(flag))) ...[
+        if (_canHappen(s, e, gap) && (!own || e.needs.contains(flag))) ...[
           e,
           if (e.soon) ...List.filled(20, e),
+          if (e.often) ...List.filled(config.oftenEventWeight, e),
           // So does what the player has not seen yet.
           if (!s.story.eventLog.contains(e.id)) ...[e, e, e],
           // What happens once, or needs a family, comes up more often.
           if (e.once || e.needs.isNotEmpty || e.without.isNotEmpty) ...[e, e],
         ],
     ];
+    var possible = after(config.eventRepeatGap);
+    if (possible.isEmpty) possible = after(config.leastEventRepeatGap);
     if (possible.isEmpty) {
       return s.copyWith(
         story: s.story.copyWith(
@@ -395,8 +615,8 @@ extension StoryRules on GameEngine {
         ),
       );
     }
-    final pick = (_dice(s, 1).nextDouble() * possible.length).floor();
-    return s.copyWith(story: s.story.copyWith(pendingEvent: possible[pick].id));
+    final pick = possible[(_dice(s, 1).nextDouble() * possible.length).floor()];
+    return _withEvent(s, pick.id, child: _pickChild(s, pick));
   }
 
   Money eventCost(GameState s, EventChoice choice) => _taps(s, choice.costTaps);
@@ -417,14 +637,49 @@ extension StoryRules on GameEngine {
 
   /// The money [outcome] brings; a loss is at most the cash left.
   Money outcomeMoney(GameState s, EventOutcome outcome) {
-    final money = _taps(s, outcome.taps);
+    final business = outcome.sellsBusinessAt == 0 ? null : biggestBusiness(s);
+    var money = _taps(s, outcome.taps);
+    if (business != null) {
+      money += businessOffer(s, business, outcome.sellsBusinessAt);
+    }
+    if (outcome.cashPercent != 0 && !s.balance.isNegative) {
+      money += Money.cents(s.balance.cents * outcome.cashPercent ~/ 100);
+    }
     if (!money.isNegative) return money;
     final most = s.balance.isNegative ? Money.zero : s.balance;
     return -money > most ? -most : money;
   }
 
-  /// Answers the waiting event with choice number [index].
-  GameState answerEvent(GameState s, int index) {
+  /// [percent] of what business [v] usually sells for.
+  Money businessOffer(GameState s, VentureSpec v, int percent) =>
+      Money.cents(ventureResale(s, v.id).cents * percent ~/ 100);
+
+  /// What the life remembers after [outcome] of [event]. What the clock
+  /// chose ([late]) is not held against the player.
+  Map<String, Memory> _memoriesAfter(
+    GameState s,
+    LifeEventSpec event,
+    EventOutcome outcome, {
+    required bool late,
+  }) {
+    final child = event.childFrom == null ? null : s.story.eventChild;
+    final memories = {...s.story.memories};
+    for (final name in [?event.recalls, ...outcome.forget]) {
+      memories.remove(_memoryKey(name, child));
+    }
+    if (outcome.remember case final name? when !late) {
+      final key = _memoryKey(name, child);
+      memories[key] = (
+        minute: s.elapsedMinutes,
+        times: (memories[key]?.times ?? 0) + 1,
+      );
+    }
+    return memories;
+  }
+
+  /// Answers the waiting event with choice number [index]; [late] when the
+  /// clock did it for the player.
+  GameState answerEvent(GameState s, int index, {bool late = false}) {
     final event = pendingEvent(s);
     if (event == null || s.isOver) {
       throw const GameRuleException('Nothing is waiting for an answer.');
@@ -435,13 +690,15 @@ extension StoryRules on GameEngine {
     }
     final outcome = eventOutcome(s, choice);
     final money = outcomeMoney(s, outcome) - eventCost(s, choice);
+    final sold = outcome.sellsBusinessAt == 0 ? null : biggestBusiness(s);
+    final usual = sold == null ? Money.zero : ventureResale(s, sold.id);
     final flags = {...s.story.flags, ?outcome.addFlag}
       ..remove(outcome.removeFlag);
     // The player brought up having a child and then let it be: nothing
     // happened, and the next event comes when it would have.
     final onlyTalk =
-        event.id == childEventId &&
-        outcome.addFlag == null &&
+        const {childEventId, anotherChildEventId}.contains(event.id) &&
+        !outcome.newChild &&
         s.elapsedMinutes < s.story.nextEventMinute;
     final effect = outcome.effect;
     final life = s.life;
@@ -450,49 +707,70 @@ extension StoryRules on GameEngine {
       money,
       s.story.copyWith(
         pendingEvent: null,
+        eventChild: null,
         nextEventMinute: onlyTalk
             ? s.story.nextEventMinute
             : s.elapsedMinutes + _eventPause(s),
         eventLog: onlyTalk ? s.story.eventLog : [...s.story.eventLog, event.id],
+        answers: onlyTalk
+            ? null
+            : [
+                ...s.story.answers,
+                (
+                  event: event.id,
+                  choice: index,
+                  outcome: choice.outcomes.indexOf(outcome),
+                  minute: s.elapsedMinutes,
+                  child: event.childFrom == null ? null : s.story.eventChild,
+                ),
+              ],
         flags: flags,
-        eventMoney: s.story.eventMoney + money,
+        eventMoney: s.story.eventMoney + money - usual,
+        memories: _memoriesAfter(s, event, outcome, late: late),
+        ventures: sold == null
+            ? null
+            : ({...s.story.ventures}..remove(sold.id)),
+        ventureSpent: s.story.ventureSpent - usual,
+        soldToRival: sold?.id ?? s.story.soldToRival,
       ),
     );
-    return paid.copyWith(
-      life: life.copyWith(
-        happiness: (life.happiness + outcome.happiness * lifePoint).clamp(
-          0,
-          maxHappiness(s),
-        ),
-        // An answer never ends a life by itself.
-        health: (life.health + outcome.health * lifePoint).clamp(
-          min(life.health, lifePoint),
-          100 * lifePoint,
-        ),
-        energy: (life.energy + outcome.energy * lifePoint).clamp(
-          0,
-          max(life.energy, maxEnergy(s)),
-        ),
-        effects: [
-          ...life.effects,
-          if (effect != null)
-            TimedEffect(
-              kind: effect,
-              percent: outcome.effectPercent,
-              untilMinute:
-                  s.elapsedMinutes +
-                  outcome.effectDays * GameConfig.minutesPerDay,
+    return (outcome.newChild ? _addChild(paid, s.elapsedMinutes) : paid)
+        .copyWith(
+          life: life.copyWith(
+            happiness: (life.happiness + outcome.happiness * lifePoint).clamp(
+              0,
+              maxHappiness(s),
             ),
-        ],
-      ),
-    );
+            // An answer never ends a life by itself.
+            health: (life.health + outcome.health * lifePoint).clamp(
+              min(life.health, lifePoint),
+              100 * lifePoint,
+            ),
+            energy: (life.energy + outcome.energy * lifePoint).clamp(
+              0,
+              max(life.energy, maxEnergy(s)),
+            ),
+            effects: [
+              ...life.effects,
+              if (effect != null)
+                TimedEffect(
+                  kind: effect,
+                  percent: outcome.effectPercent,
+                  untilMinute:
+                      s.elapsedMinutes +
+                      outcome.effectDays * GameConfig.minutesPerDay,
+                ),
+            ],
+          ),
+        );
   }
 
   // The end of a day ---------------------------------------------------------
 
   /// Pays the team and the businesses, closes a late project, settles the
   /// deal, and may bring a life event. Only taps move a project forward.
-  GameState storyDay(GameState s) {
+  GameState storyDay(GameState day) {
+    final s = _withChild(day);
     var next = s;
     final team = teamIncomePerDay(s);
     final business = businessIncomePerDay(s);

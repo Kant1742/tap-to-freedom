@@ -15,6 +15,7 @@ import '../../../domain/life.dart';
 import '../../../domain/story_rules.dart';
 import '../../../domain/venture.dart';
 import '../life_event_dialog.dart';
+import '../name_child.dart';
 import '../place_dialog.dart';
 import '../lifestyle_creep.dart';
 import '../panel/one_time_tab.dart';
@@ -24,6 +25,7 @@ import 'character/character_look.dart';
 import 'character/character_motion.dart';
 import 'confetti.dart';
 import 'scene.dart';
+import 'tap_field.dart';
 
 /// Whether the character breathes, blinks and looks around by itself. Off in
 /// tests, which wait for the screen to come to rest.
@@ -250,7 +252,11 @@ class _WorkAreaState extends ConsumerState<WorkArea>
               right: 0,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
-                children: [PlacePill(), LifeEventPill()],
+                children: [
+                  NotWork(child: PlacePill()),
+                  NotWork(child: NameChildPill()),
+                  NotWork(child: LifeEventPill()),
+                ],
               ),
             ),
           ],

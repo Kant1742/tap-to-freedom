@@ -7,7 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tap_to_freedom/app/app.dart';
 import 'package:tap_to_freedom/application/game_controller.dart';
+import 'package:tap_to_freedom/domain/child.dart';
 import 'package:tap_to_freedom/domain/game_engine.dart';
+import 'package:tap_to_freedom/domain/story_rules.dart';
 import 'package:tap_to_freedom/domain/game_state.dart';
 import 'package:tap_to_freedom/domain/life_event.dart';
 import 'package:tap_to_freedom/domain/money.dart';
@@ -118,6 +120,25 @@ void main() {
             ),
           ),
         ),
+        // The events with the longest text and answers: of all, of those that
+        // warn they may come back, and the one with an offer.
+        for (final events in [
+          engine.config.events,
+          engine.config.events.where((e) => e.mayComeBack),
+          engine.config.events.where((e) => e.needsBusiness),
+        ])
+          () => showDialog<void>(
+            context: context,
+            builder: (_) => LifeEventDialog(
+              event: events.reduce((a, b) {
+                int size(LifeEventSpec e) => e.choices.fold(
+                  e.title.length + e.text.length,
+                  (sum, c) => sum + c.label.length,
+                );
+                return size(a) >= size(b) ? a : b;
+              }),
+            ),
+          ),
         for (final visit in [1, 2])
           () => showDialog<void>(
             context: context,
@@ -131,19 +152,6 @@ void main() {
               ),
             ),
           ),
-        // The event with the longest text and answers.
-        () => showDialog<void>(
-          context: context,
-          builder: (_) => LifeEventDialog(
-            event: engine.config.events.reduce((a, b) {
-              int size(LifeEventSpec e) => e.choices.fold(
-                e.title.length + e.text.length,
-                (sum, c) => sum + c.label.length,
-              );
-              return size(a) >= size(b) ? a : b;
-            }),
-          ),
-        ),
       ]) {
         unawaited(show());
         await settle(tester);
@@ -152,6 +160,154 @@ void main() {
       }
     });
   }
+
+  testWidgets('a newborn gets its name from the player', (tester) async {
+    await start(
+      tester,
+      rich.copyWith(
+        story: rich.story.copyWith(
+          pendingEvent: childEventId,
+          flags: {partnerFlag},
+        ),
+      ),
+      1.3,
+    );
+    await tester.tap(find.byKey(const Key('life-event')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('event-choice-0')));
+    await settle(tester);
+    // Happy, even if it costs energy.
+    expect(find.text('Hello, little one!'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('event-done')));
+    await settle(tester);
+    expect(find.byKey(const Key('name-child-window')), findsOneWidget);
+    // The achievement for a family waits until the name is chosen.
+    expect(find.byKey(const Key('achievement-window')), findsNothing);
+    // The keyboard takes half of the screen.
+    tester.view.viewInsets = const FakeViewPadding(bottom: 500);
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('another-name')));
+    await tester.enterText(find.byKey(const Key('child-name')), '');
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('name-child-done')));
+    await settle(tester);
+    expect(find.byKey(const Key('name-child-window')), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('child-name')),
+      'Maximiliana W',
+    );
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('name-child-done')));
+    await settle(tester);
+    expect(find.byKey(const Key('name-child-window')), findsNothing);
+    expect(find.byKey(const Key('name-child-pill')), findsNothing);
+    expect(find.text('Full house'), findsOneWidget);
+    final game = ProviderScope.containerOf(
+      tester.element(find.byType(PlayScreen)),
+    ).read(gameControllerProvider);
+    expect(game.story.children.single.name, 'Maximiliana W');
+  });
+
+  testWidgets('both sides of a hard choice fit in the window', (tester) async {
+    await start(
+      tester,
+      rich.copyWith(story: rich.story.copyWith(pendingEvent: 'hospital_call')),
+      1.3,
+    );
+    await tester.tap(find.byKey(const Key('life-event')));
+    await settle(tester);
+    expect(find.byKey(const Key('event-right')), findsNothing);
+    await tester.ensureVisible(find.byKey(const Key('event-choice-1')));
+    await tester.tap(find.byKey(const Key('event-choice-1')));
+    await settle(tester);
+    expect(find.byKey(const Key('event-right')), findsOneWidget);
+    expect(find.byKey(const Key('event-wrong')), findsOneWidget);
+  });
+
+  testWidgets('every event and every way it turns out fits', (tester) async {
+    final name = 'W' * Child.maxNameLength;
+    final full = rich.copyWith(
+      balance: const Money.dollars(987654321),
+      wealthMilestones: engine.config.wealthMilestones.length,
+      story: rich.story.copyWith(
+        flags: {partnerFlag, kidsFlag},
+        ventures: {...rich.story.ventures, 'rental'},
+        children: [
+          for (var i = 0; i < 3; i++)
+            Child(name: name, isGirl: i.isEven, born: 0),
+        ],
+        eventChild: 2,
+      ),
+    );
+    for (final event in engine.config.events) {
+      // The letter from the army opens by itself and can end the life.
+      if (event.id == deployedEventId) continue;
+      final waiting = full.copyWith(
+        story: full.story.copyWith(pendingEvent: event.id),
+      );
+      for (final (i, choice) in event.choices.indexed) {
+        for (final outcome in choice.outcomes) {
+          // A life in which the answer turns out this way.
+          final s = [
+            for (var seed = 2; seed < 400; seed++)
+              waiting.copyWith(rngSeed: seed),
+          ].firstWhere((s) => engine.eventOutcome(s, choice) == outcome);
+          await tester.pumpWidget(const SizedBox.shrink());
+          await start(tester, s, 1.3);
+          await tester.tap(find.byKey(const Key('life-event')));
+          await settle(tester);
+          final button = find.byKey(Key('event-choice-$i'));
+          await tester.ensureVisible(button);
+          await settle(tester);
+          await tester.tap(button);
+          await settle(tester);
+          expect(
+            find.text(s.story.children.last.tell(outcome.text)),
+            findsOneWidget,
+            reason: event.id,
+          );
+          final done = find.byKey(const Key('event-done'));
+          await tester.ensureVisible(done);
+          await settle(tester);
+          await tester.tap(done);
+          await settle(tester);
+          expect(
+            find.byKey(const Key('life-event-dialog')),
+            findsNothing,
+            reason: event.id,
+          );
+        }
+      }
+    }
+  });
+
+  testWidgets('a rise in spending waits for the event to be read', (
+    tester,
+  ) async {
+    await start(
+      tester,
+      rich.copyWith(
+        balance: const Money.dollars(987654321),
+        story: rich.story.copyWith(pendingEvent: 'marathon'),
+      ),
+      1,
+    );
+    await tester.tap(find.byKey(const Key('life-event')));
+    final game = ProviderScope.containerOf(
+      tester.element(find.byType(PlayScreen)),
+    );
+    // Opening the window is not a tap of work.
+    expect(game.read(gameControllerProvider).stats.taps, rich.stats.taps);
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('event-choice-1')));
+    await settle(tester);
+    expect(find.byKey(const Key('lifestyle-creep')), findsNothing);
+    await tester.tap(find.byKey(const Key('event-done')));
+    await settle(tester);
+    await settle(tester);
+    expect(find.byKey(const Key('life-event-dialog')), findsNothing);
+    expect(find.byKey(const Key('lifestyle-creep')), findsOneWidget);
+  });
 
   testWidgets('closing a window twice at once does not close the game', (
     tester,

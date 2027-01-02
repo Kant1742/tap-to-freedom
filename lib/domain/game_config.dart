@@ -3,6 +3,8 @@ import 'booster.dart';
 import 'conditions.dart';
 import 'investment.dart';
 import 'life.dart';
+import 'family_events.dart';
+import 'later_events.dart';
 import 'life_event.dart';
 import 'one_time_item.dart';
 import 'place.dart';
@@ -97,19 +99,29 @@ final class GameConfig {
     this.homeGymEnergy = 15,
     this.ventures = defaultVentures,
     this.ventureResalePercent = 80,
+    this.buyBackPercent = 300,
     this.taxPercentPerLevel = 3,
     this.teamAloneDays = 30,
     this.partnerHappiness = lifePoint ~/ 60,
     this.kidsHappiness = lifePoint ~/ 80,
+    this.kidsHappinessPercent = const [100, 150, 175, 190, 200],
     this.kidsCostPerDay = const Money.dollars(14),
+    this.moveOutAge = 20,
+    this.siblingsTalkFrom = 4,
     this.dealTaps = 1000,
     this.dealDays = 200,
-    this.events = const [...defaultEvents, ...hardTimesEvents],
+    this.events = const [
+      ...defaultEvents,
+      ...laterEvents,
+      ...familyEvents,
+      ...hardTimesEvents,
+    ],
     this.firstEventDay = 60,
-    this.eventEveryDays = const [110, 130, 150, 180, 200, 210, 220],
+    this.eventEveryDays = const [110, 130, 150, 180, 170, 170, 170],
     this.eventRepeatGap = 14,
+    this.leastEventRepeatGap = 5,
+    this.oftenEventWeight = 20,
     this.eventAnswerSeconds = 120,
-    this.eventsBeforeSchool = 3,
     this.retireAge = 50,
     this.retireAnywayAge = 65,
     this.tapPercentPerStar = 2,
@@ -336,6 +348,10 @@ final class GameConfig {
   final List<VentureSpec> ventures;
   final int ventureResalePercent;
 
+  /// What a business sold to the rival costs to buy back, in percent of
+  /// its usual price.
+  final int buyBackPercent;
+
   /// Extra business income per level of the Tax skill, in percent.
   final int taxPercentPerLevel;
 
@@ -347,7 +363,16 @@ final class GameConfig {
   /// what children at home cost before inflation and lifestyle.
   final int partnerHappiness;
   final int kidsHappiness;
+
+  /// The joy of one to five children, next to that of one.
+  final List<int> kidsHappinessPercent;
   final Money kidsCostPerDay;
+
+  /// The age at which children no longer live at home.
+  final int moveOutAge;
+
+  /// The age from which children feel what happens to a brother or sister.
+  final int siblingsTalkFrom;
 
   /// A deal's stake, in taps of work, and how long it takes.
   final int dealTaps;
@@ -360,12 +385,16 @@ final class GameConfig {
   final List<int> eventEveryDays;
   final int eventRepeatGap;
 
+  /// How many others come before one repeats when nothing else can happen,
+  /// such as in a life that cannot leave the house.
+  final int leastEventRepeatGap;
+
+  /// How much more likely an event is that should come often.
+  final int oftenEventWeight;
+
   /// Real seconds the player has to answer a life event. After that the last
   /// free choice happens by itself.
   final int eventAnswerSeconds;
-
-  /// Life events between the birth of a child and its first day at school.
-  final int eventsBeforeSchool;
 
   /// The age from which the financially free, and everyone, can retire.
   final int retireAge;

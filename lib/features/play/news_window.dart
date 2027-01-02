@@ -78,6 +78,7 @@ class NewsWindow extends StatelessWidget {
     this.text,
     this.note,
     this.children = const [],
+    this.showSpeaker = true,
     super.key,
   });
 
@@ -97,6 +98,9 @@ class NewsWindow extends StatelessWidget {
 
   /// More under that, such as the answers to a question.
   final List<Widget> children;
+
+  /// Whether the character shows; not when there is too little room.
+  final bool showSpeaker;
 
   /// Closes the window; always in view.
   final Widget? button;
@@ -127,7 +131,8 @@ class NewsCard extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _Speaker(tone: news.tone, mood: news.mood, speech: news.speech),
+          if (news.showSpeaker)
+            _Speaker(tone: news.tone, mood: news.mood, speech: news.speech),
           // Scrolls on small phones; the button always shows.
           Flexible(
             child: SingleChildScrollView(
