@@ -220,17 +220,6 @@ const Map<DeedKey, Deed> lifeDeeds = {
     'Picked my child up from the police station',
     family: true,
   ),
-  ('college_fund', 0, 0): Deed(
-    -28,
-    'Gambled with the college fund, and got lucky',
-    family: true,
-  ),
-  ('college_fund', 0, 1): Deed(
-    -88,
-    "Lost my child's college fund in one night",
-    headline: 'Lost the college fund.',
-    family: true,
-  ),
   ('art_school', 0, null): Deed(
     -64,
     'Made my child give up painting',
