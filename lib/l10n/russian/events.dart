@@ -123,7 +123,7 @@ const Map<String, String> russianEvents = {
   'Every receipt was in a shoebox. Phew.':
       'Все чеки нашлись в коробке из-под обуви. Фух.',
   'You forgot one year. There is a fine.': 'Один год ты забыл. Вот и штраф.',
-  'A box from a great-aunt': 'Посылка от двоюродной бабушки',
+  'A box from a great-aunt': 'Посылка от дальней тёти',
   'You met her twice. She left you a dusty painting.':
       'Вы виделись два раза. Она оставила тебе пыльную картину.',
   'Have it valued': 'Отнести оценщику',
@@ -229,7 +229,7 @@ const Map<String, String> russianEvents = {
   'She has heard that before.': 'Это она уже слышала.',
 
   // Children.
-  'Room for one more?': 'Найдётся место ещё для одного?',
+  'Room for one more?': 'Место ещё для одного?',
   'The two of you talk about having a child, and the tea goes cold.':
       'Вы говорите о ребёнке, и чай остывает.',
   'Yes!': 'Да!',
@@ -437,7 +437,7 @@ const Map<String, String> russianEvents = {
       'Один незнакомец пишет: «Береги себя».',
   'Delete the app': 'Удалить приложение',
   'Quiet at last. Also lonely.': 'Наконец-то тихо. И одиноко.',
-  'A client abroad hesitates': 'Клиентка за границей сомневается',
+  'A client abroad hesitates': 'Клиентка сомневается',
   '"It is not about you," she says. "But the payment system..."':
       '«Дело не в вас, - говорит она. - Но платежи...»',
   'Find a way around, for a fee': 'Найти обходной путь, за комиссию',
@@ -510,8 +510,7 @@ const Map<String, String> russianEvents = {
       'Медленные дни, суп, старые фильмы. Ты выздоровел.',
   'Work through it': 'Работать и так',
   'You cough through every call.': 'Ты кашляешь на каждом созвоне.',
-  'The price changed while you stood in line':
-      'Пока ты стоял в очереди, цена выросла',
+  'The price changed while you stood in line': 'Цены растут на глазах',
   'The man in front of you is paying for bread with a brick of cash.':
       'Мужчина перед тобой платит за хлеб пачкой денег толщиной с кирпич.',
   'Stock up on everything': 'Закупиться впрок',

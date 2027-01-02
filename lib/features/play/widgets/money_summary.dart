@@ -73,7 +73,7 @@ class MoneySummary extends ConsumerWidget {
                         ? tr('Age {age}', {'age': engine.ageYears(state)})
                         : tr('Age {age} · Day {day}', {
                             'age': engine.ageYears(state),
-                            'day': _grouped(engine.dayOfLife(state)),
+                            'day': grouped(engine.dayOfLife(state)),
                           }),
                     key: const Key('age'),
                     style: _smallStyle,
@@ -309,7 +309,3 @@ class _ResultBar extends StatelessWidget {
     );
   }
 }
-
-/// A number such as 12,345.
-String _grouped(int n) =>
-    '$n'.replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => ',');

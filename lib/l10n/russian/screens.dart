@@ -100,7 +100,7 @@ const Map<String, String> russianScreens = {
   'You are free. Opens at age {age}': 'Ты свободен. Откроется в {age}',
   'From {age} if passive income covers your costs':
       'С {age}, если пассивный доход покрывает расходы',
-  'Age {age}': 'Возраст: {age}',
+  'Age {age}': '{age} {age|год|года|лет}',
   'Retire now?': 'Уйти на покой?',
   'This life ends here, on your own terms, with everything you '
           'learned. Your next life starts with {bonus}.':
@@ -149,13 +149,12 @@ const Map<String, String> russianScreens = {
       '{danger} через {days} {days|день|дня|дней}',
   'In debt: prison': 'Долг: тюрьма',
   'Forced sale': 'Продажа за долги',
-  'In debt: work to pay it off': 'Ты в долгах: работай, чтобы расплатиться',
-  'Age {age} · Day {day}': 'Возраст: {age} · День {day}',
+  'In debt: work to pay it off': 'Ты в долгах: работай',
+  'Age {age} · Day {day}': '{age} {age|год|года|лет} · день {day}',
   'Per tap': 'За тап',
   'Income / day': 'Доход / день',
-  'Free: {days} {days|day|days} left':
-      'Бесплатно: ещё {days} {days|день|дня|дней}',
-  'Half paid: {days} d left': 'За полцены: ещё {days} дн.',
+  'Free: {days} {days|day|days} left': 'Бесплатно {days} дн.',
+  'Half paid: {days} d left': 'Полцены: {days} дн.',
   'Spending / day': 'Расходы / день',
   'Result without working': 'Итог без работы',
   '{amount} / day': '{amount} / день',

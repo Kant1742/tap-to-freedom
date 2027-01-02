@@ -228,7 +228,7 @@ class PanelRow extends StatelessWidget {
                           ),
                       ],
                     ),
-                    maxLines: 2,
+                    maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 16,
@@ -437,13 +437,7 @@ class DoneBadge extends StatelessWidget {
         children: [
           const Icon(Icons.check_rounded, size: 16, color: AppTheme.gain),
           const SizedBox(width: 4),
-          Text(
-            label,
-            style: const TextStyle(
-              color: AppTheme.gain,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
+          _BadgeText(label, color: AppTheme.gain),
         ],
       ),
     );
@@ -467,15 +461,37 @@ class LockBadge extends StatelessWidget {
         children: [
           Icon(icon, size: 16, color: colors.outline),
           const SizedBox(width: 4),
-          Text(
-            label,
-            style: TextStyle(
-              color: colors.outline,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
+          _BadgeText(label, color: colors.outline),
         ],
       ),
     );
   }
+}
+
+/// The text of a badge. A long one, such as a job in Russian, takes two
+/// lines or gets smaller, so the row keeps room for its title.
+class _BadgeText extends StatelessWidget {
+  const _BadgeText(this.label, {required this.color});
+
+  final String label;
+  final Color color;
+
+  static const double _width = 116;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(maxWidth: _width),
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.textScalerOf(context).scale(_width),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(color: color, fontWeight: FontWeight.w800),
+        ),
+      ),
+    ),
+  );
 }

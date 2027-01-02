@@ -180,7 +180,9 @@ class _TipsOverlayState extends ConsumerState<TipsOverlay> {
                             TextButton(
                               key: const Key('tips-skip'),
                               onPressed: ref.read(tipsProvider.notifier).finish,
-                              child: Text(tr('Skip')),
+                              child: Text(
+                                tr('{gig|Skip|Skip}', {'gig': false}),
+                              ),
                             ),
                           const Spacer(),
                           FilledButton(

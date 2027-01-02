@@ -311,7 +311,7 @@ class ProjectSection extends ConsumerWidget {
                     Expanded(
                       child: Text(
                         project.nameAfter(s.story.projectsDone),
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 16,

@@ -381,20 +381,20 @@ const Map<String, String> russianStory = {
   'Stocks': 'Акции',
   'Better picks: more growth, smaller swings. Level 5 opens Stocks and '
           'Dividend stocks.':
-      'Выбираешь лучше: больше роста, меньше качки. Уровень 5 открывает '
-      'акции и дивидендные акции.',
+      'Больше роста, меньше качки. Акции и '
+      'дивидендные акции - с 5 уровня.',
   'Bonds': 'Облигации',
   'More interest, fewer defaults. Level 3 opens Bonds.':
-      'Больше процентов, меньше неуплат. Уровень 3 открывает облигации.',
+      'Больше процентов, меньше неуплат. Облигации - с 3 уровня.',
   'ETFs': 'Фонды ETF',
   'Cheaper funds: +0.2% a year per level. Level 3 opens ETFs.':
-      'Фонды дешевле: +0,2% в год за уровень. Уровень 3 открывает ETF.',
+      'Фонды дешевле: +0,2% в год за уровень. ETF - с 3 уровня.',
   'Options': 'Опционы',
-  'Level 10 opens Options.': 'Уровень 10 открывает опционы.',
+  'Level 10 opens Options.': 'Опционы - с 10 уровня.',
   'Crypto': 'Крипта',
   'More good years, lower chance of losing it all. Level 10 opens Crypto.':
-      'Больше удачных лет, меньше шанс потерять всё. Уровень 10 открывает '
-      'крипту.',
+      'Больше удачных лет, меньше шанс потерять всё. Крипта - '
+      'с 10 уровня.',
   'Focus': 'Концентрация',
   '+5% money per tap per level.': '+5% денег за тап за каждый уровень.',
   'Frugality': 'Бережливость',
@@ -430,8 +430,7 @@ const Map<String, String> russianStory = {
       'поэтому фонд идёт за всем рынком: почти каждый год вверх, но иногда '
       'больно падает. Дивиденды сразу вкладываются обратно.',
   'Dividend stocks': 'Дивидендные акции',
-  'Steady companies that pay you cash':
-      'Спокойные компании, которые платят деньгами',
+  'Steady companies that pay you cash': 'Спокойно платят дивиденды',
   'Big, steady companies like food makers and utilities. They move less than '
           'the market and pay generous dividends in cash, about twice a year.':
       'Большие спокойные компании: еда, свет, вода. Качает их меньше, чем '
@@ -475,7 +474,7 @@ const Map<String, String> russianStory = {
   'Turns your ideas into a calendar.': 'Превращает твои идеи в календарь.',
   'Sales lead': 'Глава продаж',
   'Could sell you your own desk.': 'Продаст тебе твой же стол.',
-  'Operations director': 'Операционный директор',
+  'Operations director': 'Директор',
   'Runs the office better than you did.': 'Управляет офисом лучше, чем ты.',
   'Your successor': 'Твой преемник',
   'Reminds you of yourself, only calmer.': 'Вылитый ты, только спокойнее.',

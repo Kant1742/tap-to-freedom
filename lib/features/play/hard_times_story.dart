@@ -119,7 +119,7 @@ class HardTimesStory extends ConsumerWidget {
                                   ),
                                 ),
                                 child: Text(
-                                  note,
+                                  tr(note),
                                   style: const TextStyle(
                                     fontSize: 15,
                                     height: 1.3,

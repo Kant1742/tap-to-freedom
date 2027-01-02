@@ -170,8 +170,13 @@ class _GigRow extends ConsumerWidget {
               children: [
                 TextButton(
                   key: const Key('skip-gig'),
+                  // Narrow, so the offer's name has room.
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    minimumSize: const Size(48, 40),
+                  ),
                   onPressed: controller.skipGig,
-                  child: Text(tr('Skip')),
+                  child: Text(tr('{gig|Skip|Skip}', {'gig': true})),
                 ),
                 PriceButton(
                   key: const Key('do-gig'),

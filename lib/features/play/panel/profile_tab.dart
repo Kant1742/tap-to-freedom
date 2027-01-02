@@ -70,7 +70,7 @@ class ProfileTab extends ConsumerWidget {
                           ),
                       ],
                       note: hard.notes.isNotEmpty
-                          ? hard.notes.join('\n')
+                          ? hard.notes.map(tr).join('\n')
                           : scenario.isHard
                           ? tr('The hard times are behind you.')
                           : null,
@@ -291,19 +291,17 @@ List<(String, List<Widget>)> profileSections(
         _Tiles([
           (
             tr('Inflation'),
-            '${(engine.inflationBp(state) / 100).toStringAsFixed(1)}%',
+            '${decimal(engine.inflationBp(state) / 100, 1)}%',
             null,
           ),
           (
             tr('Prices since start'),
-            tr('{count}x', {
-              'count': state.economy.priceFactor.toStringAsFixed(2),
-            }),
+            tr('{count}x', {'count': decimal(state.economy.priceFactor, 2)}),
             null,
           ),
           (
             tr('Bank interest'),
-            '${(engine.bankRateBp(state) / 100).toStringAsFixed(1)}%',
+            '${decimal(engine.bankRateBp(state) / 100, 1)}%',
             null,
           ),
         ]),

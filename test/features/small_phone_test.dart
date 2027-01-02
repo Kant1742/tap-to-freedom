@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tap_to_freedom/app/app.dart';
 import 'package:tap_to_freedom/application/game_controller.dart';
+import 'package:tap_to_freedom/application/settings.dart';
 import 'package:tap_to_freedom/domain/child.dart';
 import 'package:tap_to_freedom/domain/game_engine.dart';
 import 'package:tap_to_freedom/domain/story_rules.dart';
@@ -20,6 +21,7 @@ import 'package:tap_to_freedom/features/play/lifestyle_creep.dart';
 import 'package:tap_to_freedom/features/play/panel/panel_row.dart';
 import 'package:tap_to_freedom/features/play/play_screen.dart';
 import 'package:tap_to_freedom/features/play/widgets/work_area.dart';
+import 'package:tap_to_freedom/l10n/tr.dart';
 
 import '../support/simulated_player.dart';
 
@@ -39,12 +41,18 @@ void main() {
     await loader.load();
   });
 
-  Future<void> start(WidgetTester tester, GameState s, double scale) async {
+  Future<void> start(
+    WidgetTester tester,
+    GameState s,
+    double scale, {
+    AppLanguage language = AppLanguage.english,
+  }) async {
     tester.view
       ..physicalSize = const Size(640, 1136)
       ..devicePixelRatio = 2;
     tester.platformDispatcher.textScaleFactorTestValue = scale;
     addTearDown(tester.view.reset);
+    addTearDown(() => appLanguage = AppLanguage.english);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await tester.pumpWidget(
       ProviderScope(
@@ -53,6 +61,7 @@ void main() {
           welcomeEnabledProvider.overrideWithValue(false),
           idleMotionProvider.overrideWithValue(false),
           tickIntervalProvider.overrideWithValue(const Duration(days: 9)),
+          phoneLanguageProvider.overrideWithValue(language),
         ],
         child: const TapToFreedomApp(),
       ),
@@ -65,9 +74,26 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
   }
 
-  for (final scale in [1.0, 1.3]) {
-    testWidgets('every row and its window fit, text x$scale', (tester) async {
-      await start(tester, rich, scale);
+  /// In Russian, no text on the screen may still be English.
+  void expectTranslated() {
+    if (appLanguage == AppLanguage.english) return;
+    final names = RegExp('Tap to Freedom|ETF|MBA|Emma');
+    for (final widget in find.byType(RichText).evaluate()) {
+      final text = (widget.widget as RichText).text.toPlainText();
+      expect(text.replaceAll(names, ''), isNot(matches(RegExp('[A-Za-z]{2}'))));
+    }
+  }
+
+  for (final (language, scale) in [
+    (AppLanguage.english, 1.0),
+    (AppLanguage.english, 1.3),
+    (AppLanguage.russian, 1.0),
+    (AppLanguage.russian, 1.3),
+  ]) {
+    final look = '${language.code}, text x$scale';
+
+    testWidgets('every row and its window fit, $look', (tester) async {
+      await start(tester, rich, scale, language: language);
       for (final tab in ['work', 'money', 'life', 'skills', 'profile']) {
         await tester.tap(find.byKey(Key('tab-$tab')));
         await tester.pump();
@@ -79,11 +105,13 @@ void main() {
             await tester.tap(section);
           }
           await settle(tester);
+          expectTranslated();
           final rows = tester.widgetList<PanelRow>(find.byType(PanelRow));
           for (final row in rows.toList()) {
             if (row.onTap == null) continue;
             row.onTap!();
             await settle(tester);
+            expectTranslated();
             final close = find.byKey(const Key('details-close'));
             if (close.evaluate().isNotEmpty) {
               expect(close.hitTestable(), findsOneWidget, reason: row.title);
@@ -95,8 +123,8 @@ void main() {
       }
     });
 
-    testWidgets('the longest warnings fit, text x$scale', (tester) async {
-      await start(tester, rich, scale);
+    testWidgets('the longest warnings fit, $look', (tester) async {
+      await start(tester, rich, scale, language: language);
       final context = tester.element(find.byType(PlayScreen));
       for (final show in [
         for (final role in ['Senior', 'Partner', 'Executive'])
@@ -155,6 +183,7 @@ void main() {
       ]) {
         unawaited(show());
         await settle(tester);
+        expectTranslated();
         Navigator.of(context).pop();
         await settle(tester);
       }
