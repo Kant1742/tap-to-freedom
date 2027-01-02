@@ -60,6 +60,8 @@ final class EventOutcome {
     this.cashPercent = 0,
     this.sellsBusinessAt = 0,
     this.childHurt = 0,
+    this.right,
+    this.wrong,
   });
 
   /// What happened, for the player.
@@ -99,6 +101,11 @@ final class EventOutcome {
   /// How much it hurts the child, from 1 to 3, or how much it makes up for
   /// (below 0). The sum over a life is [StoryRules.childResentment].
   final int childHurt;
+
+  /// Why the choice was right from one side and wrong from the other. Only
+  /// for hard choices: both or none.
+  final String? right;
+  final String? wrong;
 }
 
 final class EventChoice {
@@ -331,6 +338,8 @@ const List<LifeEventSpec> defaultEvents = [
           'An awkward silence follows.',
           happiness: -3,
           remember: refusedLoanMemory,
+          right: 'Money between friends often ends the friendship.',
+          wrong: 'He thought you were the one he could ask.',
         ),
       ]),
     ],
@@ -795,6 +804,8 @@ const List<LifeEventSpec> defaultEvents = [
           remember: missedPlayMemory,
           forget: {sawPlayMemory},
           childHurt: 1,
+          right: 'One good client feeds the family for months.',
+          wrong: 'There is only one front row, and your seat was empty.',
         ),
       ]),
       EventChoice('Front row, of course', [

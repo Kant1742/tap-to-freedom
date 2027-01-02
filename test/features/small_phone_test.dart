@@ -159,6 +159,22 @@ void main() {
     });
   }
 
+  testWidgets('both sides of a hard choice fit in the window', (tester) async {
+    await start(
+      tester,
+      rich.copyWith(story: rich.story.copyWith(pendingEvent: 'hospital_call')),
+      1.3,
+    );
+    await tester.tap(find.byKey(const Key('life-event')));
+    await settle(tester);
+    expect(find.byKey(const Key('event-right')), findsNothing);
+    await tester.ensureVisible(find.byKey(const Key('event-choice-1')));
+    await tester.tap(find.byKey(const Key('event-choice-1')));
+    await settle(tester);
+    expect(find.byKey(const Key('event-right')), findsOneWidget);
+    expect(find.byKey(const Key('event-wrong')), findsOneWidget);
+  });
+
   testWidgets('closing a window twice at once does not close the game', (
     tester,
   ) async {

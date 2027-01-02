@@ -383,6 +383,20 @@ void main() {
       expect(after.story.memories, isEmpty);
     });
 
+    test('a hard choice is explained from both sides, others not at all', () {
+      var explained = 0;
+      var all = 0;
+      for (final e in engine.config.events) {
+        for (final o in e.choices.expand((c) => c.outcomes)) {
+          expect(o.right == null, o.wrong == null, reason: o.text);
+          all++;
+          if (o.right != null) explained++;
+        }
+      }
+      expect(explained, greaterThan(10));
+      expect(explained, lessThan(all ~/ 4));
+    });
+
     test('a waiting event that was removed from the game blocks nothing', () {
       final s = withEvent(at(5, age: 40), 'removed_event');
       final next = engine.storyDay(

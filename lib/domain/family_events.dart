@@ -28,6 +28,9 @@ const List<LifeEventSpec> familyEvents = [
           'forty posters.',
           taps: 500,
           childHurt: 2,
+          right: 'That client pays the bills, and a dog that bites is a real risk.',
+          wrong:
+              'Your child lost a friend, and still waits for him to come home.',
         ),
       ]),
       EventChoice('Keep the dog, lose the client', [
@@ -38,6 +41,8 @@ const List<LifeEventSpec> familyEvents = [
           effectPercent: 10,
           effectDays: 60,
           childHurt: -1,
+          right: 'Your child saw that family is not for sale.',
+          wrong: 'Someone was hurt, and it could happen again.',
         ),
       ]),
     ],
@@ -64,6 +69,9 @@ const List<LifeEventSpec> familyEvents = [
           taps: 900,
           happiness: -6,
           childHurt: 3,
+          right:
+              'The surgeon did not need you, and the contract pays for a lot.',
+          wrong: 'Your child was scared, and you were not there.',
         ),
       ]),
       EventChoice('Drive there now', [
@@ -72,6 +80,8 @@ const List<LifeEventSpec> familyEvents = [
           'child sees.',
           happiness: 8,
           childHurt: -2,
+          right: 'In ten years nobody remembers the contract. Your child remembers tonight.',
+          wrong: 'Your team worked on it for a year, and lost it in an hour.',
         ),
       ]),
     ],
@@ -98,12 +108,16 @@ const List<LifeEventSpec> familyEvents = [
           effectPercent: 25,
           effectDays: 250,
           childHurt: 2,
+          right: 'Better pay means fewer worries for the whole family.',
+          wrong: 'You got a new job. Your child lost every friend at once.',
         ),
       ]),
       EventChoice('Turn it down', [
         EventOutcome(
           'You never tell your child what you said no to.',
           happiness: 4,
+          right: 'Your child gets to grow up with the same friends.',
+          wrong: 'It was a lot of money, and nobody will ever thank you.',
         ),
       ]),
     ],
@@ -129,6 +143,8 @@ const List<LifeEventSpec> familyEvents = [
           effectPercent: 20,
           effectDays: 250,
           childHurt: 2,
+          right: 'Better teachers, and someone there every evening.',
+          wrong: 'Even the best school can feel like being sent away.',
         ),
       ]),
       EventChoice('Come home earlier instead', [
@@ -164,6 +180,8 @@ const List<LifeEventSpec> familyEvents = [
           effectPercent: 20,
           effectDays: 200,
           childHurt: 2,
+          right: 'Other families with the same problem feel less alone now.',
+          wrong: 'It was not your story to tell.',
         ),
       ]),
       EventChoice('Talk only about work', [
@@ -192,6 +210,8 @@ const List<LifeEventSpec> familyEvents = [
           'remembers that you read it.',
           happiness: 5,
           childHurt: 1,
+          right: 'You found out in time to help.',
+          wrong: 'It was the only private place your child had.',
         ),
         EventOutcome(
           'A crush and a bad poem. You put it back the wrong way around.',
@@ -228,6 +248,9 @@ const List<LifeEventSpec> familyEvents = [
         EventOutcome(
           'You meant it as a lesson. Your child learned who does not come.',
           childHurt: 2,
+          right: 'Some lessons only work when nobody comes to the rescue.',
+          wrong:
+              'Your child was scared, and you were the one who got the call.',
         ),
       ]),
       EventChoice('Send the best lawyer', costTaps: 400, [
@@ -263,6 +286,8 @@ const List<LifeEventSpec> familyEvents = [
           effectPercent: 15,
           effectDays: 250,
           childHurt: 2,
+          right: 'A steady paycheck is a way of caring, too.',
+          wrong: "It was your dream, not your child's.",
         ),
       ]),
       EventChoice('Pay for art school', costTaps: 500, [
@@ -276,6 +301,8 @@ const List<LifeEventSpec> familyEvents = [
         EventOutcome(
           'Your child paints at night and waits tables by day.',
           happiness: -2,
+          right: 'What you work for yourself, you value more.',
+          wrong: 'You could afford it, and your child knows.',
         ),
       ]),
     ],
@@ -297,11 +324,15 @@ const List<LifeEventSpec> familyEvents = [
         EventOutcome(
           'It works. Your child cries for a month and never finds out why.',
           happiness: 4,
+          right: 'You may have saved your child some lost years.',
+          wrong: 'You decided it alone, and you have to keep the secret alone.',
         ),
         EventOutcome(
           'It works. Then your child finds the check with your name on it.',
           weight: 2,
           childHurt: 3,
+          right: 'You wanted to protect your child.',
+          wrong: 'You decided whom your child may love.',
         ),
       ]),
       EventChoice('Invite them both to dinner', [
@@ -333,6 +364,8 @@ const List<LifeEventSpec> familyEvents = [
           'You are right about the money. Nobody asked about the money.',
           happiness: -5,
           childHurt: 1,
+          right: 'Somebody has to pay the bills.',
+          wrong: 'Your child was talking about time.',
         ),
       ]),
       EventChoice('Go up and say you are sorry', [

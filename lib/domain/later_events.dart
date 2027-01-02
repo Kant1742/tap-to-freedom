@@ -371,6 +371,8 @@ const List<LifeEventSpec> laterEvents = [
         EventOutcome(
           'She complains about the food. She has three new friends.',
           happiness: 5,
+          right: 'She is safe there, and never alone.',
+          wrong: 'It is not her home, and she knows it.',
         ),
       ]),
       EventChoice('Bring her home to you', [
@@ -380,6 +382,8 @@ const List<LifeEventSpec> laterEvents = [
           effect: _less,
           effectPercent: 10,
           effectDays: 150,
+          right: 'She is with her family.',
+          wrong: 'She gave up her own home, and you gave up your evenings.',
         ),
       ]),
       EventChoice('Call her more often', [
