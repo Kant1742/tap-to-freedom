@@ -3,6 +3,8 @@
 @TestOn('!js')
 library;
 
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tap_to_freedom/domain/life_event.dart';
 import 'package:tap_to_freedom/domain/place.dart';
@@ -24,12 +26,20 @@ void main() {
 
   test('the first half hour brings something new every few minutes', () {
     for (final place in defaultPlaces) {
-      final p = SimulatedPlayer(place: place.id)..playUntil(0.5);
-      var last = 0.0;
-      for (final f in p.firsts) {
-        expect(f.minute - last, lessThan(5), reason: '${place.id} ${f.what}');
-        last = f.minute;
+      // One life can be unlucky, so several have to be good on average.
+      var total = 0.0;
+      for (var seed = 1; seed <= 6; seed++) {
+        final p = SimulatedPlayer(place: place.id, seed: seed)..playUntil(0.5);
+        var last = 0.0;
+        var longest = 0.0;
+        for (final f in p.firsts) {
+          longest = max(longest, f.minute - last);
+          last = f.minute;
+        }
+        expect(longest, lessThan(8), reason: '${place.id}, seed $seed');
+        total += longest;
       }
+      expect(total / 6, lessThan(4.5), reason: place.id);
     }
   });
 

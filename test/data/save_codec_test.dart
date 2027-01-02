@@ -250,6 +250,12 @@ void main() {
     expect(loaded.giftedRole, -1);
   });
 
+  test('rejects a damaged child number instead of crashing', () {
+    final json = SaveCodec.encode(state);
+    (json['story']! as Map<String, Object?>)['eventChild'] = 'one';
+    expect(() => SaveCodec.decode(json), throwsFormatException);
+  });
+
   test('rejects an economy outside the market data', () {
     final json = SaveCodec.encode(state);
     (json['economy']! as Map<String, Object?>)['historyYear'] = 1900;

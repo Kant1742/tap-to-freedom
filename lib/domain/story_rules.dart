@@ -472,14 +472,23 @@ extension StoryRules on GameEngine {
       if (a.minute < born) return sum;
       final hurt = hurtOf(a);
       // Old answers do not say which child: there was only one.
-      return max(0, sum + ((a.child ?? 0) == index ? hurt : siblingHurt(hurt)));
+      if ((a.child ?? 0) == index) return max(0, sum + hurt);
+      return _understands(s, born, a.minute)
+          ? max(0, sum + siblingHurt(hurt))
+          : sum;
     });
   }
 
-  /// The brothers and sisters of child number [index] who are born already.
+  /// Whether a child born at minute [born] is old enough at [minute] to hear
+  /// what happened to a brother or sister.
+  bool _understands(GameState s, int born, int minute) =>
+      ageAt(s, minute) - ageAt(s, born) >= config.siblingsTalkFrom;
+
+  /// The brothers and sisters of child number [index] who are old enough to
+  /// hear about it.
   List<Child> siblingsOf(GameState s, int index) => [
     for (final (i, c) in s.story.children.indexed)
-      if (i != index) c,
+      if (i != index && _understands(s, c.born, s.elapsedMinutes)) c,
   ];
 
   /// The numbers of the children [e] can be about now.
@@ -532,12 +541,17 @@ extension StoryRules on GameEngine {
         ageAt(s, s.elapsedMinutes) - ageAt(s, memory.minute) >= e.yearsLater;
   }
 
-  bool _canHappen(GameState s, LifeEventSpec e) {
+  /// Whether [e] can come now, when it was not among the last [gap] events.
+  bool _canHappen(GameState s, LifeEventSpec e, [int? gap]) {
     final log = s.story.eventLog;
     final age = ageYears(s);
+    // What is urgent may come back soon, but never twice in a row.
+    final others = e.repeatGap ?? (e.urgent ? 1 : gap ?? config.eventRepeatGap);
     return !e.onlyCalled &&
         !conditionsOf(s).blockedEvents.contains(e.id) &&
+        !scenarioOf(s).skipsEvents.contains(e.id) &&
         roleIndex(s) >= e.minRole &&
+        roleIndex(s) <= e.maxRole &&
         age >= e.minAge &&
         age <= e.maxAge &&
         s.story.flags.containsAll(e.needs) &&
@@ -548,13 +562,8 @@ extension StoryRules on GameEngine {
             ? e.recalls == null || _isRecalled(s, e)
             : _childrenFor(s, e).isNotEmpty) &&
         (!e.once || !log.contains(e.id)) &&
-        // What is urgent may come back, but never twice in a row.
-        (e.urgent && log.lastOrNull != e.id ||
-            !log
-                .skip(
-                  max(0, log.length - (e.repeatGap ?? config.eventRepeatGap)),
-                )
-                .contains(e.id));
+        !log.contains(e.notAfter) &&
+        !log.skip(max(0, log.length - others)).contains(e.id);
   }
 
   int _eventPause(GameState s) =>
@@ -585,9 +594,9 @@ extension StoryRules on GameEngine {
     // Hard times open with an event of their own.
     final flag = conditionsOf(s).flag;
     final own = s.story.eventLog.isEmpty && flag.isNotEmpty;
-    final possible = [
+    List<LifeEventSpec> after(int gap) => [
       for (final e in config.events)
-        if (_canHappen(s, e) && (!own || e.needs.contains(flag))) ...[
+        if (_canHappen(s, e, gap) && (!own || e.needs.contains(flag))) ...[
           e,
           if (e.soon) ...List.filled(20, e),
           if (e.often) ...List.filled(config.oftenEventWeight, e),
@@ -597,6 +606,8 @@ extension StoryRules on GameEngine {
           if (e.once || e.needs.isNotEmpty || e.without.isNotEmpty) ...[e, e],
         ],
     ];
+    var possible = after(config.eventRepeatGap);
+    if (possible.isEmpty) possible = after(config.leastEventRepeatGap);
     if (possible.isEmpty) {
       return s.copyWith(
         story: s.story.copyWith(

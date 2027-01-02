@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tap_to_freedom/data/save_codec.dart';
@@ -10,6 +11,7 @@ import 'package:tap_to_freedom/domain/life.dart';
 import 'package:tap_to_freedom/domain/child.dart';
 import 'package:tap_to_freedom/domain/life_event.dart';
 import 'package:tap_to_freedom/domain/money.dart';
+import 'package:tap_to_freedom/domain/scenario.dart';
 import 'package:tap_to_freedom/domain/story_rules.dart';
 import 'package:tap_to_freedom/domain/story_state.dart';
 import 'package:tap_to_freedom/domain/venture.dart';
@@ -523,6 +525,18 @@ void main() {
         expect(engine.childResentment(s, 1), 0);
       });
 
+      test('a baby does not feel what happens to the others', () {
+        for (final (age, hurt) in [(1, 0), (3, 0), (5, 2)]) {
+          final s = family(first: 15, second: age);
+          final after = s.copyWith(
+            story: s.story.copyWith(answers: [did(s, 'hospital_call', 0, 0)]),
+          );
+          expect(engine.childResentment(after, 0), 3);
+          expect(engine.childResentment(after, 1), hurt, reason: 'age $age');
+          expect(engine.siblingsOf(s, 0), hasLength(hurt == 0 ? 0 : 1));
+        }
+      });
+
       test('each moves out at about 20, and only once', () {
         var s = engine.storyDay(family(first: 21, second: 18));
         expect(s.story.pendingEvent, 'kids_leave');
@@ -659,6 +673,74 @@ void main() {
       expect(comes(isGirl: false), isNot(contains('wrong_love')));
     });
 
+    Set<String?> seen(GameState s) => {
+      for (var seed = 0; seed < 400; seed++)
+        engine
+            .storyDay(
+              s.copyWith(
+                rngSeed: seed,
+                story: s.story.copyWith(nextEventMinute: 0),
+              ),
+            )
+            .story
+            .pendingEvent,
+    };
+
+    test('nobody asks a partner in the firm to stay late', () {
+      const ids = {'overtime', 'headhunter'};
+      expect(seen(at(2, age: 30)).intersection(ids), ids);
+      expect(seen(at(3, age: 30)).intersection(ids), ids);
+      for (final role in [4, 5, 6]) {
+        expect(seen(at(role, age: 50)).intersection(ids), isEmpty);
+      }
+    });
+
+    test('whoever starts out married does not marry again', () {
+      GameState married(String scenario) {
+        final s = engine.newGame(scenario: scenario);
+        return s.copyWith(
+          elapsedMinutes: engine.minutesToAge(s, 26),
+          story: s.story.copyWith(flags: {partnerFlag, kidsFlag}),
+        );
+      }
+
+      expect(seen(married(classicScenarioId)), contains('wedding'));
+      expect(seen(married('young_father')), isNot(contains('wedding')));
+    });
+
+    test('no dinner for your parents once your mother needs care', () {
+      final s = at(5, age: 50);
+      expect(seen(s), contains('parents_anniversary'));
+      final after = s.copyWith(
+        story: s.story.copyWith(eventLog: ['mother', 'audit']),
+      );
+      expect(seen(after), isNot(contains('parents_anniversary')));
+    });
+
+    test('a life with few events repeats them sooner, never at once', () {
+      // Under attack there is not much that can happen.
+      var s = engine.newGame(scenario: 'invaded');
+      s = s.copyWith(
+        elapsedMinutes: 300 * GameConfig.minutesPerDay,
+        story: s.story.copyWith(
+          flags: {...s.story.flags, generatorFlag, partnerFlag},
+        ),
+      );
+      for (var i = 0; i < 40; i++) {
+        s = engine.storyDay(
+          s.copyWith(
+            rngSeed: i + 1,
+            story: s.story.copyWith(nextEventMinute: 0),
+          ),
+        );
+        final id = s.story.pendingEvent;
+        expect(id, isNotNull, reason: '$i: ${s.story.eventLog}');
+        final log = s.story.eventLog;
+        expect(log.skip(max(0, log.length - 5)), isNot(contains(id)));
+        s = engine.answerEvent(s, engine.pendingEvent(s)!.lateChoice);
+      }
+    });
+
     test('a waiting event that was removed from the game blocks nothing', () {
       final s = withEvent(at(5, age: 40), 'removed_event');
       final next = engine.storyDay(
@@ -783,6 +865,14 @@ void main() {
       final alone = engine.answerEvent(s, 1);
       expect(engine.hasPartner(alone), isFalse);
       expect(alone.balance.cents, closeTo(s.balance.cents * 3 / 4, 1));
+      // Letting her go at once hurts less than asking in vain.
+      final left = engine.config.events
+          .singleWhere((e) => e.id == 'suitcase')
+          .choices;
+      expect(
+        left[1].outcomes.single.happiness,
+        greaterThan(left[2].outcomes.last.happiness),
+      );
       // A weekend for two in between clears the promises.
       final weekend = engine.answerEvent(withEvent(promised(1), 'argument'), 0);
       expect(weekend.story.memories, isEmpty);

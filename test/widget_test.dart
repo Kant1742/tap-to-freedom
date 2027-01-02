@@ -1136,10 +1136,11 @@ void main() {
     await tester.pump();
     expect(_text(tester, 'balance'), r'$9.00');
 
-    // The first deposit is an achievement; close the sheet and its window.
-    expect(find.text('Saver'), findsWidgets);
+    // The first deposit is an achievement. It waits for the sheet to close.
+    expect(find.text('Saver'), findsNothing);
     await tester.tap(find.byKey(const Key('sheet-close')));
     await tester.pumpAndSettle();
+    expect(find.text('Saver'), findsWidgets);
     expect(_text(tester, 'deposit'), r'$1');
     await tester.tap(find.text('Awesome!'));
     await tester.pump();
@@ -1749,8 +1750,8 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const Key('name-child-done')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Ada', findRichText: true), findsOneWidget);
     expect(find.text('Close to you'), findsOneWidget);
+    expect(find.text('When Ada is a year old'), findsOneWidget);
     // Another one takes at least a year.
     final row = find.byKey(const Key('have-child'));
     expect(tester.widget<FilledButton>(row).onPressed, isNull);

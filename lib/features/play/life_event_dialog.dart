@@ -167,6 +167,8 @@ class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
       };
     }
     final (o, money) = result;
+    // Tired, and happy all the same.
+    if (o.newChild) return (NewsMood.happy, 'Hello, little one!');
     final signs = [
       o.happiness.sign,
       -o.childHurt.sign,

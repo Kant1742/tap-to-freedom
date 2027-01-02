@@ -107,6 +107,7 @@ final class GameConfig {
     this.kidsHappinessPercent = const [100, 150, 175, 190, 200],
     this.kidsCostPerDay = const Money.dollars(14),
     this.moveOutAge = 20,
+    this.siblingsTalkFrom = 4,
     this.dealTaps = 1000,
     this.dealDays = 200,
     this.events = const [
@@ -118,6 +119,7 @@ final class GameConfig {
     this.firstEventDay = 60,
     this.eventEveryDays = const [110, 130, 150, 180, 170, 170, 170],
     this.eventRepeatGap = 14,
+    this.leastEventRepeatGap = 5,
     this.oftenEventWeight = 20,
     this.eventAnswerSeconds = 120,
     this.retireAge = 50,
@@ -369,6 +371,9 @@ final class GameConfig {
   /// The age at which children no longer live at home.
   final int moveOutAge;
 
+  /// The age from which children feel what happens to a brother or sister.
+  final int siblingsTalkFrom;
+
   /// A deal's stake, in taps of work, and how long it takes.
   final int dealTaps;
   final int dealDays;
@@ -379,6 +384,10 @@ final class GameConfig {
   final int firstEventDay;
   final List<int> eventEveryDays;
   final int eventRepeatGap;
+
+  /// How many others come before one repeats when nothing else can happen,
+  /// such as in a life that cannot leave the house.
+  final int leastEventRepeatGap;
 
   /// How much more likely an event is that should come often.
   final int oftenEventWeight;
