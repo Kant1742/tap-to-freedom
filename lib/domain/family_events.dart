@@ -309,8 +309,8 @@ const List<LifeEventSpec> familyEvents = [
     daughterOnly: true,
     title: 'The wrong man',
     text:
-        '{Name} is in love. Her new boyfriend has no job, no plan, and he '
-        'is wearing your favorite jacket.',
+        '{Name} is in love. Her new boyfriend has no job and no plan, and '
+        'he stole your favorite jacket.',
     mayComeBack: true,
     often: true,
     once: true,
