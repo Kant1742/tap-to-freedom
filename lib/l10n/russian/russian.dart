@@ -2,6 +2,7 @@ import 'events.dart';
 import 'family.dart';
 import 'interface.dart';
 import 'jobs.dart';
+import 'life_story.dart';
 import 'screens.dart';
 import 'story.dart';
 
@@ -13,4 +14,5 @@ const Map<String, String> russianTexts = {
   ...russianEvents,
   ...russianFamily,
   ...russianScreens,
+  ...russianLifeStory,
 };

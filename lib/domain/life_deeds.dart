@@ -94,7 +94,7 @@ const Map<DeedKey, Deed> lifeDeeds = {
   ),
   ('suitcase', 1, null): Deed(
     -84,
-    'Let her go',
+    'Let her walk away',
     headline: 'Let her go.',
     family: true,
   ),

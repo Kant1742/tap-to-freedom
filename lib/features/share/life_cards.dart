@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
 import '../../domain/life_story.dart';
+import '../../l10n/tr.dart';
 import '../play/widgets/character/character_look.dart';
 import '../play/widgets/character/character_painter.dart';
 import '../play/widgets/character/character_pose.dart';
@@ -181,14 +182,14 @@ class HeadlineCard extends StatelessWidget {
         _Decision(
           icon: Icons.thumb_up_rounded,
           color: _green,
-          label: 'Best decision',
+          label: tr('Best decision'),
           text: best,
         ),
       if (story.worst case final worst?)
         _Decision(
           icon: Icons.thumb_down_rounded,
           color: _red,
-          label: 'Worst decision',
+          label: tr('Worst decision'),
           text: worst,
         ),
     ];
@@ -286,7 +287,7 @@ class HeadlineCard extends StatelessWidget {
             child: Column(
               children: [
                 _Pill(
-                  label: 'Net worth at ${story.age}',
+                  label: tr('Net worth at {age}', {'age': story.age}),
                   text: story.worth.formatCompact(),
                   size: 28,
                   colors: story.worth.isNegative
@@ -295,7 +296,7 @@ class HeadlineCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 7),
                 _Pill(
-                  label: 'Family',
+                  label: tr('Family'),
                   text: story.family,
                   size: 17,
                   colors: const [Color(0xFFF472B6), Color(0xFFDB2777)],
@@ -444,8 +445,14 @@ class WholeLifeCard extends StatelessWidget {
             child: FittedBox(
               child: Text(
                 story.rich
-                    ? 'Broke at ${story.startAge}. Rich at ${story.age}.'
-                    : 'My life, ${story.startAge} to ${story.age}',
+                    ? tr('Broke at {from}. Rich at {to}.', {
+                        'from': story.startAge,
+                        'to': story.age,
+                      })
+                    : tr('My life, {from} to {to}', {
+                        'from': story.startAge,
+                        'to': story.age,
+                      }),
                 style: _style(25, FontWeight.w900, Colors.white),
               ),
             ),
@@ -585,7 +592,7 @@ class ReportCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Comment',
+                            tr('Comment'),
                             style: _style(
                               11.5,
                               FontWeight.w800,
@@ -611,39 +618,45 @@ class ReportCard extends StatelessWidget {
     );
   }
 
-  Widget _top() => Row(
-    children: [
-      _Face(
-        role: story.role,
-        age: story.age,
-        size: 76,
-        radius: 14,
-        color: const Color(0xFFC4B5FD),
-        pose: _faceOf(story),
-      ),
-      const SizedBox(width: 14),
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _Fit('Life report card', _style(25, FontWeight.w900, _navy)),
-            const SizedBox(height: 3),
-            _Fit(
-              'Age ${story.startAge} to ${story.age} · '
-              '${switch (story.ending) {
-                LifeEnding.retired => 'Retired',
-                LifeEnding.health => 'Died',
-                LifeEnding.prison => 'In prison',
-                LifeEnding.outOfTime => 'Out of time',
-                LifeEnding.fallen => '',
-              }}',
-              _style(14, FontWeight.w800, _slate),
-            ),
-          ],
+  Widget _top() {
+    final years = tr('Age {from} to {to}', {
+      'from': story.startAge,
+      'to': story.age,
+    });
+    return Row(
+      children: [
+        _Face(
+          role: story.role,
+          age: story.age,
+          size: 76,
+          radius: 14,
+          color: const Color(0xFFC4B5FD),
+          pose: _faceOf(story),
         ),
-      ),
-    ],
-  );
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _Fit(tr('Life report card'), _style(25, FontWeight.w900, _navy)),
+              const SizedBox(height: 3),
+              _Fit(
+                '$years · '
+                '${switch (story.ending) {
+                  LifeEnding.retired => tr('Retired'),
+                  LifeEnding.health => tr('Died'),
+                  LifeEnding.prison => tr('In prison'),
+                  LifeEnding.outOfTime => tr('Out of time'),
+                  LifeEnding.fallen => '',
+                }}',
+                _style(14, FontWeight.w800, _slate),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 
   Widget _grade(LifeGrade g) => DecoratedBox(
     decoration: const BoxDecoration(
@@ -662,7 +675,7 @@ class ReportCard extends StatelessWidget {
           ),
         ),
         Text(
-          g.grade,
+          tr(g.grade),
           style: _style(31, FontWeight.w900, _gradeColor(g.grade), 1),
         ),
       ],
@@ -714,12 +727,12 @@ class LeftBehindCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             _Fit(
-                              'He was ${story.age}.',
+                              tr('He was {age}.', {'age': story.age}),
                               _style(31, FontWeight.w900, _dark),
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              'Sent to war.\nNobody asked him.',
+                              tr('Sent to war.\nNobody asked him.'),
                               style: _style(14, FontWeight.w700, _quiet),
                             ),
                           ],
@@ -732,9 +745,9 @@ class LeftBehindCard extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _list('He left behind', story.leftBehind),
+                        _list(tr('He left behind'), story.leftBehind),
                         const Divider(height: 1, color: Color(0xFFD6D0C4)),
-                        _list('He never got to', story.neverGotTo),
+                        _list(tr('He never got to'), story.neverGotTo),
                       ],
                     ),
                   ),

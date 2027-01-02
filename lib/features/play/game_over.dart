@@ -252,7 +252,7 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
                       key: const Key('share-life'),
                       onPressed: () => showShareLife(context),
                       icon: const Icon(Icons.ios_share_rounded, size: 18),
-                      label: const Text('Share this life'),
+                      label: Text(tr('Share this life')),
                     ),
                     const SizedBox(height: 6),
                     FilledButton(

@@ -6,6 +6,8 @@ import 'package:tap_to_freedom/domain/achievement.dart';
 import 'package:tap_to_freedom/domain/career.dart';
 import 'package:tap_to_freedom/domain/game_config.dart';
 import 'package:tap_to_freedom/domain/life.dart';
+import 'package:tap_to_freedom/domain/life_deeds.dart';
+import 'package:tap_to_freedom/domain/life_story.dart';
 import 'package:tap_to_freedom/domain/life_event.dart';
 import 'package:tap_to_freedom/domain/money.dart';
 import 'package:tap_to_freedom/domain/store_product.dart';
@@ -13,6 +15,7 @@ import 'package:tap_to_freedom/domain/venture.dart';
 import 'package:tap_to_freedom/features/play/panel/game_panel.dart';
 import 'package:tap_to_freedom/features/play/tips.dart';
 import 'package:tap_to_freedom/l10n/russian/family.dart';
+import 'package:tap_to_freedom/l10n/russian/life_story.dart';
 import 'package:tap_to_freedom/l10n/russian/russian.dart';
 import 'package:tap_to_freedom/l10n/tr.dart';
 
@@ -66,6 +69,13 @@ Iterable<String> _storyTexts() sync* {
   for (final v in config.ventures) {
     yield* [v.name, v.description];
   }
+  for (final v in config.ventures) {
+    if (v.group != VentureGroup.team) yield ventureInWords(v);
+  }
+  for (final deed in lifeDeeds.values) {
+    yield* [deed.line, ?deed.headline];
+  }
+  yield* ['A+', 'A', 'B', 'C', 'D', 'F'];
   for (final s in ProjectSize.values) {
     yield s.label;
   }
@@ -115,6 +125,7 @@ Iterable<String> _writtenTexts() sync* {
           part[1]!
               .replaceAll(r"\'", "'")
               .replaceAll(r'\$', r'$')
+              .replaceAll(r'\n', '\n')
               .replaceAll(r'\u00A0', '\u00A0'),
       ].join();
     }
@@ -144,11 +155,19 @@ void main() {
           english.contains(RegExp(r'\{(son|his)\}'))) {
         known.add('girl');
       }
+      // The pictures know the cases of the child, and of what was bought.
+      if (russianLifeStory.containsKey(english)) {
+        known.add('bought');
+        if (known.contains('kid')) {
+          known.addAll(['girl', 'kidNom', 'kidGen', 'kidDat', 'kidAcc']);
+        }
+      }
       final used = _placeholders(russian);
       expect(used.difference(known), isEmpty, reason: russian);
       for (final m in RegExp(r'\{\w+((?:\|[^{}|]*)+)\}').allMatches(russian)) {
         final forms = m[1]!.split('|').length - 1;
-        expect(forms, m[0]!.startsWith('{girl') ? 2 : 3, reason: russian);
+        final either = RegExp(r'^\{(girl|gig|bought)').hasMatch(m[0]!);
+        expect(forms, either ? 2 : 3, reason: russian);
       }
     }
   });
@@ -192,5 +211,21 @@ void main() {
   test('a text without a translation stays English', () {
     appLanguage = AppLanguage.russian;
     expect(tr('No such text {n}', {'n': 3}), 'No such text 3');
+  });
+
+  test('no line of a picture is too long or has a gap in Russian', () {
+    appLanguage = AppLanguage.russian;
+    for (final deed in lifeDeeds.values) {
+      final line = tr(deed.line, {
+        'girl': true,
+        'kidNom': 'младшая дочь',
+        'kidGen': 'младшей дочери',
+        'kidDat': 'младшей дочери',
+        'kidAcc': 'младшую дочь',
+      });
+      expect(line, isNot(contains('{')));
+      expect(line.length, lessThan(62), reason: line);
+      expect(tr(deed.headline ?? '').length, lessThan(32), reason: line);
+    }
   });
 }

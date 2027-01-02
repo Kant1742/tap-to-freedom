@@ -9,6 +9,7 @@ import '../../app/theme.dart';
 import '../../application/game_controller.dart';
 import '../../application/share.dart';
 import '../../domain/life_story.dart';
+import '../../l10n/tr.dart';
 import 'life_cards.dart';
 
 /// Opens the pictures of the life that just ended.
@@ -71,7 +72,7 @@ class _ShareLifeWindowState extends ConsumerState<ShareLifeWindow> {
       image.dispose();
       shared = await ref.read(sharePictureProvider)(
         png!.buffer.asUint8List(),
-        text: 'My life in Tap to Freedom',
+        text: tr('My life in Tap to Freedom'),
         from: button is RenderBox
             ? button.localToGlobal(Offset.zero) & button.size
             : null,
@@ -99,7 +100,7 @@ class _ShareLifeWindowState extends ConsumerState<ShareLifeWindow> {
           alignment: Alignment.centerRight,
           child: IconButton.filledTonal(
             key: const Key('share-close'),
-            tooltip: 'Close',
+            tooltip: tr('Close'),
             onPressed: () => closeWindow(context),
             icon: const Icon(Icons.close_rounded),
           ),
@@ -146,13 +147,13 @@ class _ShareLifeWindowState extends ConsumerState<ShareLifeWindow> {
         ),
         const SizedBox(height: 10),
         if (_failed)
-          const Padding(
-            padding: EdgeInsets.only(bottom: 8),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
             child: Text(
-              'That did not work. Please try again.',
-              key: Key('share-failed'),
+              tr('That did not work. Please try again.'),
+              key: const Key('share-failed'),
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                 color: Colors.white,
                 fontWeight: FontWeight.w800,
               ),
@@ -170,7 +171,7 @@ class _ShareLifeWindowState extends ConsumerState<ShareLifeWindow> {
           ),
           onPressed: _busy ? null : _share,
           icon: const Icon(Icons.ios_share_rounded, size: 20),
-          label: const Text('Share', key: Key('share-picture')),
+          label: Text(tr('Share'), key: const Key('share-picture')),
         ),
       ],
     ),
