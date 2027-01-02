@@ -13,7 +13,8 @@ const List<LifeEventSpec> laterEvents = [
     mood: EventMood.bad,
     title: 'A quiet Sunday',
     text:
-        '{Name} used to call on Sundays. Not anymore. Maybe it goes back to the '
+        '{Name} used to call on Sundays. Not anymore. Maybe it goes back to '
+        'the '
         'school play you missed for a meeting.',
     childFrom: 21,
     needs: [kidsFlag],

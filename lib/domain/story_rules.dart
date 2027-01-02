@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../l10n/tr.dart';
 import 'booster.dart';
 import 'child.dart';
 import 'game_config.dart';
@@ -837,16 +838,16 @@ extension StoryRules on GameEngine {
     int step(int value, List<int> steps) =>
         steps.where((goal) => value >= goal).length;
     return [
-      ('Wealth', step(worth, const [100000, 1000000, 10000000, 100000000])),
-      ('Career', step(role, const [2, 4, 6])),
-      ('Dreams come true', step(dreams, const [2, 5, 9])),
+      (tr('Wealth'), step(worth, const [100000, 1000000, 10000000, 100000000])),
+      (tr('Career'), step(role, const [2, 4, 6])),
+      (tr('Dreams come true'), step(dreams, const [2, 5, 9])),
       (
-        'Family',
+        tr('Family'),
         (hasPartner(s) ? 1 : 0) + (s.story.flags.contains(kidsFlag) ? 1 : 0),
       ),
-      ('A happy life', s.life.happiness >= 60 * lifePoint ? 1 : 0),
-      ('Retired', s.story.retired ? 2 : 0),
-      if (scenarioOf(s).hasGoal) ('Goal reached', goalStars(s)),
+      (tr('A happy life'), s.life.happiness >= 60 * lifePoint ? 1 : 0),
+      (tr('Retired'), s.story.retired ? 2 : 0),
+      if (scenarioOf(s).hasGoal) (tr('Goal reached'), goalStars(s)),
     ];
   }
 

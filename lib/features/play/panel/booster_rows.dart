@@ -13,6 +13,7 @@ import '../../../domain/scenario_rules.dart';
 import '../widgets/life_bars.dart';
 import 'details_dialog.dart';
 import 'panel_row.dart';
+import '../../../l10n/tr.dart';
 
 const Map<String, (IconData, Color)> _looks = {
   'coffee': (Icons.coffee_rounded, Color(0xFF92400E)),
@@ -38,24 +39,24 @@ const Map<String, (IconData, Color)> _looks = {
 /// "6 h" or "3 days", for game time left.
 String waitLabel(int minutes) {
   if (minutes < GameConfig.minutesPerDay) {
-    return '${(minutes + 59) ~/ 60} h';
+    return tr('{hours} h', {'hours': (minutes + 59) ~/ 60});
   }
   final days =
       (minutes + GameConfig.minutesPerDay - 1) ~/ GameConfig.minutesPerDay;
-  return '$days ${days == 1 ? 'day' : 'days'}';
+  return tr('{days} {days|day|days}', {'days': days});
 }
 
 String _limitLabel(BoosterSpec spec) {
   final limit = spec.limit;
   if (limit == null) return '';
   final per = switch (spec.limitDays) {
-    1 => 'a day',
-    7 => 'a week',
-    30 => 'a month',
-    365 => 'a year',
-    _ => 'every ${spec.limitDays} days',
+    1 => tr('a day'),
+    7 => tr('a week'),
+    30 => tr('a month'),
+    365 => tr('a year'),
+    _ => tr('every {days} days', {'days': spec.limitDays}),
   };
-  return limit == 1 ? 'once $per' : '$limit $per';
+  return limit == 1 ? tr('once {per}', {'per': per}) : '$limit $per';
 }
 
 /// What the next use of booster [spec] does, in short: "+20 energy",
@@ -63,26 +64,39 @@ String _limitLabel(BoosterSpec spec) {
 List<String> boosterEffects(BoosterSpec spec, int uses) {
   String points(int value) {
     final v = value / lifePoint;
-    return v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(2);
+    return v == v.roundToDouble() ? '${v.round()}' : decimal(v, 2);
   }
 
   return [
     if (spec.napMinutes > 0)
-      'no tapping for ${spec.napMinutes ~/ 60} h, 5x refill',
-    if (spec.fullEnergy) 'full energy',
+      tr('no tapping for {hours} h, 5x refill', {
+        'hours': spec.napMinutes ~/ 60,
+      }),
+    if (spec.fullEnergy) tr('full energy'),
     if (spec.energyGains.isNotEmpty)
-      '+${points(BoosterSpec.nth(spec.energyGains, uses))} energy',
+      tr('+{points} energy', {
+        'points': points(BoosterSpec.nth(spec.energyGains, uses)),
+      }),
     if (spec.happinessGains.isNotEmpty)
-      '+${points(BoosterSpec.nth(spec.happinessGains, uses))} happiness',
-    if (spec.healthCost > 0) '-${points(spec.healthCost)} health',
+      tr('+{points} happiness', {
+        'points': points(BoosterSpec.nth(spec.happinessGains, uses)),
+      }),
+    if (spec.healthCost > 0)
+      tr('-{points} health', {'points': points(spec.healthCost)}),
     if (spec.effect == TimedEffectKind.healthSlower)
-      'health falls ${spec.effectPercent}% slower',
-    if (spec.refillPercent > 0) 'refill +${spec.refillPercent}%',
+      tr('health falls {percent}% slower', {'percent': spec.effectPercent}),
+    if (spec.refillPercent > 0)
+      tr('refill +{percent}%', {'percent': spec.refillPercent}),
     if (spec.healthSlowerPercent > 0)
-      'health falls ${spec.healthSlowerPercent}% slower',
-    if (spec.tapPercent < 0) '${spec.tapPercent}% money per tap',
+      tr('health falls {percent}% slower', {
+        'percent': spec.healthSlowerPercent,
+      }),
+    if (spec.tapPercent < 0)
+      tr('{percent}% money per tap', {'percent': spec.tapPercent}),
     if (spec.happinessPerDay > 0)
-      '+${points(spec.happinessPerDay * 30)} happiness a month',
+      tr('+{points} happiness a month', {
+        'points': points(spec.happinessPerDay * 30),
+      }),
   ];
 }
 
@@ -96,7 +110,7 @@ class BoosterRow extends ConsumerWidget {
   List<RowEffect> _effects(int energyCost, int uses) {
     String points(int value) {
       final v = value / lifePoint;
-      return v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(2);
+      return v == v.roundToDouble() ? '${v.round()}' : decimal(v, 2);
     }
 
     RowEffect energy(String text) =>
@@ -111,25 +125,32 @@ class BoosterRow extends ConsumerWidget {
     return [
       if (energyCost > 0) energy('-${energyCost ~/ lifePoint}'),
       if (spec.napMinutes > 0)
-        energy('5x refill, ${spec.napMinutes ~/ 60} h off'),
-      if (spec.fullEnergy) energy('Full'),
+        energy(
+          tr('5x refill, {hours} h off', {'hours': spec.napMinutes ~/ 60}),
+        ),
+      if (spec.fullEnergy) energy(tr('Full')),
       if (spec.energyGains.isNotEmpty)
         energy('+${points(BoosterSpec.nth(spec.energyGains, uses))}'),
-      if (spec.refillPercent > 0) energy('+${spec.refillPercent}% refill'),
+      if (spec.refillPercent > 0)
+        energy(tr('+{percent}% refill', {'percent': spec.refillPercent})),
       if (spec.happinessGains.isNotEmpty)
         happy('+${points(BoosterSpec.nth(spec.happinessGains, uses))}'),
       if (spec.happinessPerDay > 0)
-        happy('+${points(spec.happinessPerDay * 30)}/mo'),
+        happy(
+          tr('+{points}/mo', {'points': points(spec.happinessPerDay * 30)}),
+        ),
       if (spec.healthCost > 0) health('-${points(spec.healthCost)}'),
       if (spec.effect == TimedEffectKind.healthSlower)
-        health('${spec.effectPercent}% slower loss'),
+        health(tr('{percent}% slower loss', {'percent': spec.effectPercent})),
       if (spec.healthSlowerPercent > 0)
-        health('${spec.healthSlowerPercent}% slower loss'),
+        health(
+          tr('{percent}% slower loss', {'percent': spec.healthSlowerPercent}),
+        ),
       if (spec.tapPercent < 0)
         (
           icon: Icons.monetization_on_rounded,
           color: AppTheme.loss,
-          text: '${spec.tapPercent}% per tap',
+          text: tr('{percent}% per tap', {'percent': spec.tapPercent}),
         ),
     ];
   }
@@ -154,7 +175,7 @@ class BoosterRow extends ConsumerWidget {
     final blockedBy = ref.watch(
       gameControllerProvider.select(
         (s) => engine.isBoosterBlocked(s, id)
-            ? engine.conditionsOf(s).label
+            ? tr(engine.conditionsOf(s).label)
             : null,
       ),
     );
@@ -175,14 +196,14 @@ class BoosterRow extends ConsumerWidget {
               onChanged: (_) =>
                   ref.read(gameControllerProvider.notifier).toggleUpgrade(id),
             )
-          : const DoneBadge('Owned');
+          : DoneBadge(tr('Owned'));
     } else if (blockedBy != null) {
       trailing = LockBadge(blockedBy);
     } else if (!unlocked) {
-      trailing = LockBadge(careerLadder[spec.unlockRoleIndex].name);
+      trailing = LockBadge(tr(careerLadder[spec.unlockRoleIndex].name));
     } else if (wait > 0) {
       trailing = LockBadge(
-        'In ${waitLabel(wait)}',
+        tr('In {time}', {'time': waitLabel(wait)}),
         icon: Icons.schedule_rounded,
       );
     } else if (price > Money.zero) {
@@ -195,7 +216,7 @@ class BoosterRow extends ConsumerWidget {
       trailing = FilledButton.tonal(
         key: Key('boost-$id'),
         onPressed: blocker == null ? use : null,
-        child: const Text('Do it'),
+        child: Text(tr('Do it')),
       );
     }
 
@@ -207,10 +228,10 @@ class BoosterRow extends ConsumerWidget {
     );
     final parts = [
       // The cost first, so a small phone never cuts it off.
-      if (energy > 0) '-${energy ~/ lifePoint} energy',
+      if (energy > 0) tr('-{energy} energy', {'energy': energy ~/ lifePoint}),
       ...boosterEffects(spec, uses),
-      if (!upgrade && left != null) '$left left',
-      if (upgrade && spec.switchable && owned) off ? 'Off' : 'On',
+      if (!upgrade && left != null) tr('{left} left', {'left': left}),
+      if (upgrade && spec.switchable && owned) off ? tr('Off') : tr('On'),
     ];
 
     return PanelRow(
@@ -218,10 +239,12 @@ class BoosterRow extends ConsumerWidget {
       icon: icon,
       color: color,
       dimmed: !unlocked,
-      title: spec.name,
-      titleNote: !upgrade && left != null ? '$left left' : null,
+      title: tr(spec.name),
+      titleNote: !upgrade && left != null
+          ? tr('{left} left', {'left': left})
+          : null,
       subtitle: parts.isEmpty
-          ? spec.description
+          ? tr(spec.description)
           : capitalized(parts.join(' · ')),
       effects: parts.isEmpty ? null : _effects(energy, uses),
       trailing: trailing,
@@ -233,26 +256,33 @@ class BoosterRow extends ConsumerWidget {
         return DetailsCard(
           icon: icon,
           color: color,
-          title: spec.name,
-          description: spec.description,
+          title: tr(spec.name),
+          description: tr(spec.description),
           facts: [
-            if (cost > Money.zero) ('Price', cost.format()),
+            if (cost > Money.zero) (tr('Price'), cost.format()),
             if (engine.boosterEnergyCost(s, id) > 0)
-              ('Energy', '${engine.boosterEnergyCost(s, id) ~/ lifePoint}'),
-            if (spec.limit != null) ('Limit', _limitLabel(spec)),
+              (tr('Energy'), '${engine.boosterEnergyCost(s, id) ~/ lifePoint}'),
+            if (spec.limit != null) (tr('Limit'), _limitLabel(spec)),
             if (spec.healthSlowerPercent > 0)
-              ('Health falls', '${spec.healthSlowerPercent}% slower'),
+              (
+                tr('Health falls'),
+                tr('{percent}% slower', {'percent': spec.healthSlowerPercent}),
+              ),
             if (spec.refillPercent > 0)
-              ('Energy refills', '${spec.refillPercent}% faster'),
-            if (spec.tapPercent < 0) ('Money per tap', '${spec.tapPercent}%'),
+              (
+                tr('Energy refills'),
+                tr('{percent}% faster', {'percent': spec.refillPercent}),
+              ),
+            if (spec.tapPercent < 0)
+              (tr('Money per tap'), '${spec.tapPercent}%'),
           ],
           note: why != null && !(upgrade && ownedNow)
-              ? 'Now: $why'
+              ? tr('Now: {why}', {'why': tr(why)})
               : spec.priceSteadiness > 0 && cost > Money.zero
-              ? 'Each one you buy makes the next one more expensive.'
+              ? tr('Each one you buy makes the next one more expensive.')
               : null,
           action: upgrade && ownedNow
-              ? const DoneBadge('Owned')
+              ? DoneBadge(tr('Owned'))
               : FilledButton(
                   key: const Key('details-boost'),
                   onPressed: why == null
@@ -264,9 +294,9 @@ class BoosterRow extends ConsumerWidget {
                         }
                       : null,
                   child: Text(switch (spec.kind) {
-                    BoosterKind.consumable => 'Buy',
-                    BoosterKind.action => 'Do it',
-                    BoosterKind.upgrade => 'Buy',
+                    BoosterKind.consumable => tr('Buy'),
+                    BoosterKind.action => tr('Do it'),
+                    BoosterKind.upgrade => tr('Buy'),
                   }),
                 ),
         );

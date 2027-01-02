@@ -1,6 +1,8 @@
 // Draws the README screenshots from the real game screens, and the screens
 // that tool/store_listing/compose.js turns into Google Play images. Run:
 //   flutter test tool/screenshots_test.dart
+// The Google Play screens in Russian, and only those:
+//   flutter test --dart-define=LANGUAGE=ru tool/screenshots_test.dart
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -11,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tap_to_freedom/app/app.dart';
 import 'package:tap_to_freedom/application/game_controller.dart';
+import 'package:tap_to_freedom/application/settings.dart';
 import 'package:tap_to_freedom/domain/career.dart';
 import 'package:tap_to_freedom/domain/child.dart';
 import 'package:tap_to_freedom/domain/game_config.dart';
@@ -26,8 +29,14 @@ import 'package:tap_to_freedom/domain/story_state.dart';
 import 'package:tap_to_freedom/domain/venture.dart';
 import 'package:tap_to_freedom/features/play/widgets/character.dart';
 import 'package:tap_to_freedom/features/play/widgets/work_area.dart';
+import 'package:tap_to_freedom/l10n/tr.dart';
 
 import '../test/support/simulated_player.dart';
+
+const _language = String.fromEnvironment('LANGUAGE', defaultValue: 'en');
+const _raw = _language == 'en'
+    ? 'build/store_listing/raw'
+    : 'build/store_listing/raw-$_language';
 
 const _engine = GameEngine();
 const _tools = {'chair', 'laptop', 'headphones', 'internet'};
@@ -87,12 +96,12 @@ GameState _life(
       children: [
         if (story.children.isEmpty && story.flags.contains(kidsFlag)) ...[
           Child(
-            name: 'Mia',
+            name: appLanguage == AppLanguage.russian ? 'Маша' : 'Mia',
             isGirl: true,
             born: _engine.minutesToAge(fresh, 24),
           ),
           Child(
-            name: 'Leo',
+            name: appLanguage == AppLanguage.russian ? 'Лёва' : 'Leo',
             isGirl: false,
             born: _engine.minutesToAge(fresh, 27),
           ),
@@ -165,6 +174,8 @@ Future<void> _save(
 }
 
 void main() {
+  appLanguage = AppLanguage.of(_language)!;
+
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
     final sdk = Platform.environment['FLUTTER_ROOT'];
@@ -195,6 +206,7 @@ void main() {
     bool choosing = false,
     bool scrollEnd = false,
   }) {
+    if (_language != 'en' && folder != _raw) return;
     testWidgets(name, (tester) async {
       debugDisableShadows = false;
       tester.view
@@ -216,6 +228,7 @@ void main() {
               ),
               welcomeEnabledProvider.overrideWithValue(choosing),
               idleMotionProvider.overrideWithValue(false),
+              phoneLanguageProvider.overrideWithValue(appLanguage),
             ],
             child: const TapToFreedomApp(),
           ),
@@ -519,7 +532,7 @@ void main() {
         ? state.copyWith(story: state.story.copyWith(scenario: null))
         : state,
     taps,
-    folder: 'build/store_listing/raw',
+    folder: _raw,
     sharpness: 3,
     scrollTo: scrollTo,
     open: open,
@@ -616,9 +629,9 @@ void main() {
         find.byKey(const Key('character')),
       );
       await tester.runAsync(() async {
-        await _save(drawing, 8, 'build/store_listing/raw/$name.png');
+        await _save(drawing, 8, '$_raw/$name.png');
         // Large enough for a face that fills the app icon.
-        await _save(drawing, 30, 'build/store_listing/raw/large $name.png');
+        await _save(drawing, 30, '$_raw/large $name.png');
       });
     });
   }

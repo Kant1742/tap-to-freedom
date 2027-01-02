@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../l10n/tr.dart';
 import 'career.dart';
 import 'child.dart';
 import 'game_engine.dart';
@@ -145,9 +146,56 @@ final class _Teller {
   /// [deed] in words, about the son or the daughter with this number. Which
   /// one it was is left out when the line would get too long.
   String _lineOf(Deed deed, int child) {
-    String tell(String kid) => deed.line.replaceAll('{kid}', kid);
-    final which = tell(_whichKid(child));
-    return which.length <= _maxLine ? which : tell(_kid(child));
+    final which = _capital(tr(deed.line, _kidWords(child, which: true)));
+    return which.length <= _maxLine
+        ? which
+        : _capital(tr(deed.line, _kidWords(child)));
+  }
+
+  /// The son or the daughter with this number for the texts: {kid}, and the
+  /// Russian cases of it.
+  Map<String, Object> _kidWords(int child, {bool which = false}) {
+    final kid = _kid(child);
+    final place = which ? _placeOf(child) : null;
+    final cases = _russianKid(kid, place);
+    return {
+      'kid': place == null ? kid : '$place $kid',
+      'girl': kid == 'daughter',
+      'kidNom': cases[0],
+      'kidGen': cases[1],
+      'kidDat': cases[2],
+      'kidAcc': cases[3],
+    };
+  }
+
+  /// A child in Russian: who, of whom, to whom, whom.
+  static List<String> _russianKid(String kid, String? place) {
+    final words = switch (kid) {
+      'son' => const ['сын', 'сына', 'сыну', 'сына'],
+      'daughter' => const ['дочь', 'дочери', 'дочери', 'дочь'],
+      _ => const ['ребёнок', 'ребёнка', 'ребёнку', 'ребёнка'],
+    };
+    if (place == null) return words;
+    final girl = kid == 'daughter';
+    List<String> with_(String stem, List<String> his, List<String> her) => [
+      for (final (i, end) in (girl ? her : his).indexed)
+        '$stem$end ${words[i]}',
+    ];
+    const soft = ['ий', 'его', 'ему', 'его'];
+    const softHer = ['ая', 'ей', 'ей', 'ую'];
+    const hard = ['ой', 'ого', 'ому', 'ого'];
+    const hardHer = ['ая', 'ой', 'ой', 'ую'];
+    return switch (place) {
+      'older' || 'oldest' => with_('старш', soft, softHer),
+      'younger' || 'youngest' => with_('младш', soft, softHer),
+      'second' => with_('втор', hard, hardHer),
+      'third' => with_(
+        'трет',
+        const ['ий', 'ьего', 'ьему', 'ьего'],
+        const ['ья', 'ьей', 'ьей', 'ью'],
+      ),
+      _ => with_('четвёрт', const ['ый', 'ого', 'ому', 'ого'], hardHer),
+    };
   }
 
   String _kid(int child) => switch (_children.elementAtOrNull(child)) {
@@ -156,8 +204,9 @@ final class _Teller {
     _ => 'son',
   };
 
-  /// "son", or "older son" if there are two of them.
-  String _whichKid(int child) {
+  /// "older" or "second" among the sons or the daughters; null for an only
+  /// one.
+  String? _placeOf(int child) {
     final kid = _kid(child);
     final alike = [
       for (var i = 0; i < _children.length; i++)
@@ -165,11 +214,11 @@ final class _Teller {
     ];
     final place = alike.indexOf(child);
     return switch (alike.length) {
-      < 2 => kid,
-      2 => '${place == 0 ? 'older' : 'younger'} $kid',
-      _ when place == 0 => 'oldest $kid',
-      final n when place == n - 1 => 'youngest $kid',
-      _ => '${const ['second', 'third', 'fourth'][place - 1]} $kid',
+      < 2 => null,
+      2 => place == 0 ? 'older' : 'younger',
+      _ when place == 0 => 'oldest',
+      final n when place == n - 1 => 'youngest',
+      _ => const ['second', 'third', 'fourth'][place - 1],
     };
   }
 
@@ -179,13 +228,19 @@ final class _Teller {
     _children.where((c) => c.isGirl).length,
   )) {
     _ when !_father => const [],
-    (0, 0) => const ['child'],
-    (1, 0) => const ['son'],
-    (0, 1) => const ['daughter'],
-    (1, 1) => const ['son', 'daughter'],
-    (final sons, 0) => ['$sons sons'],
-    (0, final daughters) => ['$daughters daughters'],
-    (final sons, final daughters) => ['${sons + daughters} children'],
+    (0, 0) => [tr('child')],
+    (1, 0) => [tr('son')],
+    (0, 1) => [tr('daughter')],
+    (1, 1) => [tr('son'), tr('daughter')],
+    (final sons, 0) => [
+      tr('{count} {count|son|sons}', {'count': sons}),
+    ],
+    (0, final daughters) => [
+      tr('{count} {count|daughter|daughters}', {'count': daughters}),
+    ],
+    (final sons, final daughters) => [
+      tr('{count} {count|child|children}', {'count': sons + daughters}),
+    ],
   };
 
   LifeStory tell() {
@@ -203,13 +258,13 @@ final class _Teller {
       worth: engine.netWorth(s),
       rich: rich,
       title: switch (ending) {
-        LifeEnding.retired when rich => 'Retired rich.',
-        LifeEnding.retired => 'Retired at $_age.',
-        LifeEnding.health when rich => 'Died rich.',
-        LifeEnding.health => 'Died at $_age.',
-        LifeEnding.prison => 'Went to prison.',
-        LifeEnding.outOfTime => 'Ran out of time.',
-        LifeEnding.fallen => 'Sent to war.',
+        LifeEnding.retired when rich => tr('Retired rich.'),
+        LifeEnding.retired => tr('Retired at {age}.', {'age': _age}),
+        LifeEnding.health when rich => tr('Died rich.'),
+        LifeEnding.health => tr('Died at {age}.', {'age': _age}),
+        LifeEnding.prison => tr('Went to prison.'),
+        LifeEnding.outOfTime => tr('Ran out of time.'),
+        LifeEnding.fallen => tr('Sent to war.'),
       },
       punchline: punchline,
       family: _family,
@@ -234,34 +289,35 @@ final class _Teller {
 
   /// The worst thing worth a headline; without one, who was there at the end.
   String _punchline(LifeEnding ending) {
-    if (ending == LifeEnding.fallen) return 'Never came home.';
+    if (ending == LifeEnding.fallen) return tr('Never came home.');
     if (s.story.flags.contains(notInvitedFlag)) {
-      if (_children.length < 2) return 'Not invited to the wedding.';
+      if (_children.length < 2) return tr('Not invited to the wedding.');
       // Another child may have invited him.
       final whose = s.story.answers
           .where((a) => a.event == 'not_invited')
           .firstOrNull
           ?.child;
-      return "Not invited to a ${_kid(whose ?? 0)}'s wedding.";
+      return tr("Not invited to a {kid}'s wedding.", _kidWords(whose ?? 0));
     }
     final bad = _chosen.where((t) => t.deed.headline != null).firstOrNull;
-    if (bad != null && bad.deed.score <= -50) return bad.deed.headline!;
+    if (bad != null && bad.deed.score <= -50) return tr(bad.deed.headline!);
     final alone = !_loved && !_father;
     if (alone && ending != LifeEnding.health) {
       return ending == LifeEnding.prison
-          ? 'Nobody visits.'
-          : 'Nobody to share it with.';
+          ? tr('Nobody visits.')
+          : tr('Nobody to share it with.');
     }
-    if (bad != null) return bad.deed.headline!;
+    if (bad != null) return tr(bad.deed.headline!);
     return switch (ending) {
-      LifeEnding.prison => 'Somebody still visits.',
-      LifeEnding.health => alone ? 'All alone.' : 'Missed at home.',
-      _ when _father && _lost == _resentments.length =>
+      LifeEnding.prison => tr('Somebody still visits.'),
+      LifeEnding.health => alone ? tr('All alone.') : tr('Missed at home.'),
+      _ when _father && _lost == _resentments.length => tr(
         'The phone never rings.',
-      _ when _lost > 0 => 'Not every child still calls.',
-      _ when _loved && _father => 'And the family still calls.',
-      _ when _loved => 'And still in love.',
-      _ => 'And the phone still rings.',
+      ),
+      _ when _lost > 0 => tr('Not every child still calls.'),
+      _ when _loved && _father => tr('And the family still calls.'),
+      _ when _loved => tr('And still in love.'),
+      _ => tr('And the phone still rings.'),
     };
   }
 
@@ -276,36 +332,43 @@ final class _Teller {
       ..sort((a, b) => b.cost.compareTo(a.cost));
     final worth = engine.netWorth(s);
     return [
-      'His parents',
-      if (_loved) _married ? 'His wife' : 'His girlfriend',
-      if (_father) 'His ${_kids.join(' and ')}',
+      tr('His parents'),
+      if (_loved) _married ? tr('His wife') : tr('His girlfriend'),
+      if (_father)
+        _capital(tr('His {kids}', {'kids': _kids.join(tr(' and '))})),
       for (final v in things.take(_father ? 1 : 2)) _capital(_named(v)),
-      if (worth > Money.zero) '${worth.formatCompact()} he will never spend',
+      if (worth > Money.zero)
+        tr('{worth} he will never spend', {'worth': worth.formatCompact()}),
     ];
   }
 
   List<String> get _neverGotTo => [
-    'Turn ${(_age ~/ 10 + 1) * 10}',
-    if (!_loved) 'Fall in love' else if (!_married) 'Marry her',
+    tr('Turn {age}', {'age': (_age ~/ 10 + 1) * 10}),
+    if (!_loved) tr('Fall in love') else if (!_married) tr('Marry her'),
     if (!_father)
-      'Become a father'
+      tr('Become a father')
     else if (_children.isEmpty || engine.kidsAtHome(s).isNotEmpty)
-      'See his ${_children.length > 1 ? 'children' : _kid(0)} grow up',
-    'Grow old',
+      _children.length > 1
+          ? tr('See his children grow up')
+          : tr('See his {kid} grow up', _kidWords(0)),
+    tr('Grow old'),
   ];
 
   String get _family {
-    if (!_loved && !_father) return 'Nobody';
+    if (!_loved && !_father) return tr('Nobody');
     final people = [
-      if (_loved) _married ? 'wife' : 'girlfriend',
+      if (_loved) _married ? tr('wife') : tr('girlfriend'),
       ..._kids,
       if (s.story.eventLog.contains('grandchild'))
-        _children.length > 1 ? 'a grandchild' : 'grandchild',
+        _children.length > 1 ? tr('a grandchild') : tr('grandchild'),
     ];
     final text = people.length == 1
-        ? (_children.length > 1 ? people.single : 'a ${people.single}')
-        : '${people.sublist(0, people.length - 1).join(', ')} '
-              'and ${people.last}';
+        ? (_children.length > 1
+              ? people.single
+              : tr('a {who}', {'who': people.single}))
+        : people.sublist(0, people.length - 1).join(', ') +
+              tr(' and ') +
+              people.last;
     return _capital(text);
   }
 
@@ -320,7 +383,7 @@ final class _Teller {
 
   /// Stands in for the best decision of a life without one.
   String? get _biggestBuy => switch (_biggest) {
-    final v? => 'Bought ${_named(v)}',
+    final v? => tr('Bought {thing}', {'thing': _named(v, bought: true)}),
     null => null,
   };
 
@@ -328,8 +391,9 @@ final class _Teller {
   String? get _smallRegret =>
       s.stats.exhaustions < 100 || _ending == LifeEnding.fallen
       ? null
-      : 'Worked until the energy ran out, '
-            '${_grouped(s.stats.exhaustions)}x';
+      : tr('Worked until the energy ran out, {count}x', {
+          'count': grouped(s.stats.exhaustions),
+        });
 
   /// What he owns now; a trip is over.
   String get _career => switch (_things
@@ -338,10 +402,12 @@ final class _Teller {
         null,
         (best, v) => best == null || v.cost > best.cost ? v : best,
       )) {
-    final v? when v.cost >= const Money.dollars(1000000) =>
-      'Owns ${_named(v)}.',
-    _ when engine.roleIndex(s) == 0 => 'A Trainee to the end.',
-    _ => 'Made it to ${engine.career(s).role.name}.',
+    final v? when v.cost >= const Money.dollars(1000000) => tr(
+      'Owns {thing}.',
+      {'thing': _named(v, bought: true)},
+    ),
+    _ when engine.roleIndex(s) == 0 => tr('A Trainee to the end.'),
+    _ => tr('Made it to {role}.', {'role': tr(engine.career(s).role.name)}),
   };
 
   // The whole life -----------------------------------------------------------
@@ -384,7 +450,7 @@ final class _Teller {
       between.add((
         weight: 75 - 30 * i,
         minute: minute,
-        text: 'Bought ${_named(v)}',
+        text: tr('Bought {thing}', {'thing': _named(v, bought: true)}),
         mood: 40,
       ));
     }
@@ -393,7 +459,7 @@ final class _Teller {
       between.add((
         weight: 5 + y.role,
         minute: engine.minutesToAge(s, y.age),
-        text: 'Made it to ${careerLadder[y.role].name}',
+        text: tr('Made it to {role}', {'role': tr(careerLadder[y.role].name)}),
         mood: 40,
       ));
     }
@@ -422,7 +488,10 @@ final class _Teller {
       (
         age: start,
         role: careerLadder[first?.role ?? 0].name,
-        text: 'Started as ${_an(careerLadder[first?.role ?? 0].name)}',
+        text: tr('Started as {an} {role}', {
+          'an': _an(careerLadder[first?.role ?? 0].name),
+          'role': tr(careerLadder[first?.role ?? 0].name),
+        }),
         worth: first == null ? null : Money.cents(first.worthCents),
         mood: 10,
       ),
@@ -431,12 +500,12 @@ final class _Teller {
         age: _age,
         role: engine.career(s).role.name,
         text: switch (ending) {
-          LifeEnding.retired when engine.isFree(s) => 'Retired, and free',
-          LifeEnding.retired => 'Retired',
-          LifeEnding.health => 'My health ran out',
-          LifeEnding.prison => 'Went to prison for debt',
-          LifeEnding.outOfTime => 'Ran out of time',
-          LifeEnding.fallen => 'Sent to war. Never came home',
+          LifeEnding.retired when engine.isFree(s) => tr('Retired, and free'),
+          LifeEnding.retired => tr('Retired'),
+          LifeEnding.health => tr('My health ran out'),
+          LifeEnding.prison => tr('Went to prison for debt'),
+          LifeEnding.outOfTime => tr('Ran out of time'),
+          LifeEnding.fallen => tr('Sent to war. Never came home'),
         },
         worth: engine.netWorth(s),
         mood: ending == LifeEnding.retired ? 50 : -50,
@@ -461,8 +530,11 @@ final class _Teller {
     final health = s.life.health ~/ lifePoint;
     return [
       (
-        subject: 'Money',
-        reason: '${engine.netWorth(s).formatCompact()} at $_age',
+        subject: tr('Money'),
+        reason: tr('{worth} at {age}', {
+          'worth': engine.netWorth(s).formatCompact(),
+          'age': _age,
+        }),
         grade: _letter(switch (_realWorth) {
           >= 100000000 => 100,
           >= 10000000 => 85,
@@ -473,23 +545,25 @@ final class _Teller {
         }),
       ),
       (
-        subject: 'Career',
+        subject: tr('Career'),
         reason: role == 0
-            ? 'Trainee'
-            : 'Made it to ${engine.career(s).role.name}',
+            ? tr('Trainee')
+            : tr('Made it to {role}', {'role': tr(engine.career(s).role.name)}),
         grade: _letter(const [0, 25, 45, 60, 65, 85, 100][role]),
       ),
       (
-        subject: 'Happiness',
-        reason: '$happiness of 100',
+        subject: tr('Happiness'),
+        reason: tr('{points} of 100', {'points': happiness}),
         grade: _letter(happiness),
       ),
       (
-        subject: 'Health',
-        reason: ending == LifeEnding.health ? 'Ran out' : '$health of 100',
+        subject: tr('Health'),
+        reason: ending == LifeEnding.health
+            ? tr('Ran out')
+            : tr('{points} of 100', {'points': health}),
         grade: _letter(health),
       ),
-      (subject: 'Family', reason: _family, grade: _letter(_familyPoints)),
+      (subject: tr('Family'), reason: _family, grade: _letter(_familyPoints)),
     ];
   }
 
@@ -518,34 +592,35 @@ final class _Teller {
   static String _capital(String text) =>
       text[0].toUpperCase() + text.substring(1);
 
-  static String _an(String role) =>
-      '${'AEIOU'.contains(role[0]) ? 'an' : 'a'} $role';
+  static String _an(String role) => 'AEIOU'.contains(role[0]) ? 'an' : 'a';
 
-  /// Ventures inside a sentence: "a bank", not "Your own bank".
-  static String _named(VentureSpec v) => switch (v.id) {
-    'company' => 'a company',
-    'product' => 'a second product',
-    'city' => 'an office in a new city',
-    'course_site' => 'an online course site',
-    'vending' => 'vending machines',
-    'storage' => 'a self-storage',
-    'building' => 'an apartment building',
-    'fund' => 'an investment fund',
-    'global' => 'offices worldwide',
-    'airline' => 'an airline',
-    'rival' => 'the biggest rival',
-    'network' => 'a TV network',
-    'tower' => 'a tower',
-    'car_brand' => 'an electric car brand',
-    'bank' => 'a bank',
-    'moon' => 'a hotel on the moon',
-    'car' => 'a first car',
-    'garden' => 'a garden',
-    'charity' => 'a charity',
-    'orbit' => 'a trip to orbit',
-    _ => 'a ${v.name[0].toLowerCase()}${v.name.substring(1)}',
-  };
-
-  static String _grouped(int n) =>
-      '$n'.replaceAllMapped(RegExp(r'(?<=\d)(?=(\d{3})+$)'), (_) => ',');
+  /// A venture inside a sentence, as something [bought] where Russian needs
+  /// another case for it.
+  static String _named(VentureSpec v, {bool bought = false}) =>
+      tr(ventureInWords(v), {'bought': bought});
 }
+
+/// Ventures inside an English sentence: "a bank", not "Your own bank".
+String ventureInWords(VentureSpec v) => switch (v.id) {
+  'company' => 'a company',
+  'product' => 'a second product',
+  'city' => 'an office in a new city',
+  'course_site' => 'an online course site',
+  'vending' => 'vending machines',
+  'storage' => 'a self-storage',
+  'building' => 'an apartment building',
+  'fund' => 'an investment fund',
+  'global' => 'offices worldwide',
+  'airline' => 'an airline',
+  'rival' => 'the biggest rival',
+  'network' => 'a TV network',
+  'tower' => 'a tower',
+  'car_brand' => 'an electric car brand',
+  'bank' => 'a bank',
+  'moon' => 'a hotel on the moon',
+  'car' => 'a first car',
+  'garden' => 'a garden',
+  'charity' => 'a charity',
+  'orbit' => 'a trip to orbit',
+  _ => 'a ${v.name[0].toLowerCase()}${v.name.substring(1)}',
+};

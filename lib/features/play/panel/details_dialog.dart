@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/close_window.dart';
+import '../../../l10n/tr.dart';
 
 /// Opens a details window, like the one for achievements. [builder] runs
 /// again whenever the game changes, so prices and levels stay current.
@@ -12,7 +13,7 @@ Future<void> showDetails(
 ) => showDialog<void>(
   context: context,
   barrierDismissible: true,
-  barrierLabel: 'Close',
+  barrierLabel: tr('Close'),
   builder: (_) => Consumer(builder: (context, ref, _) => builder(context, ref)),
 );
 
@@ -60,7 +61,7 @@ class DetailsCard extends StatelessWidget {
               alignment: Alignment.topRight,
               child: IconButton(
                 key: const Key('details-close'),
-                tooltip: 'Close',
+                tooltip: tr('Close'),
                 visualDensity: VisualDensity.compact,
                 onPressed: () => closeWindow(context),
                 icon: const Icon(Icons.close_rounded),
@@ -146,7 +147,7 @@ class DetailsCard extends StatelessWidget {
               children: [
                 TextButton(
                   onPressed: () => closeWindow(context),
-                  child: const Text('Close'),
+                  child: Text(tr('Close')),
                 ),
                 if (action != null) ...[
                   const SizedBox(width: 8),

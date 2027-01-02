@@ -26,6 +26,7 @@ import 'character/character_motion.dart';
 import 'confetti.dart';
 import 'scene.dart';
 import 'tap_field.dart';
+import '../../../l10n/tr.dart';
 
 /// Whether the character breathes, blinks and looks around by itself. Off in
 /// tests, which wait for the screen to come to rest.
@@ -192,7 +193,7 @@ class _WorkAreaState extends ConsumerState<WorkArea>
           _motion.dress(_look(ref.read(gameControllerProvider)));
           return;
         }
-        _celebrate(careerLadder[after.$1].name);
+        _celebrate(tr(careerLadder[after.$1].name));
       },
     );
     ref.listen(gameControllerProvider.select(_owned), (before, after) {
@@ -217,9 +218,9 @@ class _WorkAreaState extends ConsumerState<WorkArea>
         final hint = height < 150
             ? null
             : teamStopped
-            ? 'Your team stopped. Tap to work'
+            ? tr('Your team stopped. Tap to work')
             : roleIndexOf(career.role.name) < roleIndexOf('Middle')
-            ? 'Tap anywhere to work'
+            ? tr('Tap anywhere to work')
             : null;
         final showHint = hint != null;
         final size = (height - (showHint ? 84 : 52)).clamp(36.0, 184.0);
@@ -504,7 +505,7 @@ class _PromotionBanner extends StatelessWidget {
           ],
         ),
         child: Text(
-          'Promoted to $role!',
+          tr('Promoted to {role}!', {'role': role}),
           style: const TextStyle(
             color: Colors.white,
             fontSize: 18,

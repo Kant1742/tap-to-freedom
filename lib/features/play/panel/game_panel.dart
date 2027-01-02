@@ -17,6 +17,7 @@ import 'passive_tab.dart';
 import 'profile_tab.dart';
 import 'skills_tab.dart';
 import 'store_tab.dart';
+import '../../../l10n/tr.dart';
 
 /// The tabs at the bottom of the screen.
 enum PanelTab {
@@ -96,7 +97,7 @@ class _SectionSwitch extends ConsumerWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        for (final (i, name) in tab.sections.indexed)
+        for (final (i, name) in tab.sections.map(tr).indexed)
           Expanded(
             flex: name.length + 7,
             child: Semantics(
@@ -332,7 +333,7 @@ class _GamePanelState extends ConsumerState<GamePanel> {
                                     onSelect: _openSection,
                                   )
                                 : Text(
-                                    _tab.title,
+                                    tr(_tab.title),
                                     key: const Key('panel-title'),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -345,7 +346,9 @@ class _GamePanelState extends ConsumerState<GamePanel> {
                           if (_tab == PanelTab.profile) const SettingsButton(),
                           IconButton(
                             key: const Key('panel-expand'),
-                            tooltip: _expanded ? 'Show less' : 'Show more',
+                            tooltip: _expanded
+                                ? tr('Show less')
+                                : tr('Show more'),
                             onPressed: () => _setExpanded(!_expanded),
                             icon: Icon(
                               _expanded
@@ -432,8 +435,10 @@ class _Bubble extends ConsumerWidget {
               gameControllerProvider.select((s) {
                 final engine = ref.read(gameEngineProvider);
                 final pay = engine.gigPay(s);
-                return 'Gig: +${pay.formatCompact()} · '
-                    '${engine.tapsWorth(s, pay)}x';
+                return tr('Gig: +{pay} · {taps}x', {
+                  'pay': pay.formatCompact(),
+                  'taps': engine.tapsWorth(s, pay),
+                });
               }),
             ),
           };
@@ -544,7 +549,9 @@ class _TabButton extends StatelessWidget {
     return Semantics(
       selected: selected,
       button: true,
-      label: locked ? '${tab.title}, locked' : tab.title,
+      label: locked
+          ? tr('{tab}, locked', {'tab': tr(tab.title)})
+          : tr(tab.title),
       child: InkWell(
         key: Key('tab-${tab.name}'),
         borderRadius: BorderRadius.circular(14),
@@ -579,7 +586,7 @@ class _TabButton extends StatelessWidget {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
-                  tab.label,
+                  tr(tab.label),
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: selected ? FontWeight.w900 : FontWeight.w700,

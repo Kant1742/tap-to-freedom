@@ -1,3 +1,5 @@
+import '../l10n/tr.dart';
+
 /// One of the player's children.
 final class Child {
   const Child({
@@ -37,11 +39,24 @@ final class Child {
     'Henry', 'Oscar', 'Lucas', 'Adam',
   ];
 
+  static const List<String> russianGirlNames = [
+    'Аня', 'Маша', 'Соня', 'Даша', 'Алиса', 'Вера', 'Лиза', 'Катя', //
+    'Полина', 'Ульяна', 'Варя', 'Нина',
+  ];
+  static const List<String> russianBoyNames = [
+    'Саша', 'Миша', 'Лёва', 'Ваня', 'Тимофей', 'Костя', 'Артём', 'Матвей', //
+    'Марк', 'Петя', 'Егор', 'Гриша',
+  ];
+
   /// Names to choose from, without those of the [siblings].
   static List<String> suggestions(List<Child> siblings, {required bool girl}) {
     final taken = {for (final c in siblings) c.name};
+    final russian = appLanguage == AppLanguage.russian;
+    final names = girl
+        ? (russian ? russianGirlNames : girlNames)
+        : (russian ? russianBoyNames : boyNames);
     return [
-      for (final name in girl ? girlNames : boyNames)
+      for (final name in names)
         if (!taken.contains(name)) name,
     ];
   }
@@ -60,21 +75,19 @@ final class Child {
         : String.fromCharCodes(letters.take(maxNameLength)).trim();
   }
 
-  /// [text] with the child's name and the right words for a son or a
-  /// daughter in place of {Name}, {son}, {he}, {him}, {his}, {He} and {His}.
-  String tell(String text) => text.replaceAllMapped(
-    RegExp(r'\{(\w+)\}'),
-    (m) => switch (m[1]) {
-      'Name' => name,
-      'son' => isGirl ? 'daughter' : 'son',
-      'he' => isGirl ? 'she' : 'he',
-      'him' => isGirl ? 'her' : 'him',
-      'his' => isGirl ? 'her' : 'his',
-      'He' => isGirl ? 'She' : 'He',
-      'His' => isGirl ? 'Her' : 'His',
-      _ => m[0]!,
-    },
-  );
+  /// [text] in the language of the game, with the child's name and the right
+  /// words for a son or a daughter in place of {Name}, {son}, {he}, {him},
+  /// {his}, {He} and {His}. Russian uses {girl|...|...} for them; see [tr].
+  String tell(String text) => tr(text, {
+    'Name': name,
+    'girl': isGirl,
+    'son': isGirl ? 'daughter' : 'son',
+    'he': isGirl ? 'she' : 'he',
+    'him': isGirl ? 'her' : 'him',
+    'his': isGirl ? 'her' : 'his',
+    'He': isGirl ? 'She' : 'He',
+    'His': isGirl ? 'Her' : 'His',
+  });
 
   @override
   bool operator ==(Object other) =>

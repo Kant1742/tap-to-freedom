@@ -5,6 +5,7 @@ import '../../../application/game_controller.dart';
 import '../../../domain/career.dart';
 import 'game_panel.dart';
 import 'panel_row.dart';
+import '../../../l10n/tr.dart';
 
 /// The Money or Skills tab: its content once the player's career is far
 /// enough, and until then what opens it and how far away that is.
@@ -36,17 +37,23 @@ class LockedUntilLevel extends ConsumerWidget {
           key: const Key('tab-locked'),
           icon: Icons.lock_rounded,
           color: Theme.of(context).colorScheme.primary,
-          title: 'Opens at $level',
-          subtitle: '$toGo more career ${toGo == 1 ? 'upgrade' : 'upgrades'}',
+          title: tr('Opens at {level}', {'level': level}),
+          subtitle: tr('{count} more career {count|upgrade|upgrades}', {
+            'count': toGo,
+          }),
         ),
         Padding(
           padding: const EdgeInsets.only(top: 4),
           child: Text(
             tab == PanelTab.skills
-                ? 'Here you will learn to invest, spend less and earn more '
-                      'per tap.'
-                : 'Here your money will earn money: the bank, investments '
-                      'and later your own businesses.',
+                ? tr(
+                    'Here you will learn to invest, spend less and earn more '
+                    'per tap.',
+                  )
+                : tr(
+                    'Here your money will earn money: the bank, investments '
+                    'and later your own businesses.',
+                  ),
           ),
         ),
       ],

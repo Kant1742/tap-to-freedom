@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../application/game_controller.dart';
 import '../../application/settings.dart';
+import '../../l10n/tr.dart';
 
 /// One first-time tip.
 typedef Tip = ({IconData icon, Color color, String title, String text});
@@ -34,7 +35,8 @@ const List<Tip> firstTimeTips = [
     title: 'Choose how you live',
     text:
         'In the Life tab, under Lifestyle, you pick your home, food, '
-        'health care and vacations. Cheap choices save money but cost happiness and health. '
+        'health care and vacations. Cheap choices save money but cost '
+        'happiness and health. '
         'If health runs out, this life is over.',
   ),
   (
@@ -116,7 +118,10 @@ class _TipsOverlayState extends ConsumerState<TipsOverlay> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        'Tip ${_index + 1} of ${firstTimeTips.length}',
+                        tr('Tip {count} of {all}', {
+                          'count': _index + 1,
+                          'all': firstTimeTips.length,
+                        }),
                         style: Theme.of(context).textTheme.labelMedium
                             ?.copyWith(color: colors.outline),
                       ),
@@ -132,7 +137,7 @@ class _TipsOverlayState extends ConsumerState<TipsOverlay> {
                       ),
                       const SizedBox(height: 14),
                       Text(
-                        tip.title,
+                        tr(tip.title),
                         key: const Key('tip-title'),
                         textAlign: TextAlign.center,
                         style: const TextStyle(
@@ -142,7 +147,7 @@ class _TipsOverlayState extends ConsumerState<TipsOverlay> {
                       ),
                       const SizedBox(height: 10),
                       Text(
-                        tip.text,
+                        tr(tip.text),
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 16,
@@ -175,13 +180,15 @@ class _TipsOverlayState extends ConsumerState<TipsOverlay> {
                             TextButton(
                               key: const Key('tips-skip'),
                               onPressed: ref.read(tipsProvider.notifier).finish,
-                              child: const Text('Skip'),
+                              child: Text(
+                                tr('{gig|Skip|Skip}', {'gig': false}),
+                              ),
                             ),
                           const Spacer(),
                           FilledButton(
                             key: const Key('tips-next'),
                             onPressed: _next,
-                            child: Text(last ? 'Got it' : 'Next'),
+                            child: Text(last ? tr('Got it') : tr('Next')),
                           ),
                         ],
                       ),

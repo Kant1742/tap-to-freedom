@@ -1,3 +1,4 @@
+import '../l10n/tr.dart';
 import 'life.dart';
 import 'money.dart';
 
@@ -841,14 +842,15 @@ const List<List<List<String>>> projectNames = [
   ],
 ];
 
-/// The name of the project on offer after [done] finished ones.
+/// The name of the project on offer after [done] finished ones, in the
+/// language of the game.
 String projectName(int roleIndex, ProjectSize size, int done) {
   final names =
       projectNames[(roleIndex - projectsRoleIndex).clamp(
         0,
         projectNames.length - 1,
       )][size.index];
-  return names[done % names.length];
+  return tr(names[done % names.length]);
 }
 
 /// What a weekend gig can be. Each new offer is the next one.

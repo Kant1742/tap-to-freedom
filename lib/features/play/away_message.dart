@@ -8,6 +8,7 @@ import '../../domain/money.dart';
 import '../../domain/scenario_rules.dart';
 import 'news_window.dart';
 import 'panel/panel_row.dart';
+import '../../l10n/tr.dart';
 
 /// Welcomes the player back after a long break, and shows "While you were
 /// away" when the bank earned interest during a short one. Invisible
@@ -77,8 +78,10 @@ class _AwayDialog extends StatelessWidget {
   static String _duration(int seconds) {
     final h = seconds ~/ 3600;
     final m = seconds % 3600 ~/ 60;
-    if (h == 0) return '$m min';
-    return m == 0 ? '$h h' : '$h h $m min';
+    if (h == 0) return tr('{minutes} min', {'minutes': m});
+    return m == 0
+        ? tr('{hours} h', {'hours': h})
+        : tr('{hours} h {minutes} min', {'hours': h, 'minutes': m});
   }
 
   @override
@@ -87,30 +90,31 @@ class _AwayDialog extends StatelessWidget {
       key: const Key('away-message'),
       tone: NewsTone.money,
       mood: NewsMood.happy,
-      speech: 'My money worked while I rested!',
-      title: 'While you were away',
+      speech: tr('My money worked while I rested!'),
+      title: tr('While you were away'),
       facts: [
         (
           icon: Icons.account_balance_rounded,
           color: const Color(0xFF3B82F6),
-          label: 'Bank interest',
+          label: tr('Bank interest'),
           value: '+${_short(report.interest)}',
           valueColor: AppTheme.gain,
         ),
         (
           icon: Icons.schedule_rounded,
           color: const Color(0xFF64748B),
-          label: 'Time away',
+          label: tr('Time away'),
           value: _duration(report.realSeconds),
           valueColor: null,
         ),
       ],
-      note:
-          'Time, age and everything else waited for you.'
-          '${report.capped ? ' The bank pays for up to 3 hours away.' : ''}',
+      note: [
+        tr('Time, age and everything else waited for you.'),
+        if (report.capped) tr('The bank pays for up to 3 hours away.'),
+      ].join(' '),
       button: FilledButton(
         onPressed: () => closeWindow(context),
-        child: const Text('Nice!'),
+        child: Text(tr('Nice!')),
       ),
     );
   }
@@ -141,7 +145,7 @@ class WelcomeBackWindow extends ConsumerWidget {
     // The jokes do not fit a war or a lost job.
     final lines = [
       ...scenario.isHard ? _lines.take(1) : _lines,
-      if (interest) 'My money worked while I rested!',
+      if (interest) tr('My money worked while I rested!'),
     ];
     final next = career.nextRole;
     final upgrades = career.upgradesToNextRole ?? 0;
@@ -150,16 +154,18 @@ class WelcomeBackWindow extends ConsumerWidget {
         _Progress(
           icon: Icons.trending_up_rounded,
           color: const Color(0xFF2563EB),
-          label: 'Next step',
-          title: 'Become ${next.name}',
-          note: '$upgrades ${upgrades == 1 ? 'upgrade' : 'upgrades'} to go',
+          label: tr('Next step'),
+          title: tr('Become {next}', {'next': tr(next.name)}),
+          note: tr('{upgrades} {upgrades|upgrade|upgrades} to go', {
+            'upgrades': upgrades,
+          }),
           share: (career.level - 1) / career.role.levels!,
         ),
       if (scenario.hasGoal)
         _Progress(
           icon: Icons.flag_rounded,
           color: AppTheme.gain,
-          label: 'Goal of this life',
+          label: tr('Goal of this life'),
           // The age stays on one line with its word.
           title: scenario.goalText.replaceFirst(
             'before age ',
@@ -173,29 +179,29 @@ class WelcomeBackWindow extends ConsumerWidget {
       key: const Key('welcome-back'),
       tone: NewsTone.money,
       mood: NewsMood.happy,
-      speech: lines[report.visit! % lines.length],
-      title: 'Welcome back',
+      speech: tr(lines[report.visit! % lines.length]),
+      title: tr('Welcome back'),
       facts: [
         if (earned != null && earned > Money.zero)
           (
             icon: Icons.history_rounded,
             color: const Color(0xFFF97316),
-            label: 'Last visit',
-            value: 'Earned ${_short(earned)}',
+            label: tr('Last visit'),
+            value: tr('Earned {money}', {'money': _short(earned)}),
             valueColor: null,
           ),
         if (interest)
           (
             icon: Icons.account_balance_rounded,
             color: const Color(0xFF3B82F6),
-            label: 'Bank interest',
+            label: tr('Bank interest'),
             value: '+${_short(report.interest)}',
             valueColor: AppTheme.gain,
           ),
       ],
       button: FilledButton(
         onPressed: () => closeWindow(context),
-        child: const Text("Let's go"),
+        child: Text(tr('Let\'s go')),
       ),
       children: [
         if (goals.isNotEmpty) ...[
@@ -208,8 +214,11 @@ class WelcomeBackWindow extends ConsumerWidget {
         ],
         const SizedBox(height: 10),
         Text(
-          'Time and age waited for you.'
-          '${interest && report.capped ? ' The bank pays for up to 3 hours away.' : ''}',
+          [
+            tr('Time and age waited for you.'),
+            if (interest && report.capped)
+              tr('The bank pays for up to 3 hours away.'),
+          ].join(' '),
           textAlign: TextAlign.center,
           style: const TextStyle(fontWeight: FontWeight.w700),
         ),

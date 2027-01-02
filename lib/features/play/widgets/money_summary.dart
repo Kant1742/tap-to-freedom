@@ -6,6 +6,7 @@ import '../../../application/game_controller.dart';
 import '../../../domain/money.dart';
 import '../work_feedback.dart';
 import 'life_bars.dart';
+import '../../../l10n/tr.dart';
 
 /// Cash and age on a bright banner, then per tap, income, spending and the daily
 /// result as colourful tiles.
@@ -51,12 +52,15 @@ class MoneySummary extends ConsumerWidget {
                   Expanded(
                     child: Text(
                       !inDebt
-                          ? 'Cash'
+                          ? tr('Cash')
                           : engine.isPrisonNear(state)
-                          ? '${engine.forcedSale(state) == null ? 'In debt: prison' : 'Forced sale'} '
-                                'in ${engine.daysToPrison(state)} '
-                                '${engine.daysToPrison(state) == 1 ? 'day' : 'days'}'
-                          : 'In debt: work to pay it off',
+                          ? tr('{danger} in {days} {days|day|days}', {
+                              'danger': engine.forcedSale(state) == null
+                                  ? tr('In debt: prison')
+                                  : tr('Forced sale'),
+                              'days': engine.daysToPrison(state),
+                            })
+                          : tr('In debt: work to pay it off'),
                       key: const Key('cash-label'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -66,9 +70,11 @@ class MoneySummary extends ConsumerWidget {
                   Text(
                     // A debt warning needs the room.
                     engine.isPrisonNear(state)
-                        ? 'Age ${engine.ageYears(state)}'
-                        : 'Age ${engine.ageYears(state)} · '
-                              'Day ${_grouped(engine.dayOfLife(state))}',
+                        ? tr('Age {age}', {'age': engine.ageYears(state)})
+                        : tr('Age {age} · Day {day}', {
+                            'age': engine.ageYears(state),
+                            'day': grouped(engine.dayOfLife(state)),
+                          }),
                     key: const Key('age'),
                     style: _smallStyle,
                   ),
@@ -99,14 +105,14 @@ class MoneySummary extends ConsumerWidget {
             _Tile(
               icon: Icons.touch_app_rounded,
               color: const Color(0xFFF59E0B),
-              label: 'Per tap',
+              label: tr('Per tap'),
               value: engine.ratePerClick(state).format(),
             ),
             const SizedBox(width: 8),
             _Tile(
               icon: Icons.savings_rounded,
               color: const Color(0xFF3B82F6),
-              label: 'Income / day',
+              label: tr('Income / day'),
               value: engine.passiveIncomePerDay(state).format(),
             ),
             const SizedBox(width: 8),
@@ -114,10 +120,10 @@ class MoneySummary extends ConsumerWidget {
               icon: Icons.shopping_bag_rounded,
               color: const Color(0xFFEC4899),
               label: freeDays > 0
-                  ? 'Free: $freeDays ${freeDays == 1 ? 'day' : 'days'} left'
+                  ? tr('Free: {days} {days|day|days} left', {'days': freeDays})
                   : halfDays > 0
-                  ? 'Half paid: $halfDays d left'
-                  : 'Spending / day',
+                  ? tr('Half paid: {days} d left', {'days': halfDays})
+                  : tr('Spending / day'),
               value: engine.spendingPerDay(state).format(),
             ),
           ],
@@ -281,19 +287,21 @@ class _ResultBar extends StatelessWidget {
             size: 20,
           ),
           const SizedBox(width: 8),
-          const Expanded(
+          Expanded(
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
               child: Text(
-                'Result without working',
-                style: TextStyle(fontWeight: FontWeight.w700),
+                tr('Result without working'),
+                style: const TextStyle(fontWeight: FontWeight.w700),
               ),
             ),
           ),
           const SizedBox(width: 8),
           Text(
-            '${good ? '+' : ''}${result.format()} / day',
+            tr('{amount} / day', {
+              'amount': '${good ? '+' : ''}${result.format()}',
+            }),
             style: TextStyle(color: color, fontWeight: FontWeight.w900),
           ),
         ],
@@ -301,7 +309,3 @@ class _ResultBar extends StatelessWidget {
     );
   }
 }
-
-/// A number such as 12,345.
-String _grouped(int n) =>
-    '$n'.replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => ',');

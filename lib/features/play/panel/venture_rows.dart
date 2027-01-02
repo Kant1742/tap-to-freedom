@@ -15,6 +15,7 @@ import '../welcome.dart';
 import '../widgets/life_bars.dart';
 import 'details_dialog.dart';
 import 'panel_row.dart';
+import '../../../l10n/tr.dart';
 
 const Map<String, IconData> _icons = {
   'assistant': Icons.support_agent_rounded,
@@ -112,7 +113,7 @@ class VentureSection extends ConsumerWidget {
     ];
     if (rows.isEmpty) return const SizedBox.shrink();
     return PanelCard(
-      title: owned ? group.title : group.offer,
+      title: owned ? tr(group.title) : tr(group.offer),
       note: owned ? '${rows.length}' : null,
       children: [
         for (final v in rows) VentureRow(venture: v, key: ValueKey(v.id)),
@@ -124,11 +125,15 @@ class VentureSection extends ConsumerWidget {
 /// What [v] does, such as "+$24.00 a day".
 String _effect(GameEngine engine, GameState s, VentureSpec v) =>
     switch (v.group) {
-      VentureGroup.team =>
-        '+${engine.teamIncome(s, v.tapsPer100Days).format()} a day',
-      VentureGroup.business => '+${engine.businessIncome(s, v).format()} a day',
-      VentureGroup.dream =>
-        '${signedPerMonth(v.happinessPerDay)} happiness a month',
+      VentureGroup.team => tr('+{amount} a day', {
+        'amount': engine.teamIncome(s, v.tapsPer100Days).format(),
+      }),
+      VentureGroup.business => tr('+{amount} a day', {
+        'amount': engine.businessIncome(s, v).format(),
+      }),
+      VentureGroup.dream => tr('{change} happiness a month', {
+        'change': signedPerMonth(v.happinessPerDay),
+      }),
     };
 
 class VentureRow extends ConsumerWidget {
@@ -162,8 +167,8 @@ class VentureRow extends ConsumerWidget {
           ),
         );
     final waitsFor = needsFirst
-        ? engine.ventureById(v.requires!).name
-        : careerLadder[v.unlockRoleIndex].name;
+        ? tr(engine.ventureById(v.requires!).name)
+        : tr(careerLadder[v.unlockRoleIndex].name);
 
     void buy() {
       ref.read(gameControllerProvider.notifier).buyVenture(v.id);
@@ -175,22 +180,26 @@ class VentureRow extends ConsumerWidget {
       icon: icon,
       color: color,
       dimmed: !owned && !open,
-      title: v.name,
+      title: tr(v.name),
       subtitle: effect,
       effects: v.group == VentureGroup.dream
           ? [
               (
                 icon: Icons.sentiment_satisfied_rounded,
                 color: happinessColor,
-                text: '${signedPerMonth(v.happinessPerDay)} a month',
+                text: tr('{change} a month', {
+                  'change': signedPerMonth(v.happinessPerDay),
+                }),
               ),
             ]
           : null,
       trailing: owned
-          ? DoneBadge(v.group == VentureGroup.team ? 'Hired' : 'Yours')
+          ? DoneBadge(v.group == VentureGroup.team ? tr('Hired') : tr('Yours'))
           : !open
           ? LockBadge(
-              needsFirst ? 'Later' : careerLadder[v.unlockRoleIndex].name,
+              needsFirst
+                  ? tr('Later')
+                  : tr(careerLadder[v.unlockRoleIndex].name),
             )
           : PriceButton.price(
               key: Key('buy-${v.id}'),
@@ -206,29 +215,35 @@ class VentureRow extends ConsumerWidget {
         return DetailsCard(
           icon: icon,
           color: color,
-          title: v.name,
-          flavor: v.description,
+          title: tr(v.name),
+          flavor: tr(v.description),
           description: switch (v.group) {
-            VentureGroup.team =>
-              'Earns every day without using your energy, and more as you earn '
-                  'more per tap. Stops when you have not worked for '
-                  '${engine.config.teamAloneDays} days.',
-            VentureGroup.business =>
+            VentureGroup.team => tr(
+              'Earns every day without using your energy, and more as you '
+              'earn more per tap. Stops when you have not worked for {days} '
+              'days.',
+              {'days': engine.config.teamAloneDays},
+            ),
+            VentureGroup.business => tr(
               'Brings money every day, whether you work or not. The price '
-                  'and the income follow inflation.',
-            VentureGroup.dream => 'Makes every day of your life a bit better.',
+              'and the income follow inflation.',
+            ),
+            VentureGroup.dream => tr(
+              'Makes every day of your life a bit better.',
+            ),
           },
           facts: [
-            ('Effect', _effect(engine, s, v)),
-            if (!has) ('Price now', engine.venturePrice(s, v.id).format()),
-            if (sellable) ('Sells for', engine.ventureResale(s, v.id).format()),
+            (tr('Effect'), _effect(engine, s, v)),
+            if (!has) (tr('Price now'), engine.venturePrice(s, v.id).format()),
+            if (sellable)
+              (tr('Sells for'), engine.ventureResale(s, v.id).format()),
           ],
           note: !has && !canOpen
-              ? 'Opens with: $waitsFor.'
+              ? tr('Opens with: {name}.', {'name': waitsFor})
               : !has && s.story.soldToRival == v.id
-              ? 'Your rival owns it now and asks for much more.'
+              ? tr('Your rival owns it now and asks for much more.')
               : sellable && first != null
-              ? 'Sell "${first.name}" first.'
+              ? tr('Sell "{name}" first.', {'name': tr(first.name)})
               : null,
           action: has
               ? sellable
@@ -242,7 +257,7 @@ class VentureRow extends ConsumerWidget {
                                 closeWindow(context);
                               }
                             : null,
-                        child: const Text('Sell'),
+                        child: Text(tr('Sell')),
                       )
                     : null
               : canOpen
@@ -277,7 +292,7 @@ class ProjectSection extends ConsumerWidget {
           (project.untilMinute - s.elapsedMinutes) ~/ GameConfig.minutesPerDay;
       final late = days * 100 < project.size.days * 25;
       return PanelCard(
-        title: 'Your project',
+        title: tr('Your project'),
         children: [
           Padding(
             key: const Key('project-running'),
@@ -296,7 +311,7 @@ class ProjectSection extends ConsumerWidget {
                     Expanded(
                       child: Text(
                         project.nameAfter(s.story.projectsDone),
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 16,
@@ -326,8 +341,11 @@ class ProjectSection extends ConsumerWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '$tapsLeft ${tapsLeft == 1 ? 'tap' : 'taps'} to go · '
-                  '$days ${days == 1 ? 'day' : 'days'} left',
+                  tr(
+                    '{taps} {taps|tap|taps} to go · {days} {days|day|days} '
+                    'left',
+                    {'taps': tapsLeft, 'days': days},
+                  ),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: late ? AppTheme.loss : null,
                     fontWeight: late ? FontWeight.w800 : null,
@@ -341,21 +359,23 @@ class ProjectSection extends ConsumerWidget {
     }
     final role = engine.roleIndex(s);
     return PanelCard(
-      title: 'Projects',
+      title: tr('Projects'),
       children: [
         for (final size in engine.projectSizes(s))
           PanelRow(
             icon: Icons.assignment_rounded,
             color: _color,
             title: projectName(role, size, s.story.projectsDone),
-            subtitle:
-                '${size.taps} taps in ${size.days} days · '
-                '+${engine.projectPay(s, size).formatCompact()}',
+            subtitle: tr('{taps} taps in {days} days · +{pay}', {
+              'taps': size.taps,
+              'days': size.days,
+              'pay': engine.projectPay(s, size).formatCompact(),
+            }),
             trailing: FilledButton.tonal(
               key: Key('project-${size.name}'),
               onPressed: () =>
                   ref.read(gameControllerProvider.notifier).startProject(size),
-              child: const Text('Start'),
+              child: Text(tr('Start')),
             ),
           ),
       ],
@@ -384,9 +404,9 @@ class DealSection extends ConsumerWidget {
           icon: Icons.handshake_rounded,
           color: _color,
           dimmed: true,
-          title: 'Deals',
-          subtitle: "Back other people's ideas",
-          trailing: LockBadge(careerLadder[dealsRoleIndex].name),
+          title: tr('Deals'),
+          subtitle: tr("Back other people's ideas"),
+          trailing: LockBadge(tr(careerLadder[dealsRoleIndex].name)),
         ),
       ];
     } else if (deal != null) {
@@ -397,8 +417,13 @@ class DealSection extends ConsumerWidget {
           key: const Key('deal-running'),
           icon: Icons.handshake_rounded,
           color: _color,
-          title: '${deal.risk.label} deal · ${deal.stake.formatCompact()}',
-          subtitle: 'You will know in $days ${days == 1 ? 'day' : 'days'}',
+          title: tr('{risk} deal · {stake}', {
+            'risk': tr(deal.risk.label),
+            'stake': deal.stake.formatCompact(),
+          }),
+          subtitle: tr('You will know in {days} {days|day|days}', {
+            'days': days,
+          }),
         ),
       ];
     } else {
@@ -408,11 +433,17 @@ class DealSection extends ConsumerWidget {
           PanelRow(
             icon: Icons.handshake_rounded,
             color: _color,
-            title: '${risk.label} deal · ${risk.chancePercent}% to win',
-            subtitle:
-                'Pays ${risk.winPercent / 100}x, or '
-                '${risk.losePercent == 0 ? 'nothing' : '${risk.losePercent / 100}x'}'
-                ' · ${risk.description}',
+            title: tr('{risk} deal · {percent}% to win', {
+              'risk': tr(risk.label),
+              'percent': risk.chancePercent,
+            }),
+            subtitle: tr('Pays {win}x, or {loss} · {about}', {
+              'win': _times(risk.winPercent),
+              'loss': risk.losePercent == 0
+                  ? tr('nothing')
+                  : '${_times(risk.losePercent)}x',
+              'about': tr(risk.description),
+            }),
             trailing: PriceButton.price(
               key: Key('deal-${risk.name}'),
               price: stake,
@@ -424,7 +455,7 @@ class DealSection extends ConsumerWidget {
           ),
       ];
     }
-    return PanelCard(title: 'Deals', children: rows);
+    return PanelCard(title: tr('Deals'), children: rows);
   }
 }
 
@@ -451,21 +482,25 @@ class RetireRow extends ConsumerWidget {
           key: const Key('retire-row'),
           icon: Icons.beach_access_rounded,
           color: AppTheme.gold,
-          title: 'Retire',
+          title: tr('Retire'),
           subtitle: ready
               ? free
-                    ? 'You made it. Stop any time'
-                    : 'You worked long enough. Stop any time'
+                    ? tr('You made it. Stop any time')
+                    : tr('You worked long enough. Stop any time')
               : free
-              ? 'You are free. Opens at age ${c.retireAge}'
-              : 'From ${c.retireAge} if passive income covers your costs',
+              ? tr('You are free. Opens at age {age}', {'age': c.retireAge})
+              : tr('From {age} if passive income covers your costs', {
+                  'age': c.retireAge,
+                }),
           trailing: ready
               ? FilledButton(
                   key: const Key('retire'),
                   onPressed: () => _confirm(context, ref),
-                  child: const Text('Retire'),
+                  child: Text(tr('Retire')),
                 )
-              : LockBadge(free ? 'Age ${c.retireAge}' : 'Not yet'),
+              : LockBadge(
+                  free ? tr('Age {age}', {'age': c.retireAge}) : tr('Not yet'),
+                ),
         ),
       ],
     );
@@ -479,21 +514,23 @@ class RetireRow extends ConsumerWidget {
     final sure = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Retire now?'),
+        title: Text(tr('Retire now?')),
         content: Text(
-          'This life ends here, on your own terms, with everything you '
-          'learned. Your next life starts with '
-          '${experienceBonus(stars, engine.config)}.',
+          tr(
+            'This life ends here, on your own terms, with everything you '
+            'learned. Your next life starts with {bonus}.',
+            {'bonus': experienceBonus(stars, engine.config)},
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => closeWindow(context, false),
-            child: const Text('Keep working'),
+            child: Text(tr('Keep working')),
           ),
           FilledButton(
             key: const Key('confirm-retire'),
             onPressed: () => closeWindow(context, true),
-            child: const Text('Retire'),
+            child: Text(tr('Retire')),
           ),
         ],
       ),
@@ -501,3 +538,9 @@ class RetireRow extends ConsumerWidget {
     if (sure == true) ref.read(gameControllerProvider.notifier).retire();
   }
 }
+
+/// 250 percent as `2.5`, the way the language writes it.
+String _times(int percent) => '${percent / 100}'.replaceFirst(
+  '.',
+  appLanguage == AppLanguage.russian ? ',' : '.',
+);

@@ -8,6 +8,7 @@ import '../../../domain/career.dart';
 import '../../../domain/upgrade.dart';
 import 'details_dialog.dart';
 import 'panel_row.dart';
+import '../../../l10n/tr.dart';
 
 /// Upgrades that raise the money earned per tap, each with its own price.
 class CareerTab extends ConsumerWidget {
@@ -76,22 +77,27 @@ class CareerTab extends ConsumerWidget {
         PanelCard(
           key: const Key('next-role'),
           title: next == null
-              ? 'Each one raises your level'
-              : 'Next role: ${next.name}',
-          note: next == null ? null : '${career.level - 1} of $levels upgrades',
+              ? tr('Each one raises your level')
+              : tr('Next role: {next}', {'next': tr(next.name)}),
+          note: next == null
+              ? null
+              : tr('{count} of {all} upgrades', {
+                  'count': career.level - 1,
+                  'all': levels!,
+                }),
           progress: next == null ? null : (career.level - 1) / levels!,
           children: [for (final u in counting) row(u)],
         ),
         if (extra.isNotEmpty)
           PanelCard(
-            title: 'More pay, no promotion',
+            title: tr('More pay, no promotion'),
             children: [for (final u in extra) row(u)],
           ),
         for (var r = roleIndex + 1; r < careerLadder.length; r++)
           if (wanted.any((u) => u.unlockRoleIndex == r))
             PanelCard(
               titleIcon: Icons.lock_rounded,
-              title: 'Opens at ${careerLadder[r].name}',
+              title: tr('Opens at {role}', {'role': tr(careerLadder[r].name)}),
               children: [
                 for (final u in wanted)
                   if (u.unlockRoleIndex == r) row(u),
@@ -99,7 +105,7 @@ class CareerTab extends ConsumerWidget {
             ),
         if (finished.isNotEmpty)
           PanelCard(
-            title: 'Finished',
+            title: tr('Finished'),
             note: '${finished.length}',
             children: [for (final u in finished) row(u)],
           ),
@@ -131,33 +137,39 @@ class _UpgradeRow extends ConsumerWidget {
       ),
     );
     final (icon, color) = look;
-    final role = careerLadder[upgrade.unlockRoleIndex].name;
+    final role = tr(careerLadder[upgrade.unlockRoleIndex].name);
     void details() => showDetails(context, (context, ref) {
       final s = ref.watch(gameControllerProvider);
       final open = engine.isUnlocked(s, upgrade);
-      final current = careerLadder[engine.roleIndex(s)].name;
+      final current = tr(careerLadder[engine.roleIndex(s)].name);
       return DetailsCard(
         icon: icon,
         color: color,
-        title: upgrade.name,
-        description: '${upgrade.description}.',
+        title: tr(upgrade.name),
+        description: '${tr(upgrade.description)}.',
         facts: [
-          ('Money per tap', '+${engine.upgradeRate(s, upgrade).format()}'),
+          (tr('Money per tap'), '+${engine.upgradeRate(s, upgrade).format()}'),
           (
-            'Owned',
+            tr('Owned'),
             '${s.upgradeLevel(upgrade.id)}'
-                '${upgrade.maxLevel == null ? '' : ' of ${upgrade.maxLevel}'}',
+                '${upgrade.maxLevel == null ? '' : tr(' of {maxLevel}', {'maxLevel': upgrade.maxLevel!})}',
           ),
           if (!engine.isUpgradeMaxed(s, upgrade.id))
-            ('Next one costs', engine.nextUpgradeCost(s, upgrade.id).format()),
-          ('Opens at', role),
+            (
+              tr('Next one costs'),
+              engine.nextUpgradeCost(s, upgrade.id).format(),
+            ),
+          (tr('Opens at'), role),
         ],
         note: !open
-            ? 'Opens when you become $role.'
+            ? tr('Opens when you become {role}.', {'role': role})
             : upgrade.unlockRoleIndex == engine.roleIndex(s)
-            ? 'Counts toward your next promotion.'
-            : 'Does not count toward promotion: only options that open at '
-                  '$current do.',
+            ? tr('Counts toward your next promotion.')
+            : tr(
+                'Does not count toward promotion: only options that open at '
+                '{current} do.',
+                {'current': current},
+              ),
         action: open && !engine.isUpgradeMaxed(s, upgrade.id)
             ? _BuyButton(upgrade: upgrade)
             : null,
@@ -170,8 +182,8 @@ class _UpgradeRow extends ConsumerWidget {
         icon: icon,
         color: color,
         dimmed: true,
-        title: upgrade.name,
-        subtitle: '+${rate.format()} per tap',
+        title: tr(upgrade.name),
+        subtitle: tr('+{rate} per tap', {'rate': rate.format()}),
         onTap: details,
       );
     }
@@ -180,16 +192,16 @@ class _UpgradeRow extends ConsumerWidget {
       key: Key('upgrade-${upgrade.id}'),
       icon: icon,
       color: color,
-      title: upgrade.name,
+      title: tr(upgrade.name),
       titleNote: upgrade.maxLevel != null
           ? '$level/${upgrade.maxLevel}'
           : level > 0
           ? '$level'
           : null,
-      subtitle: '+${rate.format()} per tap',
+      subtitle: tr('+{rate} per tap', {'rate': rate.format()}),
       onTap: details,
       trailing: upgrade.maxLevel != null && level >= upgrade.maxLevel!
-          ? const DoneBadge('Maxed')
+          ? DoneBadge(tr('Maxed'))
           : PriceButton.price(
               key: Key('buy-${upgrade.id}'),
               price: price,

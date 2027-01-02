@@ -11,6 +11,7 @@ import '../../../domain/game_engine.dart';
 import '../../../domain/game_state.dart';
 import '../../../domain/life.dart';
 import '../panel/details_dialog.dart';
+import '../../../l10n/tr.dart';
 
 /// Details windows of the three metrics, for the Life tab.
 enum LifeMetric { energy, happiness, health }
@@ -80,7 +81,7 @@ String signedPerWeek(int perDay) {
   final digits = week.abs() < 0.095 ? 2 : 1;
   final text = week.abs().toStringAsFixed(digits);
   if (double.parse(text) == 0) return '0';
-  return '${week > 0 ? '+' : '-'}$text';
+  return '${week > 0 ? '+' : '-'}${decimal(double.parse(text), digits)}';
 }
 
 /// A daily change shown per month of 30 days, where it is big enough to
@@ -90,7 +91,7 @@ String signedPerMonth(int perDay) => signed(perDay * 30);
 /// A change such as "+0.15" or "-0.30".
 String signed(int lifePoints) {
   final value = lifePoints / lifePoint;
-  return '${value >= 0 ? '+' : ''}${value.toStringAsFixed(2)}';
+  return '${value >= 0 ? '+' : ''}${decimal(value, 2)}';
 }
 
 DetailsCard energyDetails(BuildContext context, WidgetRef ref) {
@@ -105,35 +106,44 @@ DetailsCard energyDetails(BuildContext context, WidgetRef ref) {
   return DetailsCard(
     icon: Icons.bolt_rounded,
     color: energyColor,
-    title: 'Energy',
-    description:
-        'Each tap costs 1 energy. At 0 you are tired and taps pay half. '
-        'Running out also hurts happiness.',
+    title: tr('Energy'),
+    description: tr(
+      'Each tap costs 1 energy. At 0 you are tired and taps pay half. '
+      'Running out also hurts happiness.',
+    ),
     facts: [
       (
-        'Energy',
+        tr('Energy'),
         '${points(state.life.energy)} / ${points(engine.maxEnergy(state))}',
       ),
-      ('Refill', '${refill.toStringAsFixed(1)} a second'),
+      (tr('Refill'), tr('{refill} a second', {'refill': decimal(refill, 1)})),
       (
-        'Ran out today',
-        '${state.life.exhaustionsToday} '
-            '${state.life.exhaustionsToday == 1 ? 'time' : 'times'}',
+        tr('Ran out today'),
+        tr('{times} {times|time|times}', {
+          'times': state.life.exhaustionsToday,
+        }),
       ),
       if (engine.isNapping(state))
         (
-          'Asleep',
-          '${(state.life.napUntilMinute - state.elapsedMinutes) ~/ 60} h left',
+          tr('Asleep'),
+          tr('{hours} h left', {
+            'hours': (state.life.napUntilMinute - state.elapsedMinutes) ~/ 60,
+          }),
         ),
       if (engine.effectMinutesLeft(state, TimedEffectKind.refillSlower) > 0)
         (
-          'Coffee crash',
-          '${engine.effectMinutesLeft(state, TimedEffectKind.refillSlower) ~/ 60} h left',
+          tr('Coffee crash'),
+          tr('{hours} h left', {
+            'hours':
+                engine.effectMinutesLeft(state, TimedEffectKind.refillSlower) ~/
+                60,
+          }),
         ),
     ],
-    note:
-        'Better housing refills faster, unhappiness refills slower, and '
-        'every vacation refills it all.',
+    note: tr(
+      'Better housing refills faster, unhappiness refills slower, and every '
+      'vacation refills it all.',
+    ),
   );
 }
 
@@ -144,26 +154,43 @@ DetailsCard happinessDetails(BuildContext context, WidgetRef ref) {
   return DetailsCard(
     icon: Icons.sentiment_satisfied_rounded,
     color: happinessColor,
-    title: 'Happiness',
-    description:
-        'Below ${c.lowHappiness}, energy refills half as fast and taps earn '
-        '${100 - c.lowHappinessTapPercent}% less. Above ${c.highHappiness}, '
-        'taps earn ${c.highHappinessTapPercent - 100}% more.',
+    title: tr('Happiness'),
+    description: tr(
+      'Below {lowHappiness}, energy refills half as fast and taps earn '
+      '{less}% less. Above {highHappiness}, taps earn {more}% more.',
+      {
+        'lowHappiness': c.lowHappiness,
+        'less': 100 - c.lowHappinessTapPercent,
+        'highHappiness': c.highHappiness,
+        'more': c.highHappinessTapPercent - 100,
+      },
+    ),
     facts: [
-      ('Happiness', '${points(state.life.happiness)} / 100'),
-      ('Change now', '${signedPerWeek(state.life.happinessTrend)} a week'),
+      (tr('Happiness'), '${points(state.life.happiness)} / 100'),
       (
-        'From how you live',
-        '${signedPerMonth(engine.choicesHappinessPerDay(state))} a month',
+        tr('Change now'),
+        tr('{change} a week', {
+          'change': signedPerWeek(state.life.happinessTrend),
+        }),
       ),
-      ('Tap income now', '${engine.happinessTapPercent(state)}%'),
+      (
+        tr('From how you live'),
+        tr('{change} a month', {
+          'change': signedPerMonth(engine.choicesHappinessPerDay(state)),
+        }),
+      ),
+      (tr('Tap income now'), '${engine.happinessTapPercent(state)}%'),
     ],
-    note:
-        'A month of growing richer adds '
-        '${signedPerMonth(c.goodDayHappiness)}, a month of growing poorer '
-        'takes it away. A month in debt costs '
-        '${signedPerMonth(-c.debtHappiness)}, and running out of energy '
-        'every day ${signedPerMonth(-c.exhaustionHappiness)}.',
+    note: tr(
+      'A month of growing richer adds {richer}, a month of growing poorer '
+      'takes it away. A month in debt costs {debt}, and running out of '
+      'energy every day {tired}.',
+      {
+        'richer': signedPerMonth(c.goodDayHappiness),
+        'debt': signedPerMonth(-c.debtHappiness),
+        'tired': signedPerMonth(-c.exhaustionHappiness),
+      },
+    ),
   );
 }
 
@@ -173,19 +200,27 @@ DetailsCard healthDetails(BuildContext context, WidgetRef ref) {
   return DetailsCard(
     icon: Icons.favorite_rounded,
     color: healthColor,
-    title: 'Health',
-    description:
-        'Health falls with age, faster after 50, 65 and 75. When it '
-        'reaches 0, your life ends.',
+    title: tr('Health'),
+    description: tr(
+      'Health falls with age, faster after 50, 65 and 75. When it reaches 0, '
+      'your life ends.',
+    ),
     facts: [
-      ('Health', '${points(state.life.health)} / 100'),
+      (tr('Health'), '${points(state.life.health)} / 100'),
       (
-        'Change now',
-        '${signedPerWeek(-engine.healthLossPerDay(state))} a week',
+        tr('Change now'),
+        tr('{change} a week', {
+          'change': signedPerWeek(-engine.healthLossPerDay(state)),
+        }),
       ),
-      ('Age', '${engine.ageYears(state)}'),
+      (tr('Age'), '${engine.ageYears(state)}'),
       if (engine.boosterHealthSlowerPercent(state) > 0)
-        ('Boosters', '${engine.boosterHealthSlowerPercent(state)}% slower'),
+        (
+          tr('Boosters'),
+          tr('{percent}% slower', {
+            'percent': engine.boosterHealthSlowerPercent(state),
+          }),
+        ),
     ],
     note: healthNote(engine, state),
   );
@@ -194,12 +229,12 @@ DetailsCard healthDetails(BuildContext context, WidgetRef ref) {
 /// What speeds up health loss right now.
 String healthNote(GameEngine engine, GameState state) {
   final parts = [
-    'Better food and health care slow the decline.',
-    if (state.balance.isNegative) 'Debt makes health fall twice as fast.',
+    tr('Better food and health care slow the decline.'),
+    if (state.balance.isNegative) tr('Debt makes health fall twice as fast.'),
     if (state.life.happiness < engine.config.lowHappiness * lifePoint)
-      'Being unhappy makes it fall faster too.',
+      tr('Being unhappy makes it fall faster too.'),
     if (state.life.health < 40 * lifePoint)
-      'Low health makes health care pricier and lowers max energy.',
+      tr('Low health makes health care pricier and lowers max energy.'),
   ];
   return parts.join(' ');
 }

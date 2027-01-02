@@ -11,6 +11,7 @@ import 'hard_times_story.dart';
 import 'scenario_picker.dart';
 import 'tips.dart';
 import 'widgets/confetti.dart';
+import '../../l10n/tr.dart';
 
 /// Whether the welcome message for a brand-new game is showing.
 class WelcomeNotifier extends Notifier<bool> {
@@ -47,16 +48,20 @@ const String newRulesNote =
 
 /// What the experience worth [stars] gives per tap.
 String experiencePerTap(int stars, GameConfig config) =>
-    '+${stars * config.tapPercentPerStar}% per tap';
+    tr('+{percent}% per tap', {'percent': stars * config.tapPercentPerStar});
 
 /// All that the experience worth [stars] gives to a new life.
 String experienceBonus(int stars, GameConfig config) =>
-    '${experiencePerTap(stars, config)} and an extra '
-    '${config.cashPerStar.times(stars).formatCompact()}';
+    tr('{perTap} and an extra {money}', {
+      'perTap': experiencePerTap(stars, config),
+      'money': config.cashPerStar.times(stars).formatCompact(),
+    });
 
 /// What the [stars] from earlier lives bring to a new one.
-String legacyNote(int stars, GameConfig config) =>
-    'Experience from past lives: ${experienceBonus(stars, config)}.';
+String legacyNote(int stars, GameConfig config) => tr(
+  'Experience from past lives: {bonus}.',
+  {'bonus': experienceBonus(stars, config)},
+);
 
 /// What a new life opens with: first the choice of scenario, then its
 /// story.
@@ -168,7 +173,7 @@ class _WelcomeStoryState extends ConsumerState<WelcomeStory>
                               ),
                               const SizedBox(height: 16),
                               Text(
-                                scenario.name,
+                                tr(scenario.name),
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(
                                   fontSize: 24,
@@ -177,11 +182,14 @@ class _WelcomeStoryState extends ConsumerState<WelcomeStory>
                               ),
                               const SizedBox(height: 12),
                               if (replaced) ...[
-                                const Text(
-                                  newRulesNote,
-                                  key: Key('new-rules'),
+                                Text(
+                                  tr(newRulesNote),
+                                  key: const Key('new-rules'),
                                   textAlign: TextAlign.center,
-                                  style: TextStyle(fontSize: 15, height: 1.35),
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    height: 1.35,
+                                  ),
                                 ),
                                 const SizedBox(height: 12),
                               ],
@@ -226,7 +234,7 @@ class _WelcomeStoryState extends ConsumerState<WelcomeStory>
                           onPressed: () =>
                               ref.read(welcomeProvider.notifier).dismiss(),
                           child: Text(
-                            scenario.startLabel,
+                            tr(scenario.startLabel),
                             style: const TextStyle(fontSize: 18),
                           ),
                         ),
@@ -236,7 +244,7 @@ class _WelcomeStoryState extends ConsumerState<WelcomeStory>
                         onPressed: () => ref
                             .read(gameControllerProvider.notifier)
                             .chooseScenario(null),
-                        child: const Text('Choose another life'),
+                        child: Text(tr('Choose another life')),
                       ),
                     ],
                   ),

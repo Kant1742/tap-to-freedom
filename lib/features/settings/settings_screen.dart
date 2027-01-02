@@ -13,6 +13,7 @@ import '../../application/store.dart';
 import '../../application/tap_sound.dart';
 import '../play/tap_sound_window.dart';
 import '../play/welcome.dart';
+import '../../l10n/tr.dart';
 
 /// What the play screen should do after Settings closes.
 enum SettingsResult { showTips }
@@ -31,31 +32,45 @@ class SettingsScreen extends ConsumerWidget {
     final ads = ref.watch(adControllerProvider);
     final store = ref.watch(storeControllerProvider);
     final storeName = Theme.of(context).platform == TargetPlatform.iOS
-        ? 'the App Store'
-        : 'Google Play';
+        ? tr('the App Store')
+        : tr('Google Play');
     final web = ref.watch(webVersionProvider);
     final hasStore = ref.watch(storeProvider);
     final version = ref.watch(appVersionProvider).value;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: Text(tr('Settings'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
-          const _Header('Sound and feel'),
+          _Header(tr('Language')),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+            child: SegmentedButton<AppLanguage>(
+              key: const Key('setting-language'),
+              segments: [
+                for (final language in AppLanguage.values)
+                  ButtonSegment(value: language, label: Text(language.label)),
+              ],
+              selected: {ref.watch(languageProvider)},
+              onSelectionChanged: (chosen) =>
+                  controller.setLanguage(chosen.first),
+            ),
+          ),
+          _Header(tr('Sound and feel')),
           SwitchListTile(
             key: const Key('setting-sound'),
             secondary: const Icon(Icons.volume_up_rounded),
-            title: const Text('Sound'),
-            subtitle: const Text('Taps, fanfares and other effects'),
+            title: Text(tr('Sound')),
+            subtitle: Text(tr('Taps, fanfares and other effects')),
             value: settings.sound,
             onChanged: controller.setSound,
           ),
           ListTile(
             key: const Key('setting-tap-sound'),
             leading: const Icon(Icons.music_note_rounded),
-            title: const Text('Tap sound'),
-            subtitle: Text((settings.tapSound ?? TapSound.original).label),
+            title: Text(tr('Tap sound')),
+            subtitle: Text(tr((settings.tapSound ?? TapSound.original).label)),
             trailing: const Icon(Icons.chevron_right_rounded),
             enabled: settings.sound,
             onTap: () => showTapSoundDialog(context),
@@ -65,21 +80,21 @@ class SettingsScreen extends ConsumerWidget {
             SwitchListTile(
               key: const Key('setting-vibration'),
               secondary: const Icon(Icons.vibration_rounded),
-              title: const Text('Vibration'),
-              subtitle: const Text('A buzz when you tap, get promoted or win'),
+              title: Text(tr('Vibration')),
+              subtitle: Text(tr('A buzz when you tap, get promoted or win')),
               value: settings.vibration,
               onChanged: controller.setVibration,
             ),
           if (hasStore) ...[
-            const _Header('Ads and purchases'),
+            _Header(tr('Ads and purchases')),
             ListTile(
               key: const Key('setting-ad-privacy'),
               leading: const Icon(Icons.privacy_tip_rounded),
-              title: const Text('Ad privacy'),
+              title: Text(tr('Ad privacy')),
               subtitle: Text(
                 ads.privacyOptions
-                    ? 'Choose whether ads may use your data'
-                    : 'Ads are not available on this device',
+                    ? tr('Choose whether ads may use your data')
+                    : tr('Ads are not available on this device'),
               ),
               enabled: ads.privacyOptions,
               onTap: ref.read(adControllerProvider.notifier).showPrivacyOptions,
@@ -87,22 +102,24 @@ class SettingsScreen extends ConsumerWidget {
             ListTile(
               key: const Key('setting-restore'),
               leading: const Icon(Icons.restore_rounded),
-              title: const Text('Restore purchases'),
+              title: Text(tr('Restore purchases')),
               subtitle: Text(
                 store.status == StoreStatus.ready
                     ? store.message ??
-                          'Get back items you bought before, for free'
-                    : 'Opens once the app is in $storeName',
+                          tr('Get back items you bought before, for free')
+                    : tr('Opens once the app is in {store}', {
+                        'store': storeName,
+                      }),
               ),
               enabled: store.status == StoreStatus.ready,
               onTap: ref.read(storeControllerProvider.notifier).restore,
             ),
           ],
-          const _Header('Game'),
+          _Header(tr('Game')),
           ListTile(
             key: const Key('setting-tips'),
             leading: const Icon(Icons.lightbulb_rounded),
-            title: const Text('Show the tips again'),
+            title: Text(tr('Show the tips again')),
             onTap: () => closeWindow(context, SettingsResult.showTips),
           ),
           ListTile(
@@ -111,40 +128,45 @@ class SettingsScreen extends ConsumerWidget {
               Icons.restart_alt_rounded,
               color: Theme.of(context).colorScheme.error,
             ),
-            title: const Text('Start a new life'),
+            title: Text(tr('Start a new life')),
             subtitle: Text(
-              'End this life and choose a new one. '
-              '${hasStore ? 'Settings and purchases stay.' : 'Settings stay.'}',
+              hasStore
+                  ? tr(
+                      'End this life and choose a new one. Settings and '
+                      'purchases stay.',
+                    )
+                  : tr('End this life and choose a new one. Settings stay.'),
             ),
             onTap: () => _confirmNewLife(context, ref),
           ),
-          const _Header('About'),
+          _Header(tr('About')),
           ListTile(
             leading: const Icon(Icons.info_rounded),
             title: const Text(TapToFreedomApp.title),
             subtitle: Text(version ?? ''),
           ),
-          const ListTile(
-            leading: Icon(Icons.favorite_rounded),
-            title: Text('Credits'),
+          ListTile(
+            leading: const Icon(Icons.favorite_rounded),
+            title: Text(tr('Credits')),
             subtitle: Text(
-              'Game, art and sounds made for Tap to Freedom. '
-              'Font: Nunito by Vernon Adams and others (SIL Open Font '
-              'License). Market history: Robert Shiller\'s U.S. stock, '
-              'bond and price data.',
+              tr(
+                'Game, art and sounds made for Tap to Freedom. Font: Nunito '
+                'by Vernon Adams and others (SIL Open Font License). Market '
+                'history: Robert Shiller\'s U.S. stock, bond and price data.',
+              ),
             ),
           ),
           ListTile(
             key: const Key('setting-privacy-policy'),
             leading: const Icon(Icons.policy_rounded),
-            title: const Text('Privacy policy'),
-            subtitle: const Text('Opens in your browser'),
+            title: Text(tr('Privacy policy')),
+            subtitle: Text(tr('Opens in your browser')),
             onTap: () => _openPrivacyPolicy(context, ref),
           ),
           ListTile(
             key: const Key('setting-licenses'),
             leading: const Icon(Icons.description_rounded),
-            title: const Text('Open-source licenses'),
+            title: Text(tr('Open-source licenses')),
             onTap: () => showLicensePage(
               context: context,
               applicationName: TapToFreedomApp.title,
@@ -159,25 +181,29 @@ class SettingsScreen extends ConsumerWidget {
   Future<void> _openPrivacyPolicy(BuildContext context, WidgetRef ref) async {
     final opened = await ref.read(openLinkProvider)(privacyPolicyUrl);
     if (opened || !context.mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('Could not open $privacyPolicyUrl')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(tr('Could not open {link}', {'link': privacyPolicyUrl})),
+      ),
+    );
   }
 
   Future<void> _confirmNewLife(BuildContext context, WidgetRef ref) async {
     final sure = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Start a new life?'),
-        content: const Text(
-          'Your money, career, investments and stats in this life will be '
-          'gone for good. Achievements start over too. Only a life that '
-          'reached its end gives experience to the next one.',
+        title: Text(tr('Start a new life?')),
+        content: Text(
+          tr(
+            'Your money, career, investments and stats in this life will be '
+            'gone for good. Achievements start over too. Only a life that '
+            'reached its end gives experience to the next one.',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => closeWindow(context, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             key: const Key('confirm-new-life'),
@@ -186,7 +212,7 @@ class SettingsScreen extends ConsumerWidget {
               foregroundColor: Theme.of(context).colorScheme.onError,
             ),
             onPressed: () => closeWindow(context, true),
-            child: const Text('Start over'),
+            child: Text(tr('Start over')),
           ),
         ],
       ),

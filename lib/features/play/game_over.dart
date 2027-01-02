@@ -10,6 +10,7 @@ import '../../domain/story_rules.dart';
 import '../share/share_life.dart';
 import 'panel/profile_tab.dart';
 import 'welcome.dart';
+import '../../l10n/tr.dart';
 
 /// Covers the game when the life is over, and says why: a short look back,
 /// every stat one swipe away, and a way to start a new life.
@@ -40,62 +41,66 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
     final (icon, title, reason) = switch (null) {
       _ when retired && !engine.isFree(state) => (
         Icons.beach_access_rounded,
-        'You retired',
-        'You worked long enough. Now others can.',
+        tr('You retired'),
+        tr('You worked long enough. Now others can.'),
       ),
       _ when retired => (
         Icons.beach_access_rounded,
-        'You are free',
-        'You retired on your own terms.',
+        tr('You are free'),
+        tr('You retired on your own terms.'),
       ),
       _ when flags.contains(prisonFlag) => (
         Icons.gavel_rounded,
-        'You went to prison',
-        'You were in debt for too long.',
+        tr('You went to prison'),
+        tr('You were in debt for too long.'),
       ),
       _ when flags.contains(outOfTimeFlag) => (
         Icons.hourglass_bottom_rounded,
-        'Out of time',
-        'You did not reach your goal before age '
-            '${engine.scenarioOf(state).beforeAge}.',
+        tr('Out of time'),
+        tr('You did not reach your goal before age {age}.', {
+          'age': engine.scenarioOf(state).beforeAge!,
+        }),
       ),
       _ when flags.contains(fallenFlag) => (
         Icons.local_florist_rounded,
-        'Your life has ended',
-        'You did not come back from the front.',
+        tr('Your life has ended'),
+        tr('You did not come back from the front.'),
       ),
       _ => (
         Icons.local_florist_rounded,
-        'Your life has ended',
-        'Your health ran out.',
+        tr('Your life has ended'),
+        tr('Your health ran out.'),
       ),
     };
     final nextStars = engine.starsForNextLife(state);
     final years = engine.yearsLived(state).floor();
     final scenario = engine.scenarioOf(state);
     final summary = [
-      ('Scenario', scenario.name),
+      (tr('Scenario'), tr(scenario.name)),
       if (scenario.hasGoal)
         (
-          'Goal',
+          tr('Goal'),
           switch (state.story.goalStatus) {
-            GoalStatus.reached => 'Reached!',
-            _ => 'Not reached',
+            GoalStatus.reached => tr('Reached!'),
+            _ => tr('Not reached'),
           },
         ),
-      ('Age', '${engine.ageYears(state)}'),
-      ('Years lived', '$years'),
-      ('Job', engine.career(state).title),
-      ('Net worth', engine.netWorth(state).format()),
-      ('Earned by working', state.stats.workEarned.format()),
+      (tr('Age'), '${engine.ageYears(state)}'),
+      (tr('Years lived'), '$years'),
+      (tr('Job'), engine.career(state).title),
+      (tr('Net worth'), engine.netWorth(state).format()),
+      (tr('Earned by working'), state.stats.workEarned.format()),
       (
-        'Achievements',
-        '${engine.reachedAchievements(state)} of ${engine.achievements.length}',
+        tr('Achievements'),
+        tr('{count} of {total}', {
+          'count': engine.reachedAchievements(state),
+          'total': engine.achievements.length,
+        }),
       ),
     ];
     final pages = <(String, List<Widget>)>[
       (
-        'Summary',
+        tr('Summary'),
         [
           for (final (label, value) in summary)
             Padding(
@@ -113,7 +118,7 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
         ],
       ),
       (
-        'Experience from this life',
+        tr('Experience from this life'),
         [
           for (final (label, count) in engine.lifeStars(state))
             Padding(
@@ -130,9 +135,16 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
             ),
           const SizedBox(height: 8),
           Text(
-            'Experience adds up from life to life, up to '
-            '${experienceBonus(engine.config.maxLegacyStars, engine.config)} '
-            'at the start.',
+            tr(
+              'Experience adds up from life to life, up to {bonus} at the '
+              'start.',
+              {
+                'bonus': experienceBonus(
+                  engine.config.maxLegacyStars,
+                  engine.config,
+                ),
+              },
+            ),
             textAlign: TextAlign.center,
             style: text.bodySmall,
           ),
@@ -167,7 +179,9 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '$reason Swipe to see how this life went.',
+                      tr('{reason} Swipe to see how this life went.', {
+                        'reason': reason,
+                      }),
                       textAlign: TextAlign.center,
                       style: text.bodyMedium,
                     ),
@@ -223,8 +237,9 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
                     const SizedBox(height: 12),
                     if (nextStars > 0) ...[
                       Text(
-                        'Your next life starts with '
-                        '${experienceBonus(nextStars, engine.config)}.',
+                        tr('Your next life starts with {bonus}.', {
+                          'bonus': experienceBonus(nextStars, engine.config),
+                        }),
                         key: const Key('next-life-bonus'),
                         textAlign: TextAlign.center,
                         style: text.bodyMedium?.copyWith(
@@ -237,14 +252,14 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
                       key: const Key('share-life'),
                       onPressed: () => showShareLife(context),
                       icon: const Icon(Icons.ios_share_rounded, size: 18),
-                      label: const Text('Share this life'),
+                      label: Text(tr('Share this life')),
                     ),
                     const SizedBox(height: 6),
                     FilledButton(
                       key: const Key('new-life'),
                       onPressed: () =>
                           ref.read(welcomeProvider.notifier).startNewLife(),
-                      child: const Text('Start a new life'),
+                      child: Text(tr('Start a new life')),
                     ),
                   ],
                 ),

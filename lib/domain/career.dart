@@ -1,3 +1,5 @@
+import '../l10n/tr.dart';
+
 /// A step on the career ladder, such as Junior, with how many levels it has.
 final class CareerRole {
   const CareerRole(this.name, this.levels);
@@ -29,7 +31,7 @@ final class CareerPosition {
   final int? upgradesToNextRole;
 
   /// For example `Trainee-03` or `Executive-1132`.
-  String get title => '${role.name}-${level.toString().padLeft(2, '0')}';
+  String get title => '${tr(role.name)}-${level.toString().padLeft(2, '0')}';
 
   @override
   bool operator ==(Object other) =>

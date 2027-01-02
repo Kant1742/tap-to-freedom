@@ -13,6 +13,7 @@ import '../../../application/settings.dart';
 import '../../../application/tap_sound.dart';
 import '../../../domain/scenario_rules.dart';
 import '../work_feedback.dart';
+import '../../../l10n/tr.dart';
 
 /// Makes [child] a place to work, such as the whole top area with the money
 /// tiles and the person: a tap anywhere on it earns money, except on a
@@ -102,11 +103,13 @@ void work(WidgetRef ref, Offset globalPosition) {
   final state = ref.read(gameControllerProvider);
   if (state.isOver) return;
   if (engine.isCalledUp(state)) {
-    ref.read(workFeedbackProvider).noWork(globalPosition, 'Read the letter');
+    ref
+        .read(workFeedbackProvider)
+        .noWork(globalPosition, tr('Read the letter'));
     return;
   }
   if (engine.isNapping(state)) {
-    ref.read(workFeedbackProvider).noWork(globalPosition, 'Asleep');
+    ref.read(workFeedbackProvider).noWork(globalPosition, tr('Asleep'));
     return;
   }
   final earned = engine.tapPay(state);

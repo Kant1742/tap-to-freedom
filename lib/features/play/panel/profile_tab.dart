@@ -19,6 +19,7 @@ import '../welcome.dart';
 import '../widgets/tap_field.dart';
 import 'details_dialog.dart';
 import 'panel_row.dart';
+import '../../../l10n/tr.dart';
 
 /// Everything about this life so far in numbers. Looking at them is no break
 /// from work: a tap anywhere but on a button earns money.
@@ -42,35 +43,36 @@ class ProfileTab extends ConsumerWidget {
                   key: const Key('scenario'),
                   icon: icon,
                   color: color,
-                  title: scenario.name,
+                  title: tr(scenario.name),
                   subtitle: scenario.hasGoal
                       ? '${engine.goalProgress(state)} · ${scenario.goalText}'
-                      : scenario.goal,
+                      : tr(scenario.goal),
                   onTap: () => showDetails(context, (context, ref) {
                     final s = ref.watch(gameControllerProvider);
                     final hard = engine.conditionsOf(s);
                     return DetailsCard(
                       icon: icon,
                       color: color,
-                      title: scenario.name,
-                      flavor: scenario.tagline,
+                      title: tr(scenario.name),
+                      flavor: tr(scenario.tagline),
                       description: scenario.hasGoal
-                          ? '${scenario.goalText}.${engine.goalDaysLeft(s) == null ? '' : ' If you miss it, this life is over.'}'
-                          : '${scenario.goal}.',
+                          ? '${scenario.goalText}.${engine.goalDaysLeft(s) == null ? '' : tr(' If you miss it, this life is over.')}'
+                          : '${tr(scenario.goal)}.',
                       facts: [
-                        if (scenario.hasGoal) ('Goal', engine.goalProgress(s)),
+                        if (scenario.hasGoal)
+                          (tr('Goal'), engine.goalProgress(s)),
                         if (engine.goalDaysLeft(s) case final days?)
-                          ('Time left', '$days days'),
+                          (tr('Time left'), tr('{days} days', {'days': days})),
                         if (scenario.hasGoal)
                           (
-                            'Reward',
+                            tr('Reward'),
                             experiencePerTap(scenario.stars, engine.config),
                           ),
                       ],
                       note: hard.notes.isNotEmpty
-                          ? hard.notes.join('\n')
+                          ? hard.notes.map(tr).join('\n')
                           : scenario.isHard
-                          ? 'The hard times are behind you.'
+                          ? tr('The hard times are behind you.')
                           : null,
                     );
                   }),
@@ -81,7 +83,7 @@ class ProfileTab extends ConsumerWidget {
                   key: const Key('place'),
                   icon: Icons.signpost_rounded,
                   color: const Color(0xFF0369A1),
-                  title: place.name,
+                  title: tr(place.name),
                   subtitle: [for (final (line, _) in place.effects) line]
                       .join(' · '),
                 ),
@@ -104,7 +106,7 @@ class SettingsButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => IconButton(
     key: const Key('open-settings'),
-    tooltip: 'Settings',
+    tooltip: tr('Settings'),
     onPressed: () => _openSettings(context, ref),
     icon: const Icon(Icons.settings_rounded),
   );
@@ -140,124 +142,143 @@ List<(String, List<Widget>)> profileSections(
       state.deposit -
       businesses -
       deal;
-  String count(int n) => _grouped(n);
+  String count(int n) => grouped(n);
   const income = Color(0xFF16A34A);
   const spending = Color(0xFFDB2777);
   const wealth = Color(0xFF0284C7);
 
   return [
     (
-      'Wealth',
+      tr('Wealth'),
       [
         _Bars(
           color: wealth,
-          empty: 'Nothing saved yet.',
+          empty: tr('Nothing saved yet.'),
           values: [
-            ('Cash', state.balance),
-            ('In the bank', state.deposit),
-            ('Investments', invested),
-            ('Businesses', businesses),
-            ('In a deal', deal),
+            (tr('Cash'), state.balance),
+            (tr('In the bank'), state.deposit),
+            (tr('Investments'), invested),
+            (tr('Businesses'), businesses),
+            (tr('In a deal'), deal),
           ],
         ),
-        _Result('Deals, won or lost', story.dealProfit),
-        _Result('Life events, won or lost', story.eventMoney),
-        _Result('Investments sold', s.investmentGains),
+        _Result(tr('Deals, won or lost'), story.dealProfit),
+        _Result(tr('Life events, won or lost'), story.eventMoney),
+        _Result(tr('Investments sold'), s.investmentGains),
       ],
     ),
     (
-      'Income by source',
+      tr('Income by source'),
       [
         _Bars(
           color: income,
-          empty: 'Nothing earned yet.',
+          empty: tr('Nothing earned yet.'),
           values: [
-            ('Work', s.workEarned),
-            ('Gigs', s.gigEarned),
-            ('Projects', story.projectEarned),
-            ('Your team', story.teamEarned),
-            ('Businesses', story.businessEarned),
-            ('Bank interest', s.interestEarned),
-            ('Dividends and bonds', s.investmentIncome),
-            ('Perks', s.storeCash),
+            (tr('Work'), s.workEarned),
+            (tr('Gigs'), s.gigEarned),
+            (tr('Projects'), story.projectEarned),
+            (tr('Your team'), story.teamEarned),
+            (tr('Businesses'), story.businessEarned),
+            (tr('Bank interest'), s.interestEarned),
+            (tr('Dividends and bonds'), s.investmentIncome),
+            (tr('Perks'), s.storeCash),
           ],
         ),
       ],
     ),
     (
-      'Spending',
+      tr('Spending'),
       [
         _Bars(
           color: spending,
-          empty: 'Nothing spent yet.',
+          empty: tr('Nothing spent yet.'),
           values: [
-            ('Living costs', s.livingPaid),
-            ('Career upgrades', s.upgradeSpent),
-            ('Tools', s.itemSpent),
-            ('Skills', s.skillSpent),
-            ('Boosts', s.boostSpent),
-            ('Team, businesses, dreams', story.ventureSpent),
-            ('Trading fees', s.feesPaid),
+            (tr('Living costs'), s.livingPaid),
+            (tr('Career upgrades'), s.upgradeSpent),
+            (tr('Tools'), s.itemSpent),
+            (tr('Skills'), s.skillSpent),
+            (tr('Boosts'), s.boostSpent),
+            (tr('Team, businesses, dreams'), story.ventureSpent),
+            (tr('Trading fees'), s.feesPaid),
           ],
         ),
       ],
     ),
     (
-      'Work',
+      tr('Work'),
       [
         _Tiles([
-          ('Taps', count(s.taps), const Key('stat-taps')),
-          ('Per tap now', _perTap(engine.ratePerClick(state)), null),
-          ('Upgrades', count(state.upgradesBought), null),
-          ('Gigs done', count(s.gigs), null),
-          ('Projects done', count(story.projectsDone), null),
+          (tr('Taps'), count(s.taps), const Key('stat-taps')),
+          (tr('Per tap now'), _perTap(engine.ratePerClick(state)), null),
+          (tr('Upgrades'), count(state.upgradesBought), null),
+          (tr('Gigs done'), count(s.gigs), null),
+          (tr('Projects done'), count(story.projectsDone), null),
           (
-            'Skill levels',
+            tr('Skill levels'),
             count(state.skills.values.fold(0, (a, b) => a + b)),
             null,
           ),
           (
-            'Team',
-            '${owned(VentureGroup.team)} of ${all(VentureGroup.team)}',
+            tr('Team'),
+            tr('{count} of {all}', {
+              'count': owned(VentureGroup.team),
+              'all': all(VentureGroup.team),
+            }),
             null,
           ),
           (
-            'Tools',
-            '${state.items.length} of ${engine.config.items.length}',
+            tr('Tools'),
+            tr('{count} of {all}', {
+              'count': state.items.length,
+              'all': engine.config.items.length,
+            }),
             null,
           ),
           (
-            'Businesses',
-            '${owned(VentureGroup.business)} of ${all(VentureGroup.business)}',
+            tr('Businesses'),
+            tr('{count} of {all}', {
+              'count': owned(VentureGroup.business),
+              'all': all(VentureGroup.business),
+            }),
             null,
           ),
         ]),
       ],
     ),
     (
-      'Life',
+      tr('Life'),
       [
         _Tiles([
-          ('Age', '${engine.ageYears(state)}', null),
-          ('Years lived', count(engine.yearsLived(state).floor()), null),
-          ('Job', engine.career(state).title, null),
-          ('Health', '${state.life.health ~/ lifePoint} / 100', null),
-          ('Happiness', '${state.life.happiness ~/ lifePoint} / 100', null),
-          ('Out of energy', '${count(s.exhaustions)}x', null),
+          (tr('Age'), '${engine.ageYears(state)}', null),
+          (tr('Years lived'), count(engine.yearsLived(state).floor()), null),
+          (tr('Job'), engine.career(state).title, null),
+          (tr('Health'), '${state.life.health ~/ lifePoint} / 100', null),
+          (tr('Happiness'), '${state.life.happiness ~/ lifePoint} / 100', null),
           (
-            'Dreams',
-            '${owned(VentureGroup.dream)} of ${all(VentureGroup.dream)}',
+            tr('Out of energy'),
+            tr('{count}x', {'count': count(s.exhaustions)}),
             null,
           ),
-          ('Life events', count(story.eventLog.length), null),
           (
-            'Achievements',
-            '${engine.reachedAchievements(state)} of ${engine.achievements.length}',
+            tr('Dreams'),
+            tr('{count} of {all}', {
+              'count': owned(VentureGroup.dream),
+              'all': all(VentureGroup.dream),
+            }),
+            null,
+          ),
+          (tr('Life events'), count(story.eventLog.length), null),
+          (
+            tr('Achievements'),
+            tr('{count} of {all}', {
+              'count': engine.reachedAchievements(state),
+              'all': engine.achievements.length,
+            }),
             null,
           ),
           if (story.legacyStars > 0)
             (
-              'Past-life experience',
+              tr('Past-life experience'),
               experiencePerTap(story.legacyStars, engine.config),
               null,
             ),
@@ -265,22 +286,22 @@ List<(String, List<Widget>)> profileSections(
       ],
     ),
     (
-      'Economy',
+      tr('Economy'),
       [
         _Tiles([
           (
-            'Inflation',
-            '${(engine.inflationBp(state) / 100).toStringAsFixed(1)}%',
+            tr('Inflation'),
+            '${decimal(engine.inflationBp(state) / 100, 1)}%',
             null,
           ),
           (
-            'Prices since start',
-            '${state.economy.priceFactor.toStringAsFixed(2)}x',
+            tr('Prices since start'),
+            tr('{count}x', {'count': decimal(state.economy.priceFactor, 2)}),
             null,
           ),
           (
-            'Bank interest',
-            '${(engine.bankRateBp(state) / 100).toStringAsFixed(1)}%',
+            tr('Bank interest'),
+            '${decimal(engine.bankRateBp(state) / 100, 1)}%',
             null,
           ),
         ]),
@@ -292,16 +313,6 @@ List<(String, List<Widget>)> profileSections(
 /// Small pay with its cents, like the tile at the top; big pay in short.
 String _perTap(Money rate) =>
     rate < const Money.dollars(1000) ? rate.format() : rate.formatCompact();
-
-String _grouped(int n) {
-  final digits = n.toString();
-  final out = StringBuffer();
-  for (var i = 0; i < digits.length; i++) {
-    if (i > 0 && (digits.length - i) % 3 == 0) out.write(',');
-    out.write(digits[i]);
-  }
-  return out.toString();
-}
 
 /// The headline of the stats: net worth, and what came in and went out.
 class _NetWorthCard extends StatelessWidget {
@@ -352,9 +363,9 @@ class _NetWorthCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Net worth',
-            style: TextStyle(
+          Text(
+            tr('Net worth'),
+            style: const TextStyle(
               color: Colors.white,
               fontSize: 13,
               fontWeight: FontWeight.w700,
@@ -374,9 +385,9 @@ class _NetWorthCard extends StatelessWidget {
           const SizedBox(height: 4),
           Row(
             children: [
-              small('Earned', state.earned + state.stats.storeCash),
-              small('Spent', spent),
-              small('Most cash', s.peakBalance),
+              small(tr('Earned'), state.earned + state.stats.storeCash),
+              small(tr('Spent'), spent),
+              small(tr('Most cash'), s.peakBalance),
             ],
           ),
         ],
@@ -419,7 +430,7 @@ class _SectionCard extends StatelessWidget {
               Icon(icon, color: color, size: 20),
               const SizedBox(width: 8),
               Text(
-                title,
+                tr(title),
                 style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w900,

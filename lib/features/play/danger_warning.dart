@@ -7,6 +7,7 @@ import '../../application/game_controller.dart';
 import '../../domain/game_engine.dart';
 import '../../domain/scenario_rules.dart';
 import 'news_window.dart';
+import '../../l10n/tr.dart';
 
 /// Warns that staying in debt ends in a forced sale, or in prison for someone
 /// who does not own enough, and says what helps.
@@ -23,40 +24,41 @@ class DebtWarning extends ConsumerWidget {
       key: const Key('debt-warning'),
       tone: NewsTone.danger,
       mood: NewsMood.worried,
-      speech: 'They want their money back!',
-      title: 'Debt collectors',
+      speech: tr('They want their money back!'),
+      title: tr('Debt collectors'),
       facts: [
         (
           icon: Icons.credit_card_off_rounded,
           color: AppTheme.loss,
-          label: 'You owe',
+          label: tr('You owe'),
           value: (-state.balance).format(),
           valueColor: AppTheme.loss,
         ),
         (
           icon: Icons.schedule_rounded,
           color: const Color(0xFFF97316),
-          label: 'Pay it back',
-          value: 'within $days days',
+          label: tr('Pay it back'),
+          value: tr('within {days} days', {'days': days}),
           valueColor: null,
         ),
         (
           icon: Icons.gavel_rounded,
           color: const Color(0xFF64748B),
-          label: 'Or else',
+          label: tr('Or else'),
           value: sale
-              ? 'All you own is sold, plus a '
-                    '${engine.config.debtFinePercent}% fine'
-              : 'Prison, and this life is over',
+              ? tr('All you own is sold, plus a {percent}% fine', {
+                  'percent': engine.config.debtFinePercent,
+                })
+              : tr('Prison, and this life is over'),
           valueColor: null,
         ),
       ],
       note: sale
-          ? 'Selling something yourself is cheaper: no fine.'
-          : 'Keep working, do a gig, sell investments or spend less.',
+          ? tr('Selling something yourself is cheaper: no fine.')
+          : tr('Keep working, do a gig, sell investments or spend less.'),
       button: FilledButton(
         onPressed: () => closeWindow(context),
-        child: const Text('I will pay'),
+        child: Text(tr('I will pay')),
       ),
     );
   }
@@ -75,42 +77,42 @@ class DebtSaleMessage extends ConsumerWidget {
       key: const Key('debt-sale'),
       tone: NewsTone.danger,
       mood: NewsMood.worried,
-      speech: 'They took everything I had.',
-      title: 'Your things were sold',
-      text: const Text('You were in debt for too long.'),
+      speech: tr('They took everything I had.'),
+      title: tr('Your things were sold'),
+      text: Text(tr('You were in debt for too long.')),
       facts: [
         (
           icon: Icons.sell_rounded,
           color: const Color(0xFFF97316),
-          label: 'Sold for',
+          label: tr('Sold for'),
           value: sale.sold.format(),
           valueColor: null,
         ),
         (
           icon: Icons.credit_card_off_rounded,
           color: AppTheme.loss,
-          label: 'Debt paid',
+          label: tr('Debt paid'),
           value: '-${sale.debt.format()}',
           valueColor: AppTheme.loss,
         ),
         (
           icon: Icons.gavel_rounded,
           color: AppTheme.loss,
-          label: '$percent% fine',
+          label: tr('{percent}% fine', {'percent': percent}),
           value: '-${sale.fine.format()}',
           valueColor: AppTheme.loss,
         ),
         (
           icon: Icons.account_balance_wallet_rounded,
           color: AppTheme.gain,
-          label: 'You have left',
+          label: tr('You have left'),
           value: sale.left.format(),
           valueColor: null,
         ),
       ],
       button: FilledButton(
         onPressed: () => closeWindow(context),
-        child: const Text('Got it'),
+        child: Text(tr('Got it')),
       ),
     );
   }
@@ -129,28 +131,30 @@ class GoalWarning extends ConsumerWidget {
       key: const Key('goal-warning'),
       tone: NewsTone.danger,
       mood: NewsMood.worried,
-      speech: "I'm running out of time!",
-      title: 'Not much time left',
-      text: Text('${scenario.goalText}, or this life is over.'),
+      speech: tr('I\'m running out of time!'),
+      title: tr('Not much time left'),
+      text: Text(
+        tr('{goal}, or this life is over.', {'goal': scenario.goalText}),
+      ),
       facts: [
         (
           icon: Icons.flag_rounded,
           color: AppTheme.gain,
-          label: 'So far',
+          label: tr('So far'),
           value: engine.goalProgress(state),
           valueColor: null,
         ),
         (
           icon: Icons.hourglass_bottom_rounded,
           color: AppTheme.loss,
-          label: 'Time left',
-          value: '${engine.goalDaysLeft(state) ?? 0} days',
+          label: tr('Time left'),
+          value: tr('{days} days', {'days': engine.goalDaysLeft(state) ?? 0}),
           valueColor: AppTheme.loss,
         ),
       ],
       button: FilledButton(
         onPressed: () => closeWindow(context),
-        child: const Text('Got it'),
+        child: Text(tr('Got it')),
       ),
     );
   }

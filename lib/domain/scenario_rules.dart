@@ -13,6 +13,7 @@ import 'money.dart';
 import 'scenario.dart';
 import 'story_rules.dart';
 import 'venture.dart';
+import '../l10n/tr.dart';
 
 /// The rules of scenarios: how a life starts, and whether its goal is
 /// reached.
@@ -28,15 +29,20 @@ extension ScenarioRules on GameEngine {
   /// pays the first bills.
   String openingStory(GameState s) {
     // Whole amounts, without cents.
-    String dollars(Money money) => money.format().replaceFirst('.00', '');
+    String dollars(Money money) =>
+        money.format().replaceFirst(RegExp(r'[.,]00$'), '');
     final scenario = scenarioOf(s);
-    final intro = scenario.intro
-        .replaceAll('{cash}', dollars(s.balance))
-        .replaceAll('{debt}', dollars(-s.balance));
+    final intro = tr(scenario.intro, {
+      'cash': dollars(s.balance),
+      'debt': dollars(-s.balance),
+    });
     if (!scenario.parentsHelp) return intro;
-    return '$intro\n\nYour parents pay your bills for '
-        '${config.freeLivingDays} days, then half until day '
-        '${config.halfLivingDays}.';
+    final help = tr(
+      'Your parents pay your bills for {free} days, then half until day '
+      '{half}.',
+      {'free': config.freeLivingDays, 'half': config.halfLivingDays},
+    );
+    return '$intro\n\n$help';
   }
 
   ScenarioSpec scenarioOf(GameState s) => scenarioById(s.story.scenario);
@@ -193,7 +199,9 @@ extension ScenarioRules on GameEngine {
   String _goalRankHint(GameState s, VentureSpec v) =>
       roleIndex(s) >= v.unlockRoleIndex
       ? ''
-      : ', opens at ${careerLadder[v.unlockRoleIndex].name}';
+      : tr(', opens at {role}', {
+          'role': tr(careerLadder[v.unlockRoleIndex].name),
+        });
 
   /// How far along the goal is, from 0 to 1.
   double goalShare(GameState s) {
@@ -222,27 +230,36 @@ extension ScenarioRules on GameEngine {
     final scenario = scenarioOf(s);
     switch (s.story.goalStatus) {
       case GoalStatus.reached:
-        return 'Reached!';
+        return tr('Reached!');
       case GoalStatus.missed:
-        return 'Not reached in time';
+        return tr('Not reached in time');
       case GoalStatus.open:
         break;
     }
     return switch (scenario.goalKind) {
       GoalKind.none => '',
-      GoalKind.survive => 'Age ${ageYears(s)} of ${scenario.goalAmount}',
-      GoalKind.passiveIncome =>
-        '${passiveIncomePerDay(s).formatCompact()} of '
-            '${Money.dollars(scenario.goalAmount).formatCompact()} a day',
-      GoalKind.netWorth =>
-        '${usableWorth(s).formatCompact()} of '
-            '${Money.dollars(scenario.goalAmount).formatCompact()}',
-      GoalKind.happyDays =>
-        '${s.story.goalDays} of ${scenario.goalAmount} days',
+      GoalKind.survive => tr('Age {age} of {goal}', {
+        'age': ageYears(s),
+        'goal': scenario.goalAmount,
+      }),
+      GoalKind.passiveIncome => tr('{now} of {goal} a day', {
+        'now': passiveIncomePerDay(s).formatCompact(),
+        'goal': Money.dollars(scenario.goalAmount).formatCompact(),
+      }),
+      GoalKind.netWorth => tr('{count} of {all}', {
+        'count': usableWorth(s).formatCompact(),
+        'all': Money.dollars(scenario.goalAmount).formatCompact(),
+      }),
+      GoalKind.happyDays => tr('{now} of {goal} days', {
+        'now': s.story.goalDays,
+        'goal': scenario.goalAmount,
+      }),
       GoalKind.venture =>
-        '${s.balance.formatCompact()} of '
-            '${venturePrice(s, scenario.goalVenture!).formatCompact()}'
-            '${_goalRankHint(s, ventureById(scenario.goalVenture!))}',
+        tr('{count} of {all}', {
+              'count': s.balance.formatCompact(),
+              'all': venturePrice(s, scenario.goalVenture!).formatCompact(),
+            }) +
+            _goalRankHint(s, ventureById(scenario.goalVenture!)),
     };
   }
 }

@@ -5,6 +5,7 @@ import '../../app/close_window.dart';
 import '../../application/game_controller.dart';
 import '../../domain/child.dart';
 import 'news_window.dart';
+import '../../l10n/tr.dart';
 
 /// Waits until the player names a newborn, when that has not happened yet.
 class NameChildPill extends ConsumerWidget {
@@ -99,10 +100,10 @@ class _NameChildWindowState extends ConsumerState<NameChildWindow> {
       key: const Key('name-child-window'),
       tone: NewsTone.spending,
       mood: NewsMood.happy,
-      speech: 'Hello, little one!',
+      speech: tr('Hello, little one!'),
       // The keyboard needs the room.
       showSpeaker: MediaQuery.viewInsetsOf(context).bottom == 0,
-      title: child.isGirl ? "It's a girl!" : "It's a boy!",
+      title: child.isGirl ? tr("It's a girl!") : tr("It's a boy!"),
       text: Text(child.tell('What is the name of your {son}?')),
       button: ValueListenableBuilder(
         valueListenable: _name,
@@ -127,7 +128,7 @@ class _NameChildWindowState extends ConsumerState<NameChildWindow> {
             border: const OutlineInputBorder(),
             suffixIcon: IconButton(
               key: const Key('another-name'),
-              tooltip: 'Another name',
+              tooltip: tr('Another name'),
               onPressed: _suggest,
               icon: const Icon(Icons.casino_rounded),
             ),

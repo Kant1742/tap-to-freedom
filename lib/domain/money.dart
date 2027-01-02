@@ -1,3 +1,5 @@
+import '../l10n/tr.dart';
+
 /// An exact amount of in-game money, stored as a whole number of cents.
 ///
 /// Money never uses floating point for storage, so balances stay exact no
@@ -60,9 +62,10 @@ final class Money implements Comparable<Money> {
   /// Full amount with thousands separators, for example `-$1,234.56`.
   String format() {
     final abs = cents.abs();
-    final dollars = _groupThousands(abs ~/ centsPerDollar);
+    final dollars = grouped(abs ~/ centsPerDollar);
     final rest = (abs % centsPerDollar).toString().padLeft(2, '0');
-    return '${isNegative ? '-' : ''}\$$dollars.$rest';
+    final point = appLanguage == AppLanguage.russian ? ',' : '.';
+    return '${isNegative ? '-' : ''}\$$dollars$point$rest';
   }
 
   /// Short amount for tight spaces, for example `$5K`, `$1.23M` or `-$950`.
@@ -79,8 +82,12 @@ final class Money implements Comparable<Money> {
         var fraction = (hundredths % 100).toString().padLeft(2, '0');
         // Drop trailing zeros: $5K, $1.5M, $1.23B.
         fraction = fraction.replaceFirst(RegExp(r'0+$'), '');
-        final decimals = fraction.isEmpty ? '' : '.$fraction';
-        return '$sign\$$whole$decimals$suffix';
+        final russian = appLanguage == AppLanguage.russian;
+        final decimals = fraction.isEmpty
+            ? ''
+            : '${russian ? ',' : '.'}$fraction';
+        final unit = russian ? '\u00A0${_russianUnits[suffix]}' : suffix;
+        return '$sign\$$whole$decimals$unit';
       }
     }
     return '$sign\$$dollars';
@@ -96,13 +103,10 @@ final class Money implements Comparable<Money> {
     (1000, 'K'),
   ];
 
-  static String _groupThousands(int value) {
-    final digits = value.toString();
-    final buffer = StringBuffer();
-    for (var i = 0; i < digits.length; i++) {
-      if (i > 0 && (digits.length - i) % 3 == 0) buffer.write(',');
-      buffer.write(digits[i]);
-    }
-    return buffer.toString();
-  }
+  static const Map<String, String> _russianUnits = {
+    'T': 'трлн',
+    'B': 'млрд',
+    'M': 'млн',
+    'K': 'тыс.',
+  };
 }

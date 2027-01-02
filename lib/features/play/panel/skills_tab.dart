@@ -7,6 +7,7 @@ import '../../../domain/game_engine.dart';
 import '../../../domain/skill.dart';
 import 'details_dialog.dart';
 import 'panel_row.dart';
+import '../../../l10n/tr.dart';
 
 /// Skills learned level by level for money. Investing skills open and
 /// improve investments; life skills help in everyday life.
@@ -34,9 +35,9 @@ class SkillsTab extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
       children: [
-        for (final (title, group) in const [
-          ('Investing', SkillGroup.investing),
-          ('Everyday life', SkillGroup.life),
+        for (final (title, group) in [
+          (tr('Investing'), SkillGroup.investing),
+          (tr('Everyday life'), SkillGroup.life),
         ])
           PanelCard(
             title: title,
@@ -63,7 +64,7 @@ class _SkillRow extends ConsumerWidget {
 
   /// What it opens next, or what each level does. The window says it all.
   String _short(GameEngine engine, int level) {
-    final parts = skill.effect.split('. ');
+    final parts = tr(skill.effect).split('. ');
     final closed = engine.config.investments.any(
       (i) => i.skillId == skill.id && level < i.requiredSkillLevel,
     );
@@ -88,7 +89,7 @@ class _SkillRow extends ConsumerWidget {
 
     final Widget trailing;
     if (maxed) {
-      trailing = const DoneBadge('Max');
+      trailing = DoneBadge(tr('Max'));
     } else {
       trailing = PriceButton.price(
         key: Key('learn-${skill.id}'),
@@ -106,7 +107,7 @@ class _SkillRow extends ConsumerWidget {
       key: Key('skill-${skill.id}'),
       icon: icon,
       color: color,
-      title: skill.name,
+      title: tr(skill.name),
       titleNote: '$level/${skill.maxLevel}',
       subtitle: _short(engine, level),
       trailing: trailing,
@@ -116,18 +117,24 @@ class _SkillRow extends ConsumerWidget {
         final opens = [
           for (final i in engine.config.investments)
             if (i.skillId == skill.id)
-              '${i.name} at level ${i.requiredSkillLevel}',
+              tr('{name} at level {level}', {
+                'name': tr(i.name),
+                'level': i.requiredSkillLevel,
+              }),
         ];
         return DetailsCard(
           icon: icon,
           color: color,
-          title: skill.name,
-          description: skill.effect,
+          title: tr(skill.name),
+          description: tr(skill.effect),
           facts: [
-            ('Level', '$now/${skill.maxLevel}'),
+            (tr('Level'), '$now/${skill.maxLevel}'),
             if (now < skill.maxLevel)
-              ('Next level costs', engine.nextSkillCost(s, skill.id).format()),
-            if (opens.isNotEmpty) ('Opens', opens.join(', ')),
+              (
+                tr('Next level costs'),
+                engine.nextSkillCost(s, skill.id).format(),
+              ),
+            if (opens.isNotEmpty) (tr('Opens'), opens.join(', ')),
           ],
           action: now < skill.maxLevel ? _LearnButton(skill: skill) : null,
         );

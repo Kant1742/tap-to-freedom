@@ -7,6 +7,7 @@ import '../../../domain/venture.dart';
 import 'investment_sheet.dart';
 import 'panel_row.dart';
 import 'venture_rows.dart';
+import '../../../l10n/tr.dart';
 
 /// Ways money earns money: investments that open as the player learns the
 /// matching skill, in the order of the Skills tab, then the bank, which needs
@@ -50,7 +51,7 @@ class PassiveTab extends ConsumerWidget {
         if (section == 0) ...[
           const RetireRow(),
           PanelCard(
-            title: 'Open to you',
+            title: tr('Open to you'),
             children: [
               for (final spec in investments)
                 if (open.contains(spec.id)) InvestmentRow(spec: spec),
@@ -60,7 +61,7 @@ class PassiveTab extends ConsumerWidget {
           if (open.length < investments.length)
             PanelCard(
               titleIcon: Icons.lock_rounded,
-              title: 'Learn the skill to open',
+              title: tr('Learn the skill to open'),
               children: [
                 for (final spec in investments)
                   if (!open.contains(spec.id)) InvestmentRow(spec: spec),

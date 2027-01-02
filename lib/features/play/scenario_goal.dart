@@ -9,6 +9,7 @@ import '../../domain/scenario.dart';
 import '../../domain/scenario_rules.dart';
 import 'scenario_picker.dart';
 import 'widgets/confetti.dart';
+import '../../l10n/tr.dart';
 
 /// Tells the player when the scenario's goal is reached (missing it ends
 /// the life instead). Stays until closed; tapping around it keeps working.
@@ -79,9 +80,9 @@ class _ScenarioGoalWindowState extends ConsumerState<ScenarioGoalWindow> {
                         child: Icon(icon, size: 42, color: Colors.white),
                       ),
                       const SizedBox(height: 12),
-                      const Text(
-                        'Goal reached!',
-                        style: TextStyle(
+                      Text(
+                        tr('Goal reached!'),
+                        style: const TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.w900,
                         ),
@@ -91,7 +92,9 @@ class _ScenarioGoalWindowState extends ConsumerState<ScenarioGoalWindow> {
                       const SizedBox(height: 8),
                       if (opened != null) ...[
                         Text(
-                          'Level $opened scenarios are now open!',
+                          tr('Level {level} scenarios are now open!', {
+                            'level': opened,
+                          }),
                           key: const Key('level-opened'),
                           textAlign: TextAlign.center,
                           style: const TextStyle(
@@ -103,8 +106,10 @@ class _ScenarioGoalWindowState extends ConsumerState<ScenarioGoalWindow> {
                         const SizedBox(height: 8),
                       ],
                       Text(
-                        'You take this experience into your next life when '
-                        'this one ends. Until then, enjoy the rest of it.',
+                        tr(
+                          'You take this experience into your next life when '
+                          'this one ends. Until then, enjoy the rest of it.',
+                        ),
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.bodyMedium,
                       ),
@@ -112,7 +117,7 @@ class _ScenarioGoalWindowState extends ConsumerState<ScenarioGoalWindow> {
                       FilledButton(
                         key: const Key('goal-close'),
                         onPressed: () => setState(() => _shown = false),
-                        child: const Text('Awesome!'),
+                        child: Text(tr('Awesome!')),
                       ),
                     ],
                   ),

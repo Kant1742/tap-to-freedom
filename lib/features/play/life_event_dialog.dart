@@ -16,6 +16,7 @@ import '../../domain/story_rules.dart';
 import 'name_child.dart';
 import 'news_window.dart';
 import 'widgets/life_bars.dart';
+import '../../l10n/tr.dart';
 
 /// Says that something happened and waits for the player to look. It never
 /// opens by itself, so a tap of work cannot choose an answer by accident.
@@ -157,18 +158,18 @@ class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
     final hard = hardTimesEvents.any((e) => e.id == event.id);
     if (result == null) {
       return switch (event.mood) {
-        EventMood.good => (NewsMood.happy, 'Oh, what do I say?'),
+        EventMood.good => (NewsMood.happy, tr('Oh, what do I say?')),
         EventMood.bad when hard => (
           NewsMood.worried,
-          'What happens to me now?',
+          tr('What happens to me now?'),
         ),
-        EventMood.bad => (NewsMood.worried, 'Oh no. What now?'),
-        EventMood.unclear => (NewsMood.thinking, 'Hmm, what to do?'),
+        EventMood.bad => (NewsMood.worried, tr('Oh no. What now?')),
+        EventMood.unclear => (NewsMood.thinking, tr('Hmm, what to do?')),
       };
     }
     final (o, money) = result;
     // Tired, and happy all the same.
-    if (o.newChild) return (NewsMood.happy, 'Hello, little one!');
+    if (o.newChild) return (NewsMood.happy, tr('Hello, little one!'));
     final signs = [
       o.happiness.sign,
       -o.childHurt.sign,
@@ -186,11 +187,11 @@ class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
     if (bad && !good) {
       return (
         NewsMood.worried,
-        hard ? 'So that is how it went.' : 'That did not go well.',
+        hard ? tr('So that is how it went.') : tr('That did not go well.'),
       );
     }
-    if (good && !bad && !hard) return (NewsMood.happy, 'That went well!');
-    return (NewsMood.thinking, 'So that is how it went.');
+    if (good && !bad && !hard) return (NewsMood.happy, tr('That went well!'));
+    return (NewsMood.thinking, tr('So that is how it went.'));
   }
 
   @override
@@ -215,8 +216,11 @@ class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
               child: Text(
-                'Time is up: '
-                '${tell(widget.event.choices[widget.event.lateChoice].label)}',
+                tr('Time is up: {answer}', {
+                  'answer': tell(
+                    widget.event.choices[widget.event.lateChoice].label,
+                  ),
+                }),
                 key: const Key('event-late'),
                 style: const TextStyle(fontWeight: FontWeight.w900),
               ),
@@ -226,18 +230,18 @@ class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
             key: Key(result == null ? 'event-text' : 'event-result'),
           ),
           if (result == null && widget.event.mayComeBack)
-            const Padding(
-              padding: EdgeInsets.only(top: 8),
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
               child: Row(
-                key: Key('event-may-come-back'),
+                key: const Key('event-may-come-back'),
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.history_rounded, size: 18, color: _later),
-                  SizedBox(width: 6),
+                  const Icon(Icons.history_rounded, size: 18, color: _later),
+                  const SizedBox(width: 6),
                   Flexible(
                     child: Text(
-                      'This may come back one day',
-                      style: TextStyle(
+                      tr('This may come back one day'),
+                      style: const TextStyle(
                         color: _later,
                         fontWeight: FontWeight.w800,
                       ),
@@ -249,13 +253,13 @@ class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
         ],
       ),
       facts: result == null ? _offer(engine, state) : _changes(result, heard),
-      note: heard > 0 ? 'Kids talk to each other.' : null,
+      note: heard > 0 ? tr('Kids talk to each other.') : null,
       button: result == null
           ? null
           : FilledButton(
               key: const Key('event-done'),
               onPressed: () => closeWindow(context),
-              child: const Text('Go on'),
+              child: Text(tr('Go on')),
             ),
       children: [
         if (result?.$1 case EventOutcome(:final right?, :final wrong?)) ...[
@@ -264,7 +268,7 @@ class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
             key: const Key('event-right'),
             icon: Icons.thumb_up_rounded,
             color: AppTheme.gain,
-            label: 'Why it was right',
+            label: tr('Why it was right'),
             text: tell(right),
           ),
           const SizedBox(height: 8),
@@ -272,14 +276,14 @@ class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
             key: const Key('event-wrong'),
             icon: Icons.thumb_down_rounded,
             color: AppTheme.loss,
-            label: 'Why it was wrong',
+            label: tr('Why it was wrong'),
             text: tell(wrong),
           ),
         ],
         if (result == null) ...[
           const SizedBox(height: 10),
           _TimeLeft(
-            prefix: 'Time to decide: ',
+            prefix: tr('Time to decide: '),
             style: Theme.of(context).textTheme.titleSmall,
           ),
           const SizedBox(height: 8),
@@ -325,14 +329,16 @@ class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
       (
         icon: Icons.storefront_rounded,
         color: const Color(0xFF2563EB),
-        label: business.name,
-        value: '${engine.businessIncome(state, business).formatCompact()}/day',
+        label: tr(business.name),
+        value: tr('{amount}/day', {
+          'amount': engine.businessIncome(state, business).formatCompact(),
+        }),
         valueColor: null,
       ),
       (
         icon: Icons.monetization_on_rounded,
         color: AppTheme.gold,
-        label: 'He offers',
+        label: tr('He offers'),
         value: engine.businessOffer(state, business, 200).formatCompact(),
         valueColor: AppTheme.gain,
       ),
@@ -359,7 +365,7 @@ class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
     NewsFact pay(String value, bool good) => fact(
       Icons.touch_app_rounded,
       const Color(0xFFF97316),
-      'Per tap for ${o.effectDays} days',
+      tr('Per tap for {days} days', {'days': o.effectDays}),
       value,
       good,
     );
@@ -368,10 +374,10 @@ class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
       const Color(0xFF0EA5E9),
       who,
       switch (hurt) {
-        < 0 => 'Closer to you',
-        1 => 'A little hurt',
-        2 => 'Hurt',
-        _ => 'Deeply hurt',
+        < 0 => tr('Closer to you'),
+        1 => tr('A little hurt'),
+        2 => tr('Hurt'),
+        _ => tr('Deeply hurt'),
       },
       hurt < 0,
     );
@@ -380,7 +386,7 @@ class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
         fact(
           Icons.monetization_on_rounded,
           AppTheme.gold,
-          'Money',
+          tr('Money'),
           '${money.isNegative ? '' : '+'}${money.format()}',
           !money.isNegative,
         ),
@@ -388,7 +394,7 @@ class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
         fact(
           Icons.sentiment_satisfied_rounded,
           happinessColor,
-          'Happiness',
+          tr('Happiness'),
           signed(o.happiness),
           o.happiness > 0,
         ),
@@ -396,15 +402,15 @@ class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
       if (heard != 0)
         feels(
           _siblings.length < 3
-              ? _siblings.map((c) => c.name).join(' and ')
-              : 'The other kids',
+              ? _siblings.map((c) => c.name).join(tr(' and '))
+              : tr('The other kids'),
           heard,
         ),
       if (o.health != 0)
         fact(
           Icons.favorite_rounded,
           healthColor,
-          'Health',
+          tr('Health'),
           signed(o.health),
           o.health > 0,
         ),
@@ -412,7 +418,7 @@ class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
         fact(
           Icons.bolt_rounded,
           energyColor,
-          'Energy',
+          tr('Energy'),
           signed(o.energy),
           o.energy > 0,
         ),
