@@ -3,6 +3,7 @@ import 'booster.dart';
 import 'conditions.dart';
 import 'investment.dart';
 import 'life.dart';
+import 'family_events.dart';
 import 'later_events.dart';
 import 'life_event.dart';
 import 'one_time_item.dart';
@@ -29,6 +30,7 @@ final class GameConfig {
     this.bankRateBelowInflationBp = 100,
     this.bankRateMinBp = 50,
     this.awayMaxRealSeconds = 3 * 60 * 60,
+    this.newVisitRealSeconds = 60 * 60,
     this.awayMinutesPerSecond = 60,
     this.marketWiggleBp = 600,
     this.items = defaultItems,
@@ -105,10 +107,16 @@ final class GameConfig {
     this.kidsCostPerDay = const Money.dollars(14),
     this.dealTaps = 1000,
     this.dealDays = 200,
-    this.events = const [...defaultEvents, ...laterEvents, ...hardTimesEvents],
+    this.events = const [
+      ...defaultEvents,
+      ...laterEvents,
+      ...familyEvents,
+      ...hardTimesEvents,
+    ],
     this.firstEventDay = 60,
     this.eventEveryDays = const [110, 130, 150, 180, 170, 170, 170],
     this.eventRepeatGap = 14,
+    this.oftenEventWeight = 20,
     this.eventAnswerSeconds = 120,
     this.retireAge = 50,
     this.retireAnywayAge = 65,
@@ -161,6 +169,10 @@ final class GameConfig {
 
   /// Longest real time the bank earns interest while the app is closed.
   final int awayMaxRealSeconds;
+
+  /// A break this long in real time ends the visit: the player is welcomed
+  /// back after it.
+  final int newVisitRealSeconds;
 
   /// Game minutes that pass for the bank per real second with the app
   /// closed: slower than while playing, so staying away never beats it.
@@ -359,6 +371,9 @@ final class GameConfig {
   final int firstEventDay;
   final List<int> eventEveryDays;
   final int eventRepeatGap;
+
+  /// How much more likely an event is that should come often.
+  final int oftenEventWeight;
 
   /// Real seconds the player has to answer a life event. After that the last
   /// free choice happens by itself.

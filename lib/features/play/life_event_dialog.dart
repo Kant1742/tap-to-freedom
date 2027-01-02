@@ -153,6 +153,7 @@ class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
     final (o, money) = result;
     final signs = [
       o.happiness.sign,
+      -o.childHurt.sign,
       o.health.sign,
       o.energy.sign,
       money.cents.sign,
@@ -337,6 +338,19 @@ class _LifeEventDialogState extends ConsumerState<LifeEventDialog> {
           'Happiness',
           signed(o.happiness),
           o.happiness > 0,
+        ),
+      if (o.childHurt != 0)
+        fact(
+          Icons.child_care_rounded,
+          const Color(0xFF0EA5E9),
+          'Your child',
+          switch (o.childHurt) {
+            < 0 => 'Closer to you',
+            1 => 'A little hurt',
+            2 => 'Hurt',
+            _ => 'Deeply hurt',
+          },
+          o.childHurt < 0,
         ),
       if (o.health != 0)
         fact(

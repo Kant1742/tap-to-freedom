@@ -20,6 +20,7 @@ import 'skill.dart';
 import 'store_product.dart';
 import 'story_rules.dart';
 import 'venture.dart';
+import 'visit.dart';
 import 'story_state.dart';
 import 'upgrade.dart';
 
@@ -76,6 +77,7 @@ final class GameEngine {
     final gig = _rollGig(rng);
     const fresh = LifeState();
     return GameState(
+      visit: const Visit(earnedBefore: Money.zero),
       gigMultiplier: gig,
       balance: balance,
       upgradeLevels: startingUpgrades(start),
@@ -1432,6 +1434,11 @@ final class GameEngine {
           .withBalance(balance),
     );
   }
+
+  /// Ends the visit that was going on, after a long break.
+  GameState startVisit(GameState state) => state.copyWith(
+    visit: Visit(number: state.visit.number + 1, earnedBefore: state.earned),
+  );
 
   // Skills ---------------------------------------------------------------------
 

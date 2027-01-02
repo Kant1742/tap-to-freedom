@@ -355,17 +355,63 @@ void main() {
 
     test('what the clock answers is not remembered', () {
       final s = withEvent(at(5, age: 40), 'school_play');
-      expect(engine.answerEvent(s, 1).story.memories.keys, [missedPlayMemory]);
-      expect(engine.answerEvent(s, 1, late: true).story.memories, isEmpty);
+      expect(engine.answerEvent(s, 0).story.memories.keys, [missedPlayMemory]);
+      expect(engine.answerEvent(s, 0, late: true).story.memories, isEmpty);
     });
 
     test('going to a later school play makes up for a missed one', () {
       final missed = engine.answerEvent(
         withEvent(at(5, age: 40), 'school_play'),
-        1,
+        0,
       );
-      final saw = engine.answerEvent(withEvent(missed, 'school_play'), 0);
+      final saw = engine.answerEvent(withEvent(missed, 'school_play'), 1);
       expect(saw.story.memories.keys, [sawPlayMemory]);
+    });
+
+    test('the clock never hurts the child', () {
+      for (final e in engine.config.events.where((e) => e.childFrom != null)) {
+        for (final o in e.choices[e.lateChoice].outcomes) {
+          expect(o.childHurt, lessThanOrEqualTo(0), reason: e.id);
+        }
+      }
+    });
+
+    test('what the child holds against you decides the wedding', () {
+      GameState father(List<(String, int, int)> answers) {
+        final s = at(6, age: 59);
+        return s.copyWith(
+          story: s.story.copyWith(
+            flags: {kidsFlag, kidsGrownFlag},
+            nextEventMinute: 0,
+            answers: [
+              for (final (event, choice, outcome) in answers)
+                (event: event, choice: choice, outcome: outcome, minute: 0),
+            ],
+          ),
+        );
+      }
+
+      Set<String?> comes(GameState s) => {
+        for (var seed = 0; seed < 300; seed++)
+          engine.storyDay(s.copyWith(rngSeed: seed)).story.pendingEvent,
+      };
+      final good = father([('hospital_call', 1, 0), ('dog_bite', 0, 0)]);
+      expect(engine.childResentment(good), 2);
+      expect(comes(good), contains('wedding_toast'));
+      expect(comes(good), isNot(contains('not_invited')));
+      final bad = father([('hospital_call', 0, 0), ('move_away', 0, 0)]);
+      expect(engine.childResentment(bad), 5);
+      expect(comes(bad), contains('not_invited'));
+      expect(
+        comes(bad).intersection({'wedding_toast', 'child_job', 'grandchild'}),
+        isEmpty,
+      );
+      expect(
+        engine.storyHappinessPerDay(bad),
+        lessThan(engine.storyHappinessPerDay(good)),
+      );
+      final alone = engine.answerEvent(withEvent(bad, 'not_invited'), 0);
+      expect(alone.story.flags, contains(notInvitedFlag));
     });
 
     test('a missed play can cost half the joy of a grown child', () {
@@ -377,7 +423,15 @@ void main() {
         flags: flags,
       );
       expect(comes(s), 'quiet_sunday');
-      final cold = engine.answerEvent(engine.storyDay(s), 1);
+      final missed = engine.storyDay(s);
+      final cold = engine.answerEvent(
+        missed.copyWith(
+          story: missed.story.copyWith(
+            answers: [(event: 'school_play', choice: 0, outcome: 0, minute: 0)],
+          ),
+        ),
+        1,
+      );
       expect(
         engine.storyHappinessPerDay(cold),
         engine.storyHappinessPerDay(s) ~/ 2,

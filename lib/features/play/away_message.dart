@@ -4,10 +4,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/close_window.dart';
 import '../../app/theme.dart';
 import '../../application/game_controller.dart';
+import '../../domain/money.dart';
+import '../../domain/scenario_rules.dart';
 import 'news_window.dart';
+import 'panel/panel_row.dart';
 
-/// Shows "While you were away" when the bank earned interest while the
-/// app was closed. Invisible otherwise.
+/// Welcomes the player back after a long break, and shows "While you were
+/// away" when the bank earned interest during a short one. Invisible
+/// otherwise.
 class AwayMessage extends ConsumerStatefulWidget {
   const AwayMessage({super.key});
 
@@ -37,17 +41,32 @@ class _AwayMessageState extends ConsumerState<AwayMessage> {
     final report = _report.value;
     if (report == null || _showing || !mounted) return;
     _showing = true;
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: true,
-      builder: (context) => _AwayDialog(report: report),
-    );
+    // Time waits until the player has read it.
+    await ref
+        .read(gameControllerProvider.notifier)
+        .whilePaused(
+          () => showDialog<void>(
+            context: context,
+            barrierDismissible: true,
+            builder: (context) => report.visit == null
+                ? _AwayDialog(report: report)
+                : WelcomeBackWindow(report: report),
+          ),
+        );
     _showing = false;
     if (mounted) _report.value = null;
   }
 
   @override
   Widget build(BuildContext context) => const SizedBox.shrink();
+}
+
+/// Without the cents from $1,000 up, so it fits beside its label.
+String _short(Money money) {
+  final text = money.format();
+  return money < const Money.dollars(1000)
+      ? text.replaceFirst('.00', '')
+      : text.split('.').first;
 }
 
 class _AwayDialog extends StatelessWidget {
@@ -75,7 +94,7 @@ class _AwayDialog extends StatelessWidget {
           icon: Icons.account_balance_rounded,
           color: const Color(0xFF3B82F6),
           label: 'Bank interest',
-          value: '+${report.interest.format()}',
+          value: '+${_short(report.interest)}',
           valueColor: AppTheme.gain,
         ),
         (
@@ -95,4 +114,188 @@ class _AwayDialog extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Where the player left off, after a long break: what the last visit
+/// earned, the next promotion and the goal of this life.
+class WelcomeBackWindow extends ConsumerWidget {
+  const WelcomeBackWindow({required this.report, super.key});
+
+  final AwayReport report;
+
+  /// The character says these in turn.
+  static const _lines = [
+    'There you are! Where were we?',
+    "I'm back! I hope my boss didn't notice.",
+    "You're back. I was getting bored.",
+  ];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final engine = ref.watch(gameEngineProvider);
+    final state = ref.watch(gameControllerProvider);
+    final career = engine.career(state);
+    final scenario = engine.scenarioOf(state);
+    final interest = report.interest > Money.zero;
+    final earned = report.lastVisitEarned;
+    // The jokes do not fit a war or a lost job.
+    final lines = [
+      ...scenario.isHard ? _lines.take(1) : _lines,
+      if (interest) 'My money worked while I rested!',
+    ];
+    final next = career.nextRole;
+    final upgrades = career.upgradesToNextRole ?? 0;
+    final goals = [
+      if (next != null)
+        _Progress(
+          icon: Icons.trending_up_rounded,
+          color: const Color(0xFF2563EB),
+          label: 'Next step',
+          title: 'Become ${next.name}',
+          note: '$upgrades ${upgrades == 1 ? 'upgrade' : 'upgrades'} to go',
+          share: (career.level - 1) / career.role.levels!,
+        ),
+      if (scenario.hasGoal)
+        _Progress(
+          icon: Icons.flag_rounded,
+          color: AppTheme.gain,
+          label: 'Goal of this life',
+          // The age stays on one line with its word.
+          title: scenario.goalText.replaceFirst(
+            'before age ',
+            'before age\u00A0',
+          ),
+          note: engine.goalProgress(state),
+          share: engine.goalShare(state),
+        ),
+    ];
+    return NewsWindow(
+      key: const Key('welcome-back'),
+      tone: NewsTone.money,
+      mood: NewsMood.happy,
+      speech: lines[report.visit! % lines.length],
+      title: 'Welcome back',
+      facts: [
+        if (earned != null && earned > Money.zero)
+          (
+            icon: Icons.history_rounded,
+            color: const Color(0xFFF97316),
+            label: 'Last visit',
+            value: 'Earned ${_short(earned)}',
+            valueColor: null,
+          ),
+        if (interest)
+          (
+            icon: Icons.account_balance_rounded,
+            color: const Color(0xFF3B82F6),
+            label: 'Bank interest',
+            value: '+${_short(report.interest)}',
+            valueColor: AppTheme.gain,
+          ),
+      ],
+      button: FilledButton(
+        onPressed: () => closeWindow(context),
+        child: const Text("Let's go"),
+      ),
+      children: [
+        if (goals.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Material(
+            color: panelCardColor(context),
+            borderRadius: BorderRadius.circular(16),
+            child: Column(children: goals),
+          ),
+        ],
+        const SizedBox(height: 10),
+        Text(
+          'Time and age waited for you.'
+          '${interest && report.capped ? ' The bank pays for up to 3 hours away.' : ''}',
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ],
+    );
+  }
+}
+
+/// A goal and how far along it is.
+class _Progress extends StatelessWidget {
+  const _Progress({
+    required this.icon,
+    required this.color,
+    required this.label,
+    required this.title,
+    required this.note,
+    required this.share,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String label;
+  final String title;
+  final String note;
+  final double share;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.15),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(icon, size: 19, color: color),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.2,
+                  fontWeight: FontWeight.w800,
+                  color: color,
+                ),
+              ),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 15,
+                  height: 1.25,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 6),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: share,
+                  minHeight: 8,
+                  color: color,
+                  backgroundColor: color.withValues(alpha: 0.15),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                note,
+                style: const TextStyle(
+                  fontSize: 13,
+                  height: 1.2,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 }
