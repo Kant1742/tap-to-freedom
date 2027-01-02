@@ -287,6 +287,11 @@ abstract final class SaveCodec {
         key: {'minute': value.minute, 'times': value.times},
     },
     'soldToRival': s.soldToRival,
+    'years': [
+      for (final y in s.years)
+        {'age': y.age, 'role': y.role, 'worthCents': y.worthCents},
+    ],
+    'boughtAt': s.boughtAt,
   };
 
   static StoryState _story(Map<String, Object?> json, int version) {
@@ -368,6 +373,8 @@ abstract final class SaveCodec {
       answers: raw.containsKey('answers') ? _answers(raw) : const [],
       memories: raw.containsKey('memories') ? _memories(raw) : const {},
       soldToRival: raw['soldToRival'] as String?,
+      years: raw.containsKey('years') ? _years(raw) : const [],
+      boughtAt: raw.containsKey('boughtAt') ? _boughtAt(raw) : const {},
     );
     if (story.nextEventMinute < 0 ||
         story.projectsDone < 0 ||
@@ -397,6 +404,32 @@ abstract final class SaveCodec {
           _ => throw const FormatException('An answer is invalid.'),
         },
     ]);
+  }
+
+  static List<YearNote> _years(Map<String, Object?> story) {
+    final raw = story['years'];
+    if (raw is! List) {
+      throw const FormatException('Save field "years" is invalid.');
+    }
+    return List.unmodifiable([
+      for (final y in raw)
+        switch (y) {
+          final Map<String, Object?> m => (
+            age: _int(m, 'age'),
+            role: _int(m, 'role'),
+            worthCents: _int(m, 'worthCents'),
+          ),
+          _ => throw const FormatException('A year is invalid.'),
+        },
+    ]);
+  }
+
+  static Map<String, int> _boughtAt(Map<String, Object?> story) {
+    final raw = story['boughtAt'];
+    if (raw is! Map<String, Object?>) {
+      throw const FormatException('Save field "boughtAt" is invalid.');
+    }
+    return Map.unmodifiable({for (final id in raw.keys) id: _int(raw, id)});
   }
 
   static Map<String, Memory> _memories(Map<String, Object?> story) {

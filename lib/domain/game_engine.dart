@@ -1090,8 +1090,10 @@ final class GameEngine {
       final step = min(left, toNextDay);
       current = _advanceWithinDay(current, step);
       if (current.elapsedMinutes % GameConfig.minutesPerDay == 0) {
-        current = countGoalDay(
-          hardTimesDay(_lifeDay(storyDay(_marketDay(current)), onDebtSale)),
+        current = withYearNoted(
+          countGoalDay(
+            hardTimesDay(_lifeDay(storyDay(_marketDay(current)), onDebtSale)),
+          ),
         );
       }
       left -= step;

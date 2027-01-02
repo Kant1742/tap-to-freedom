@@ -535,6 +535,8 @@ void main() {
         answers: [(event: 'wallet', choice: 1, outcome: 0, minute: 9)],
         memories: {loanMemory: (minute: 9, times: 2)},
         soldToRival: 'rental',
+        years: [(age: 18, role: 0, worthCents: -5)],
+        boughtAt: {'rental': 12},
       ),
     );
     final json =
