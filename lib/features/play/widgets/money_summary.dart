@@ -64,12 +64,11 @@ class MoneySummary extends ConsumerWidget {
                     ),
                   ),
                   Text(
-                    // The days matter while the parents still help.
-                    engine.halfPaidDaysLeft(state) > 0 ||
-                            engine.freeDaysLeft(state) > 0
-                        ? 'Age ${engine.ageYears(state)} · '
-                              'Day ${engine.dayOfLife(state)}'
-                        : 'Age ${engine.ageYears(state)}',
+                    // A debt warning needs the room.
+                    engine.isPrisonNear(state)
+                        ? 'Age ${engine.ageYears(state)}'
+                        : 'Age ${engine.ageYears(state)} · '
+                              'Day ${_grouped(engine.dayOfLife(state))}',
                     key: const Key('age'),
                     style: _smallStyle,
                   ),
@@ -302,3 +301,7 @@ class _ResultBar extends StatelessWidget {
     );
   }
 }
+
+/// A number such as 12,345.
+String _grouped(int n) =>
+    '$n'.replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => ',');

@@ -309,8 +309,8 @@ const List<LifeEventSpec> familyEvents = [
     daughterOnly: true,
     title: 'The wrong man',
     text:
-        '{Name} is in love. Her new boyfriend has no job, no plan, and he '
-        'is wearing your favorite jacket.',
+        '{Name} is in love. Her new boyfriend has no job and no plan, and '
+        'he stole your favorite jacket.',
     mayComeBack: true,
     often: true,
     once: true,
@@ -388,7 +388,7 @@ const List<LifeEventSpec> familyEvents = [
     text: 'The last box is in the car. {Name} does not look back.',
     childFrom: 20,
     without: [kidsGrownFlag],
-    leavesHome: true,
+    milestone: ChildMilestone.leavesHome,
     minHurt: 5,
     needs: [kidsFlag],
     choices: [
@@ -434,6 +434,7 @@ const List<LifeEventSpec> familyEvents = [
   ),
   LifeEventSpec(
     id: 'wedding_toast',
+    milestone: ChildMilestone.wedding,
     often: true,
     mood: EventMood.good,
     title: "{Name}'s wedding",
@@ -456,6 +457,7 @@ const List<LifeEventSpec> familyEvents = [
   ),
   LifeEventSpec(
     id: 'not_invited',
+    milestone: ChildMilestone.wedding,
     often: true,
     mood: EventMood.bad,
     title: 'Photos of a wedding',
@@ -492,6 +494,7 @@ const List<LifeEventSpec> familyEvents = [
   ),
   LifeEventSpec(
     id: 'grandchild_unseen',
+    milestone: ChildMilestone.grandchild,
     mood: EventMood.bad,
     title: 'A very small stranger',
     text:

@@ -508,11 +508,14 @@ extension StoryRules on GameEngine {
     if (age < e.childFrom! || age >= e.childTo + 1) return false;
     if (e.daughterOnly && !child.isGirl) return false;
     if (e.recalls != null && !_isRecalled(s, e, index)) return false;
-    if (e.leavesHome &&
+    if (e.milestone != null &&
         s.story.answers.any(
           (a) =>
-              a.child == index &&
-              config.events.any((e) => e.leavesHome && e.id == a.event),
+              (a.child ?? 0) == index &&
+              config.events.any(
+                (other) =>
+                    other.milestone == e.milestone && other.id == a.event,
+              ),
         )) {
       return false;
     }

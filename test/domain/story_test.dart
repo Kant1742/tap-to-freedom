@@ -534,6 +534,49 @@ void main() {
         expect(engine.storyDay(s).story.pendingEvent, isNot('kids_leave'));
       });
 
+      test('nobody marries twice or has the same baby twice', () {
+        final s = family(first: 30, second: 12);
+        Set<String?> after(String event) {
+          // Cold or warm, the other version must not follow.
+          final grown = s.copyWith(
+            story: s.story.copyWith(
+              answers: [did(s, 'kids_leave', 1, 0), did(s, event, 0, 0)],
+              eventLog: ['kids_leave', event],
+            ),
+          );
+          final cold = grown.copyWith(
+            story: grown.story.copyWith(
+              answers: [
+                ...grown.story.answers,
+                did(s, 'hospital_call', 0, 0),
+                did(s, 'move_away', 0, 0),
+              ],
+            ),
+          );
+          return {
+            for (final life in [grown, cold])
+              for (var seed = 0; seed < 200; seed++)
+                engine
+                    .storyDay(life.copyWith(rngSeed: seed))
+                    .story
+                    .pendingEvent,
+          };
+        }
+
+        for (final event in ['wedding_toast', 'not_invited']) {
+          final next = after(event);
+          expect(next, isNot(contains('wedding_toast')), reason: event);
+          expect(next, isNot(contains('not_invited')), reason: event);
+          expect(next, contains('grandchild'), reason: event);
+          expect(next, contains('grandchild_unseen'), reason: event);
+        }
+        for (final event in ['grandchild', 'grandchild_unseen']) {
+          final next = after(event);
+          expect(next, isNot(contains('grandchild')), reason: event);
+          expect(next, isNot(contains('grandchild_unseen')), reason: event);
+        }
+      });
+
       test('every child remembers its own school play', () {
         var s = family(first: 11, second: 9);
         GameState play(GameState s, int child, int choice) =>

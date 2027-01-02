@@ -1756,6 +1756,20 @@ void main() {
     expect(tester.widget<FilledButton>(row).onPressed, isNull);
   });
 
+  testWidgets('the day counts on for the whole life', (tester) async {
+    const engine = GameEngine();
+    final life = engine.newGame();
+    await startApp(
+      tester,
+      engine: engine,
+      saved: life.copyWith(
+        elapsedMinutes: 2430 * GameConfig.minutesPerDay,
+        story: life.story.copyWith(nextEventMinute: 1 << 40),
+      ),
+    );
+    expect(find.textContaining('· Day 2,431'), findsOneWidget);
+  });
+
   testWidgets('hurting one child shows what the others feel', (tester) async {
     const engine = GameEngine();
     final life = engine.newGame();
