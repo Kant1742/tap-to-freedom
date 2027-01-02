@@ -396,7 +396,7 @@ abstract final class SaveCodec {
       years: raw.containsKey('years') ? _years(raw) : const [],
       boughtAt: raw.containsKey('boughtAt') ? _boughtAt(raw) : const {},
       children: raw.containsKey('children') ? _children(raw) : const [],
-      eventChild: raw['eventChild'] as int?,
+      eventChild: _optionalInt(raw, 'eventChild'),
     );
     if (story.nextEventMinute < 0 ||
         story.projectsDone < 0 ||
@@ -423,7 +423,7 @@ abstract final class SaveCodec {
             choice: _int(m, 'choice'),
             outcome: _int(m, 'outcome'),
             minute: _int(m, 'minute'),
-            child: m['child'] as int?,
+            child: _optionalInt(m, 'child'),
           ),
           _ => throw const FormatException('An answer is invalid.'),
         },

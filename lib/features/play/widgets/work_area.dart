@@ -25,6 +25,7 @@ import 'character/character_look.dart';
 import 'character/character_motion.dart';
 import 'confetti.dart';
 import 'scene.dart';
+import 'tap_field.dart';
 
 /// Whether the character breathes, blinks and looks around by itself. Off in
 /// tests, which wait for the screen to come to rest.
@@ -251,7 +252,11 @@ class _WorkAreaState extends ConsumerState<WorkArea>
               right: 0,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
-                children: [PlacePill(), NameChildPill(), LifeEventPill()],
+                children: [
+                  NotWork(child: PlacePill()),
+                  NotWork(child: NameChildPill()),
+                  NotWork(child: LifeEventPill()),
+                ],
               ),
             ),
           ],

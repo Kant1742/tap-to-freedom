@@ -29,9 +29,9 @@ class _AchievementCelebrationState extends ConsumerState<AchievementCelebration>
   AchievementSpec? _current;
   Timer? _promotionTimer;
 
-  /// Whether the promotion still has the screen: first its celebration, then
-  /// the window about what changed.
-  bool _afterPromotion = false;
+  /// Whether something else still has the screen: a promotion with its
+  /// celebration and window, or any other window.
+  bool _waits = false;
   late final AnimationController _intro = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 600),
@@ -49,31 +49,32 @@ class _AchievementCelebrationState extends ConsumerState<AchievementCelebration>
       final spec = engine.achievementById(id);
       if (spec != null) _queue.add(spec);
     }
-    if (_current != null || _afterPromotion) return;
+    if (_current != null || _waits) return;
     if (promoted && _queue.isNotEmpty) {
       // The promotion's own celebration comes first, in full view, and then
       // its window. Two windows at once would cover each other.
-      _afterPromotion = true;
+      _waits = true;
       _promotionTimer = Timer(
         WorkArea.lifestyleNoticeDelay + const Duration(milliseconds: 100),
-        _promotionSeen,
+        _showIfFree,
       );
-    } else {
-      _showNext();
+    } else if (_queue.isNotEmpty) {
+      _waits = true;
+      _showIfFree();
     }
   }
 
   void _clear() {
     _queue.clear();
     _promotionTimer?.cancel();
-    _afterPromotion = false;
+    _waits = false;
     if (_current != null) setState(() => _current = null);
   }
 
-  void _promotionSeen() {
-    if (!_afterPromotion || (_promotionTimer?.isActive ?? false)) return;
+  void _showIfFree() {
+    if (!_waits || (_promotionTimer?.isActive ?? false)) return;
     if (!(ModalRoute.isCurrentOf(context) ?? true)) return;
-    _afterPromotion = false;
+    _waits = false;
     _showNext();
   }
 
@@ -82,7 +83,7 @@ class _AchievementCelebrationState extends ConsumerState<AchievementCelebration>
   void didChangeDependencies() {
     super.didChangeDependencies();
     ModalRoute.isCurrentOf(context);
-    _promotionSeen();
+    _showIfFree();
   }
 
   void _showNext() {

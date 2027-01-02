@@ -41,6 +41,7 @@ final class ScenarioSpec {
     this.startingHappiness,
     this.startingRoleIndex = 0,
     this.flags = const {},
+    this.skipsEvents = const {},
     this.startingHoldings = const {},
     this.conditions,
     this.parentsHelp = true,
@@ -82,6 +83,10 @@ final class ScenarioSpec {
 
   /// Facts true from the start, such as having a partner.
   final Set<String> flags;
+
+  /// Events that make no sense in this life, such as a wedding for someone
+  /// who is married.
+  final Set<String> skipsEvents;
 
   /// Money already in investments, by investment id.
   final Map<String, Money> startingHoldings;
@@ -200,6 +205,7 @@ const List<ScenarioSpec> defaultScenarios = [
     startingAgeYears: 21,
     startingBalance: Money.dollars(300),
     flags: {partnerFlag, kidsFlag},
+    skipsEvents: {'wedding'},
     goalKind: GoalKind.venture,
     goal: 'Buy the cabin in the woods',
     goalVenture: 'cabin',

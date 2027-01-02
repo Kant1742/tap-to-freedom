@@ -83,17 +83,17 @@ const List<LifeEventSpec> familyEvents = [
           right:
               'In ten years nobody remembers the contract. {Name} will '
               'remember tonight.',
-          wrong: 'Your team worked on it for a year, and lost it in an hour.',
+          wrong: 'You worked on it for a year, and lost it in an hour.',
         ),
       ]),
     ],
   ),
   LifeEventSpec(
     id: 'move_away',
-    title: 'A bigger job, far away',
+    title: 'A bigger job, two hours away',
     text:
-        'Much better pay, in a city you do not know. {Name} has just made '
-        '{his} first real friends.',
+        'The pay is much better, but you would have to move. {Name} has just '
+        'made {his} first real friends.',
     mayComeBack: true,
     often: true,
     once: true,
@@ -127,8 +127,8 @@ const List<LifeEventSpec> familyEvents = [
     id: 'boarding_school',
     title: 'The best school in the country',
     text:
-        'It is four hours away. You are never home before nine anyway, and '
-        'the teachers there are.',
+        'It is four hours away, and somebody there helps with homework every '
+        'evening. You are never home before nine.',
     mayComeBack: true,
     often: true,
     once: true,
@@ -138,7 +138,8 @@ const List<LifeEventSpec> familyEvents = [
     choices: [
       EventChoice('Send {him} there', costTaps: 200, [
         EventOutcome(
-          'Perfect grades. The letters home get shorter every month.',
+          'Perfect grades, short letters. A year later {he} moves back home, '
+          'and knocks before {he} comes in.',
           effect: _more,
           effectPercent: 20,
           effectDays: 250,
@@ -169,6 +170,7 @@ const List<LifeEventSpec> familyEvents = [
     mayComeBack: true,
     often: true,
     once: true,
+    minRole: 3,
     childFrom: 11,
     childTo: 17,
     needs: [kidsFlag],
@@ -278,12 +280,13 @@ const List<LifeEventSpec> familyEvents = [
     choices: [
       EventChoice('Pay only for business school', [
         EventOutcome(
-          '{Name} works for you now, and gave away {his} paints.',
+          '{Name} gives away {his} paints, and spends every summer in your '
+          'office.',
           effect: _more,
           effectPercent: 15,
           effectDays: 250,
           childHurt: 2,
-          right: 'A steady paycheck is a way of caring, too.',
+          right: 'You wanted {his} life to be easier than an artist\'s.',
           wrong: "It was your dream, not {Name}'s.",
         ),
       ]),
@@ -322,9 +325,9 @@ const List<LifeEventSpec> familyEvents = [
         EventOutcome(
           'He takes it and goes. {Name} cries for a month and never finds '
           'out why.',
-          happiness: 4,
-          right: 'You may have saved her some lost years.',
-          wrong: 'You decided it alone, and you have to keep the secret alone.',
+          happiness: 8,
+          right: 'You may have saved her years with the wrong man.',
+          wrong: 'You decided for her, and now you have to lie to her forever.',
         ),
         EventOutcome(
           'He takes it and goes. Then {Name} finds the check with your name '
@@ -339,6 +342,11 @@ const List<LifeEventSpec> familyEvents = [
         EventOutcome(
           'The jacket comes back, with a stain. You start to like him.',
           happiness: 5,
+          childHurt: -1,
+        ),
+        EventOutcome(
+          'He eats for two, and calls you "Dad" before dessert.',
+          happiness: -8,
           childHurt: -1,
         ),
       ]),
@@ -498,8 +506,8 @@ const List<LifeEventSpec> familyEvents = [
     mood: EventMood.bad,
     title: 'A very small stranger',
     text:
-        "You are a grandfather. You find out from a neighbor's phone. The "
-        'baby has your nose.',
+        '{Name} has a baby. You find out from a photo on a neighbor\'s phone. '
+        'The baby has your nose.',
     childFrom: 28,
     soon: true,
     once: true,

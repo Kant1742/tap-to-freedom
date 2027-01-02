@@ -13,8 +13,8 @@ const List<LifeEventSpec> laterEvents = [
     mood: EventMood.bad,
     title: 'A quiet Sunday',
     text:
-        'The phone used to ring on Sundays. You once took a meeting, and a '
-        'small tree looked for you in the front row.',
+        '{Name} used to call on Sundays. Not anymore. Maybe it goes back to the '
+        'school play you missed for a meeting.',
     childFrom: 21,
     needs: [kidsFlag],
     maxHurt: 4,
@@ -83,7 +83,7 @@ const List<LifeEventSpec> laterEvents = [
     title: 'A face on a billboard',
     text:
         'An old friend smiles down at you, next to a giant taco. You once '
-        'told him no.',
+        'refused to lend him money for his first food truck.',
     recalls: refusedLoanMemory,
     yearsLater: 10,
     choices: [
@@ -96,7 +96,9 @@ const List<LifeEventSpec> laterEvents = [
     id: 'doctor_was_right',
     mood: EventMood.bad,
     title: 'The doctor was right',
-    text: 'You said it would pass. It waited.',
+    text:
+        'Years ago, you told the doctor it would pass. It did not. Now it has '
+        'to be treated.',
     recalls: ignoredDoctorMemory,
     yearsLater: 5,
     choices: [
@@ -105,7 +107,9 @@ const List<LifeEventSpec> laterEvents = [
       ]),
       EventChoice('Rest for three months', [
         EventOutcome(
-          'You learn the names of all the birds outside.',
+          'You learn the names of all the birds outside. Some of your strength '
+          'does not come back.',
+          health: -4,
           effect: _less,
           effectPercent: 30,
           effectDays: 90,
@@ -123,13 +127,13 @@ const List<LifeEventSpec> laterEvents = [
     recallTimes: 2,
     yearsLater: 2,
     choices: [
-      EventChoice('Drop everything and go away together', costTaps: 540, [
+      EventChoice('Take a month off for her', costTaps: 540, [
         EventOutcome('You talk for three days. She unpacks.', happiness: 10),
       ]),
       EventChoice('Let her go', [
         EventOutcome(
-          'You divide the books, the plates and the money.',
-          happiness: -25,
+          'No shouting. You divide the books, the plates and the money.',
+          happiness: -15,
           cashPercent: -25,
           removeFlag: partnerFlag,
         ),
@@ -139,7 +143,7 @@ const List<LifeEventSpec> laterEvents = [
         EventOutcome(
           'She shakes her head. You divide the books, the plates and the '
           'money.',
-          happiness: -25,
+          happiness: -30,
           cashPercent: -25,
           removeFlag: partnerFlag,
         ),
@@ -193,8 +197,8 @@ const List<LifeEventSpec> laterEvents = [
   LifeEventSpec(
     id: 'boss_retires',
     mood: EventMood.good,
-    title: 'The boss retires',
-    text: 'In the farewell speech, there is one name. Yours.',
+    title: 'Your old boss retires',
+    text: 'He thanks only one person in his farewell speech. You.',
     recalls: loyalMemory,
     yearsLater: 6,
     once: true,
@@ -212,7 +216,9 @@ const List<LifeEventSpec> laterEvents = [
   LifeEventSpec(
     id: 'old_puppy',
     title: 'The puppy with your name',
-    text: 'He is old now, and he needs a home.',
+    text:
+        'The shelter calls. The dog they once named after you is old now, and '
+        'he needs a home.',
     recalls: puppyMemory,
     yearsLater: 8,
     once: true,
@@ -232,7 +238,9 @@ const List<LifeEventSpec> laterEvents = [
     id: 'student_speech',
     mood: EventMood.good,
     title: 'His first big speech',
-    text: 'The student with the big plan is on a stage now.',
+    text:
+        'The student you once gave an afternoon is on a stage now, in front of '
+        'a thousand people.',
     recalls: studentTimeMemory,
     yearsLater: 5,
     once: true,
@@ -250,7 +258,9 @@ const List<LifeEventSpec> laterEvents = [
     id: 'student_speech_check',
     mood: EventMood.good,
     title: 'His first big speech',
-    text: 'The student you once gave a check is on a stage now.',
+    text:
+        'The student you once gave a check is on a stage now, in front of a '
+        'thousand people.',
     recalls: studentCheckMemory,
     yearsLater: 5,
     once: true,
@@ -457,6 +467,10 @@ const List<LifeEventSpec> laterEvents = [
       ]),
       EventChoice('Better find your own way', [
         EventOutcome('{Name} nods and hangs up quickly.', happiness: -6),
+        EventOutcome(
+          'A year later, {Name} has a better job than you had at that age.',
+          happiness: 8,
+        ),
       ]),
     ],
   ),

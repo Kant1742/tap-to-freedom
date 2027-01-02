@@ -132,7 +132,7 @@ class _Kids extends ConsumerWidget {
     final engine = ref.watch(gameEngineProvider);
     final spec = engine.childEvent;
     // All but the ages, which change only once a year.
-    final (age, partner, children, feelings, ready, _) = ref.watch(
+    final (age, partner, children, feelings, ready, waiting, _) = ref.watch(
       gameControllerProvider.select(
         (s) => (
           engine.ageYears(s),
@@ -140,6 +140,7 @@ class _Kids extends ConsumerWidget {
           s.story.children,
           s.story.answers.length,
           engine.canAskForChild(s),
+          s.story.pendingEvent != null,
           s.story.children.map((c) => engine.childAge(s, c).floor()).join(' '),
         ),
       ),
@@ -159,9 +160,13 @@ class _Kids extends ConsumerWidget {
             color: const Color(0xFFEC4899),
             dimmed: !partner || age < spec.minAge,
             title: children.isEmpty ? 'Have a child' : 'Have another child',
-            subtitle: partner
+            subtitle: !partner
+                ? 'You need to meet someone first'
+                : ready || age < spec.minAge
                 ? 'Between ages ${spec.minAge} and ${spec.maxAge}'
-                : 'You need to meet someone first',
+                : waiting
+                ? 'Something else waits for your answer'
+                : 'When ${children.last.name} is a year old',
             trailing: partner && age >= spec.minAge
                 ? FilledButton(
                     key: const Key('have-child'),

@@ -141,6 +141,7 @@ final class LifeEventSpec {
     required this.choices,
     this.mood = EventMood.unclear,
     this.minRole = 0,
+    this.maxRole = 200,
     this.minAge = 0,
     this.maxAge = 200,
     this.needs = const [],
@@ -163,6 +164,7 @@ final class LifeEventSpec {
     this.repeatGap,
     this.needsTeam = false,
     this.needsBusiness = false,
+    this.notAfter,
   });
 
   /// Stable id stored in save files. Never change it once released.
@@ -177,9 +179,10 @@ final class LifeEventSpec {
   /// The answer that happens by itself when time is up: the last free one.
   int get lateChoice => choices.lastIndexWhere((c) => c.costTaps == 0);
 
-  /// When it can happen: from this role and in this age range, with every
+  /// When it can happen: in these roles and in this age range, with every
   /// flag of [needs] and none of [without].
   final int minRole;
+  final int maxRole;
   final int minAge;
   final int maxAge;
   final List<String> needs;
@@ -232,6 +235,9 @@ final class LifeEventSpec {
   /// Needs someone in the team, or a business that can be sold.
   final bool needsTeam;
   final bool needsBusiness;
+
+  /// The event after which this one makes no sense any more.
+  final String? notAfter;
 }
 
 /// Having a child: comes by chance, and whenever the player asks for it.
@@ -320,7 +326,7 @@ const List<LifeEventSpec> defaultEvents = [
     id: 'broken_laptop',
     mood: EventMood.bad,
     title: 'Coffee on the keyboard',
-    text: 'Your laptop makes a sound laptops should not make.',
+    text: 'Your computer makes a sound computers should not make.',
     choices: [
       EventChoice('Get it repaired', costTaps: 40, [
         EventOutcome('As good as new, and it smells of mocha.', happiness: 2),
@@ -338,6 +344,7 @@ const List<LifeEventSpec> defaultEvents = [
   LifeEventSpec(
     id: 'friend_loan',
     mayComeBack: true,
+    once: true,
     title: 'A friend needs money',
     text: 'An old friend asks for a loan to open a food truck.',
     choices: [
@@ -372,6 +379,8 @@ const List<LifeEventSpec> defaultEvents = [
     id: 'overtime',
     title: 'A big push at work',
     text: 'The boss asks who can stay late for the next two months.',
+    // Nobody asks a partner in the firm to stay late.
+    maxRole: 3,
     choices: [
       EventChoice('Count me in', [
         EventOutcome(
@@ -440,6 +449,7 @@ const List<LifeEventSpec> defaultEvents = [
     title: 'A headhunter calls',
     text: 'Another company offers more money and a plant for your desk.',
     minRole: 2,
+    maxRole: 3,
     choices: [
       EventChoice('Use it to ask for a raise', [
         EventOutcome(
@@ -523,7 +533,7 @@ const List<LifeEventSpec> defaultEvents = [
     text: 'A polite letter asks for seven years of receipts.',
     minRole: 3,
     choices: [
-      EventChoice('Hire an accountant', costTaps: 70, [
+      EventChoice('Hire an accountant', costTaps: 120, [
         EventOutcome(
           'The accountant even found a mistake in your favor.',
           taps: 60,
@@ -532,7 +542,7 @@ const List<LifeEventSpec> defaultEvents = [
       ]),
       EventChoice('Do it yourself', [
         EventOutcome('Every receipt was in a shoebox. Phew.', energy: -50),
-        EventOutcome('You forgot 2019. There is a fine.', taps: -130),
+        EventOutcome('You forgot one year. There is a fine.', taps: -130),
       ]),
     ],
   ),
@@ -581,14 +591,24 @@ const List<LifeEventSpec> defaultEvents = [
     minAge: 32,
     choices: [
       EventChoice('Go and be honest', [
-        EventOutcome('Nobody cares about jobs. You dance.', happiness: 7),
+        EventOutcome(
+          'Nobody cares about jobs. You dance until two.',
+          happiness: 7,
+          energy: -30,
+        ),
         EventOutcome(
           'You meet someone who needs exactly what you do.',
           taps: 150,
           happiness: 3,
+          energy: -30,
         ),
       ]),
-      EventChoice('Skip it', [EventOutcome('You watch the photos online.')]),
+      EventChoice('Skip it', [
+        EventOutcome(
+          'You look at the photos online and go to bed early.',
+          energy: 40,
+        ),
+      ]),
     ],
   ),
   LifeEventSpec(
@@ -678,7 +698,9 @@ const List<LifeEventSpec> defaultEvents = [
     id: 'meet_wrong_number',
     mood: EventMood.good,
     title: 'Wrong number',
-    text: '"I made too much lasagna, come over." It was meant for her sister.',
+    text:
+        'Your upstairs neighbor writes: "I made too much lasagna, come up!" '
+        'It was meant for her sister.',
     minRole: 1,
     without: [partnerFlag],
     choices: [
@@ -745,7 +767,7 @@ const List<LifeEventSpec> defaultEvents = [
     mayComeBack: true,
     repeatGap: 5,
     title: 'You work too much',
-    text: 'She ate dinner alone again.',
+    text: 'She ate dinner without you again.',
     needs: [partnerFlag],
     choices: [
       EventChoice('Plan a weekend for two', costTaps: 50, [
@@ -814,7 +836,9 @@ const List<LifeEventSpec> defaultEvents = [
   LifeEventSpec(
     id: 'school',
     title: 'Which school?',
-    text: 'One is around the corner. The other has a robotics lab.',
+    text:
+        '{Name} needs a new school. One is around the corner. The other has a '
+        'robotics lab.',
     childFrom: 6,
     childTo: 12,
     soon: true,
@@ -898,7 +922,9 @@ const List<LifeEventSpec> defaultEvents = [
     maxHurt: 4,
     mood: EventMood.good,
     title: 'A very small visitor',
-    text: 'You are a grandfather. The baby already has your nose.',
+    text:
+        '{Name} puts a baby in your arms. You are a grandfather, and the baby '
+        'already has your nose.',
     childFrom: 28,
     soon: true,
     needs: [kidsFlag],
@@ -1032,14 +1058,22 @@ const List<LifeEventSpec> defaultEvents = [
     id: 'class_talk',
     mood: EventMood.good,
     title: 'Back to your old school',
-    text: 'Your teacher asks you to tell the class how you did it.',
+    text: 'Your old teacher asks you to tell the class how you did it.',
     minRole: 3,
     minAge: 30,
     once: true,
     choices: [
       EventChoice('Tell them everything', [
-        EventOutcome('Thirty hands go up at once.', happiness: 8),
-        EventOutcome('One boy asks if you know anyone famous.', happiness: 4),
+        EventOutcome(
+          'Thirty hands go up at once. It takes all afternoon.',
+          happiness: 8,
+          energy: -30,
+        ),
+        EventOutcome(
+          'You talk for two hours. One boy asks if you know anyone famous.',
+          happiness: 4,
+          energy: -30,
+        ),
       ]),
       EventChoice('Buy the school new computers', costTaps: 120, [
         EventOutcome(
@@ -1059,6 +1093,8 @@ const List<LifeEventSpec> defaultEvents = [
     text: 'They paid your first bills. Now it is your turn to surprise them.',
     minAge: 38,
     once: true,
+    // By then she is not well enough.
+    notAfter: 'mother',
     choices: [
       EventChoice('Send them on a cruise', costTaps: 150, [
         EventOutcome(
@@ -1085,11 +1121,7 @@ const List<LifeEventSpec> defaultEvents = [
         EventOutcome('Someone wants to buy it!', happiness: 6, taps: 40),
       ]),
       EventChoice('Sleep until noon', [
-        EventOutcome(
-          'Best meeting you ever skipped.',
-          energy: 60,
-          happiness: 3,
-        ),
+        EventOutcome('Best plan you had all year.', energy: 60, happiness: 3),
       ]),
       EventChoice('Work anyway', [
         EventOutcome('The office is quiet and you get a lot done.', taps: 80),
@@ -1162,7 +1194,7 @@ const List<LifeEventSpec> defaultEvents = [
     id: 'statue',
     mood: EventMood.good,
     title: 'A statue of you',
-    text: 'Your hometown wants to put you on the main square, in bronze.',
+    text: 'Your hometown wants to put you in the main square, in bronze.',
     minRole: 6,
     minAge: 48,
     once: true,
