@@ -7,6 +7,7 @@ import '../../domain/life_event.dart';
 import '../../domain/scenario.dart';
 import '../../domain/scenario_rules.dart';
 import '../../domain/story_rules.dart';
+import '../share/share_life.dart';
 import 'panel/profile_tab.dart';
 import 'welcome.dart';
 import '../../l10n/tr.dart';
@@ -247,6 +248,13 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
                       ),
                       const SizedBox(height: 10),
                     ],
+                    OutlinedButton.icon(
+                      key: const Key('share-life'),
+                      onPressed: () => showShareLife(context),
+                      icon: const Icon(Icons.ios_share_rounded, size: 18),
+                      label: const Text('Share this life'),
+                    ),
+                    const SizedBox(height: 6),
                     FilledButton(
                       key: const Key('new-life'),
                       onPressed: () =>

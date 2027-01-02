@@ -1012,6 +1012,8 @@ void main() {
         ],
         memories: {loanMemory: (minute: 9, times: 2)},
         soldToRival: 'rental',
+        years: [(age: 18, role: 0, worthCents: -5)],
+        boughtAt: {'rental': 12},
         children: [
           Child(name: 'Mia', isGirl: true, born: 7),
           Child.unnamed(name: 'Leo', isGirl: false, born: 8),

@@ -27,6 +27,14 @@ in your browser's storage for the game's site, and clearing that site's data
 deletes it. The web version has no ads and no purchases. "Start a new life" in
 Settings also replaces your saved progress.
 
+## Sharing a picture of a life
+
+When a life ends, you can share a picture of it. The game draws the picture on
+your device from your progress and hands it to your phone's share menu. It goes
+only to the app or person you choose there, under that app's own privacy
+policy. The developer does not receive it. In the web version, your browser
+shares or downloads the picture.
+
 ## Purchases
 
 Purchases are made through Google Play or the Apple App Store, under their
