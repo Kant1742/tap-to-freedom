@@ -590,12 +590,11 @@ const Map<String, String> russianStory = {
   'Small': 'Маленький',
   'Large': 'Большой',
   'Safe': 'Надёжная',
-  'A sound business that needs cash': 'Крепкий бизнес, которому нужны деньги',
+  'A sound business that needs cash': 'Крепкий бизнес ищет деньги',
   'Balanced': 'Средняя',
-  'A growing company with a good story':
-      'Растущая компания с красивой историей',
+  'A growing company with a good story': 'Растёт и красиво говорит',
   'Bold': 'Рискованная',
-  'Two students and a very big idea': 'Два студента и очень большая идея',
+  'Two students and a very big idea': 'Два студента и мечта',
 
   // The store.
   'Pocket money': 'Карманные деньги',

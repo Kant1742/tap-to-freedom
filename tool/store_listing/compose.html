@@ -25,7 +25,10 @@
 <script>
   // Everything shown comes from the real game's screens (1170 px wide), drawn
   // by tool/screenshots_test.dart. Only captions and frames are added here.
-  const RAW = '../../build/store_listing/raw/';
+  // compose.html?ru makes the Russian ones, whose texts take other room.
+  const ru = location.search === '?ru';
+  const RAW = `../../build/store_listing/raw${ru ? '-ru' : ''}/`;
+  const t = (english, russian) => ru ? russian : english;
 
   // The part x, y, w, h of a screen, drawn `width` wide at left, top.
   const crop = (name, [x, y, w, h], left, top, width, extra = '', cls = '') => {
@@ -42,6 +45,9 @@
   // A dialog, lifted out of the phone and drawn larger.
   const popUp = (name, y, h, top) =>
     crop(name, [120, y, 930, h], 40, top, 1000, 'border-radius:90px', 'card');
+
+  const wholePopUp = (name, y, h, top) =>
+    crop(name, [72, y, 1026, h], 40, top, 1000, 'border-radius:82px', 'card');
 
   // Rows of the choice of scenario: the screen, top edge and height of each.
   const lives = (rows) => {
@@ -63,34 +69,36 @@
         ${crop('role 6', [403, 662, 654.5, 620], 0, 899, 1080)}
         ${crop('winner', cash, 470, 1690, 580, 'transform:rotate(2deg);border-radius:46px', 'card')}
       </div>
-      <div class="big" style="left:56px;top:64px;color:#14361f">Age 18.<br>Broke.</div>
-      <div class="big" style="left:510px;top:1225px;color:#fff">Age 50.</div>
+      <div class="big" style="left:56px;top:64px;color:#14361f">${t('Age 18.<br>Broke.', '18 лет.<br>Денег<br>нет.')}</div>
+      <div class="big" style="left:510px;top:1225px;color:#fff">${t('Age 50.', '50 лет.')}</div>
     </section>`,
 
-    shot('2-ask-her-out', '#ff5c8a', '#fff', 'Love costs<br>$2.56K', phone('date') + popUp('date', 765, 1001, 770)),
+    shot('2-ask-her-out', '#ff5c8a', '#fff', t('Love costs<br>$2.56K', 'Любовь стоит<br>$2,56 тыс.'), phone('date') + (ru ? wholePopUp('date', 684, 1164, 660) : popUp('date', 765, 1001, 770))),
 
-    shot('3-seven-offices', '#ffc62e', '#2b1d00', 'Tap your way<br>upstairs',
+    shot('3-seven-offices', '#ffc62e', '#2b1d00', t('Tap your way<br>upstairs', 'Дотапай<br>до верха'),
       [6, 5, 4, 3, 2, 1, 0].map((role, i) =>
         crop(`role ${role}`, [0, 664, 1170, 322], 40 + (6 - i) * 43, 400 + i * 214, 742, 'border-radius:26px'),
       ).join('')),
 
-    shot('4-pick-your-problems', '#e5383b', '#fff', 'Pick your<br>problems', `
+    shot('4-pick-your-problems', '#e5383b', '#fff', t('Pick your<br>problems', 'Выбери себе<br>проблемы'), `
       ${phone('lives top', 'filter:brightness(.55)')}
-      ${lives([['lives top', 847, 160], ['lives top', 1039, 160], ['lives end', 872, 160], ['lives end', 2052, 215], ['lives end', 2309, 160]])}`),
+      ${lives(ru
+        ? [['lives top', 847, 160], ['lives top', 1039, 160], ['lives end', 869, 160], ['lives end', 2049, 220], ['lives end', 2306, 160]]
+        : [['lives top', 847, 160], ['lives top', 1039, 160], ['lives end', 872, 160], ['lives end', 2052, 215], ['lives end', 2309, 160]])}`),
 
-    shot('5-buy-a-bank', '#1b2a6b', '#fff', 'Too rich?<br>Buy a bank', `
+    shot('5-buy-a-bank', '#1b2a6b', '#fff', t('Too rich?<br>Buy a bank', 'Денег много?<br>Купи банк'), `
       ${phone('executive')}
-      ${crop('empire', [30, 215, 1110, 180], 40, 1315, 1000, 'transform:rotate(-2deg)', 'card')}
-      ${crop('empire', [30, 404, 1110, 180], 40, 1493, 1000, 'transform:rotate(1.5deg)', 'card')}
-      ${crop('empire', [30, 590, 1110, 228], 40, 1671, 1000, 'transform:rotate(-1deg)', 'card')}`),
+      ${crop('empire', [30, ...t([215], [270]), 1110, 180], 40, 1315, 1000, 'transform:rotate(-2deg)', 'card')}
+      ${crop('empire', [30, ...t([404], [455]), 1110, 180], 40, 1493, 1000, 'transform:rotate(1.5deg)', 'card')}
+      ${crop('empire', [30, ...t([590, 1110, 228], [639, 1110, 207])], 40, 1671, 1000, 'transform:rotate(-1deg)', 'card')}`),
 
-    shot('6-school-play', '#7c3aed', '#fff', 'Good boss<br>or good dad?', phone('play') + popUp('play', 812, 908, 800)),
+    shot('6-school-play', '#7c3aed', '#fff', t('Good boss<br>or good dad?', 'Босс года<br>или отец года?'), phone('play') + (ru ? wholePopUp('play', 636, 1260, 580) : popUp('play', 812, 908, 800))),
 
-    shot('7-family', '#1f9d53', '#fff', 'Build a life,<br>not just a fortune', `
+    shot('7-family', '#1f9d53', '#fff', t('Build a life,<br>not just a fortune', 'Не деньгами<br>едиными'), `
       ${phone('family')}
       ${crop('family', [48, 1765, 1074, 348], 20, 1500, 1040, 'transform:rotate(-1deg)', 'card')}`),
 
-    shot('8-free', '#f26a12', '#fff', 'Now quit.<br>For good', phone('free')),
+    shot('8-free', '#f26a12', '#fff', t('Now quit.<br>For good', 'А теперь<br>увольняйся'), phone('free')),
 
     // All seven looks, each a step higher.
     `<section class="banner" id="feature-graphic" style="background:linear-gradient(100deg,#ffe9b0 0%,#ffb35c 38%,#e2567a 66%,#43206f 100%)">
@@ -104,7 +112,7 @@
         return `<div class="step" style="left:${from}px;width:${to - from}px;height:${height}px;background:${color}"></div>
           <img src="${RAW}character ${i}.png" style="position:absolute;width:${size}px;left:${left + 67 - size / 2}px;bottom:${height - 4}px">`;
       }).join('')}
-      <div style="position:absolute;left:50px;top:40px;font-size:72px;font-weight:1000;letter-spacing:-2px;line-height:.98;color:#3b1a08">Start at $3 a tap.<br>End up here.</div>
+      <div style="position:absolute;left:50px;top:40px;font-size:72px;font-weight:1000;letter-spacing:-2px;line-height:.98;color:#3b1a08">${t('Start at $3 a tap.<br>End up here.', 'Начни с $3 за тап.<br>Закончи здесь.')}</div>
     </section>`,
   ].join('');
 </script>

@@ -18,7 +18,7 @@ const Map<String, String> russianScreens = {
   'That did not go well.': 'Вышло так себе.',
   'That went well!': 'Отлично вышло!',
   'Time is up: {answer}': 'Время вышло: {answer}',
-  'This may come back one day': 'Однажды это может напомнить о себе',
+  'This may come back one day': 'Это может ещё аукнуться',
   'Kids talk to each other.': 'Дети всё друг другу рассказывают.',
   'Go on': 'Дальше',
   'Why it was right': 'Почему это правильно',
