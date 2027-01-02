@@ -55,7 +55,7 @@ void main() {
 
   final lives = <String, GameState Function()>{
     'work first': () => playLife(answer: workFirst, seed: 8),
-    'good father': () => playLife(answer: (_) => null, seed: 1),
+    'good father': () => playLife(answer: familyFirst, seed: 1),
     'alone': () => playLife(
       answer: (e) =>
           e.choices.first.outcomes.any((o) => o.addFlag == partnerFlag)

@@ -93,13 +93,14 @@ final class _Teller {
 
   late final int _age = engine.ageYears(s);
 
+  static Deed? _deedOf(EventAnswer a) =>
+      lifeDeeds[(a.event, a.choice, a.outcome)] ??
+      lifeDeeds[(a.event, a.choice, null)];
+
   /// What the player did, worst first.
   late final List<_Told> _told = [
     for (final a in s.story.answers)
-      if (lifeDeeds[(a.event, a.choice, a.outcome)] ??
-              lifeDeeds[(a.event, a.choice, null)]
-          case final deed?)
-        (deed: deed, minute: a.minute),
+      if (_deedOf(a) case final deed?) (deed: deed, minute: a.minute),
   ]..sort((a, b) => a.deed.score.compareTo(b.deed.score));
 
   late final List<_Told> _chosen = [
@@ -109,7 +110,9 @@ final class _Teller {
 
   late final bool _loved = engine.hasPartner(s);
   late final bool _father = s.story.flags.contains(kidsFlag);
-  late final bool _distant = s.story.flags.contains(distantChildFlag);
+
+  /// The child wants nothing to do with him any more.
+  late final bool _resented = _father && engine.childResentment(s) >= 5;
 
   LifeStory tell() {
     final ending = _ending;
@@ -156,6 +159,9 @@ final class _Teller {
   /// The worst thing worth a headline; without one, who was there at the end.
   String _punchline(LifeEnding ending) {
     if (ending == LifeEnding.fallen) return 'Never came home.';
+    if (s.story.flags.contains(notInvitedFlag)) {
+      return 'Not invited to the wedding.';
+    }
     final bad = _chosen.where((t) => t.deed.headline != null).firstOrNull;
     if (bad != null && bad.deed.score <= -50) return bad.deed.headline!;
     final alone = !_loved && !_father;
@@ -168,6 +174,7 @@ final class _Teller {
     return switch (ending) {
       LifeEnding.prison => 'Somebody still visits.',
       LifeEnding.health => alone ? 'All alone.' : 'Missed at home.',
+      _ when _resented => 'The phone never rings.',
       _ when _loved && _father => 'And the family still calls.',
       _ when _loved => 'And still in love.',
       _ => 'And the phone still rings.',
@@ -278,7 +285,7 @@ final class _Teller {
       ));
     }
     // The worst decision always belongs to it.
-    final worst = _told.firstOrNull;
+    final worst = _chosen.firstOrNull;
     int rank(({int weight, int minute, String text, int mood}) m) =>
         worst != null && worst.deed.score <= -30 && m.minute == worst.minute
         ? 1000
@@ -373,13 +380,16 @@ final class _Teller {
     ];
   }
 
-  /// Being there counts more than having one: every bad choice costs half
-  /// its score, and every good one brings a little.
+  /// Having a family is not enough: what the child holds against him costs
+  /// points, and so does every other bad choice.
   int get _familyPoints {
-    var points = (_loved ? 35 : 0) + (_father ? 35 : 0) - (_distant ? 30 : 0);
-    for (final t in _told) {
-      if (!t.deed.family) continue;
-      points += t.deed.score < 0 ? t.deed.score ~/ 2 : t.deed.score ~/ 12;
+    var points =
+        (_loved ? 35 : 0) + (_father ? 35 - 12 * engine.childResentment(s) : 0);
+    for (final a in s.story.answers) {
+      final deed = _deedOf(a);
+      if (deed == null || !deed.family || !deed.chosen) continue;
+      if (deed.score > 0) points += deed.score ~/ 12;
+      if (deed.score < 0 && engine.hurtOf(a) == 0) points += deed.score ~/ 2;
     }
     return points;
   }

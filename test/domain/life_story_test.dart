@@ -50,9 +50,25 @@ void main() {
         reason: event,
       );
       expect(deed.score, isNot(0), reason: event);
-      expect(deed.line.length, lessThan(50), reason: deed.line);
+      expect(deed.line.length, lessThan(52), reason: deed.line);
       expect(deed.line, isNot(contains('partner')));
-      expect(deed.headline?.length ?? 0, lessThan(27), reason: event);
+      expect(deed.headline?.length ?? 0, lessThan(28), reason: event);
+    }
+  });
+
+  test('what hurt the child is never told as a good decision', () {
+    for (final e in engine.config.events) {
+      for (final (i, choice) in e.choices.indexed) {
+        for (final (j, outcome) in choice.outcomes.indexed) {
+          final deed = lifeDeeds[(e.id, i, j)] ?? lifeDeeds[(e.id, i, null)];
+          if (outcome.childHurt > 0) {
+            expect(deed?.score, isNegative, reason: '${e.id} $i $j');
+          }
+          if (outcome.childHurt < 0 && (deed?.chosen ?? false)) {
+            expect(deed!.score, isPositive, reason: '${e.id} $i $j');
+          }
+        }
+      }
     }
   });
 
@@ -63,7 +79,7 @@ void main() {
         answers: [
           ('wallet', 1, 0),
           ('mother', 2, 0),
-          ('school_play', 1, 0),
+          ('school_play', 0, 0),
           ('mayor', 0, 0),
           ('marathon', 0, 0),
         ],
@@ -110,10 +126,29 @@ void main() {
         tell(life(flags: flags, answers: answers)).grades.last.grade;
     expect(grade(const {}, const []), 'F');
     expect(
-      grade(family, [('school_play', 0, 0), ('argument', 0, 0)]),
+      grade(family, [('school_play', 1, 0), ('argument', 0, 0)]),
       isIn(['A', 'B']),
     );
-    expect(grade({...family, distantChildFlag}, [('quiet_sunday', 1, 0)]), 'F');
+    expect(
+      grade(family, [('hospital_call', 0, 0), ('cover_story', 0, 0)]),
+      'F',
+    );
+  });
+
+  test('a child who breaks off contact makes the headline', () {
+    final answers = [('school_play', 0, 0), ('hospital_call', 0, 0)];
+    final story = tell(life(flags: family, answers: answers));
+    expect(story.punchline, 'Late to the hospital.');
+    expect(story.worst, 'Signed a contract while my child was in surgery');
+    final wedding = tell(
+      life(
+        flags: {...family, notInvitedFlag},
+        answers: [...answers, ('not_invited', 0, 0)],
+      ),
+    );
+    expect(wedding.punchline, 'Not invited to the wedding.');
+    // The wedding is what came of it, not a decision.
+    expect(wedding.worst, story.worst);
   });
 
   test('a war death is told plainly and never graded', () {

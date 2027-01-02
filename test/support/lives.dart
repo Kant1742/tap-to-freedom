@@ -49,7 +49,7 @@ GameState playLife({
 /// Work always comes first.
 int? workFirst(LifeEventSpec event) => const {
   'argument': 1,
-  'school_play': 1,
+  'school_play': 0,
   'suitcase': 2,
   'quiet_sunday': 1,
   'mother': 2,
@@ -57,4 +57,32 @@ int? workFirst(LifeEventSpec event) => const {
   'burnout': 1,
   'child_job': 2,
   'wallet': 1,
+  'dog_bite': 0,
+  'hospital_call': 0,
+  'move_away': 0,
+  'boarding_school': 0,
+  'cover_story': 0,
+  'open_diary': 0,
+  'police_call': 0,
+  'college_fund': 0,
+  'art_school': 0,
+  'wrong_love': 0,
+  'slammed_door': 0,
+  'did_it_for_you': 1,
+}[event.id];
+
+/// The child always comes first.
+int? familyFirst(LifeEventSpec event) => const {
+  'school_play': 1,
+  'dog_bite': 1,
+  'hospital_call': 1,
+  'move_away': 1,
+  'boarding_school': 1,
+  'cover_story': 1,
+  'open_diary': 1,
+  'police_call': 2,
+  'college_fund': 1,
+  'art_school': 1,
+  'wrong_love': 1,
+  'slammed_door': 1,
 }[event.id];

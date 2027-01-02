@@ -47,6 +47,15 @@ const CharacterPose _sad = CharacterPose(
   browLift: 0.9,
 );
 
+/// Whether he has a family that likes him.
+bool _isWarm(LifeStory story) =>
+    story.grades.isNotEmpty && 'AB'.contains(story.grades.last.grade[0]);
+
+CharacterPose _faceOf(LifeStory story) => switch (story.ending) {
+  LifeEnding.retired => _isWarm(story) ? _calm : _serious,
+  _ => _sad,
+};
+
 TextStyle _style(
   double size,
   FontWeight weight,
@@ -219,7 +228,7 @@ class HeadlineCard extends StatelessWidget {
             left: -28,
             top: 0,
             width: 268,
-            height: 325,
+            height: 325 + 57.0 * (2 - decisions.length),
             child: ClipRect(
               child: OverflowBox(
                 alignment: Alignment.topCenter,
@@ -231,10 +240,7 @@ class HeadlineCard extends StatelessWidget {
                     size: const Size.square(268),
                     painter: CharacterPainter(
                       look: CharacterLook.of(story.role, age: story.age),
-                      pose: switch (story.ending) {
-                        LifeEnding.retired => _serious,
-                        _ => _sad,
-                      },
+                      pose: _faceOf(story),
                     ),
                   ),
                 ),
@@ -545,56 +551,65 @@ class ReportCard extends StatelessWidget {
   };
 
   @override
-  Widget build(BuildContext context) => _Card(
-    color: const Color(0xFF7C3AED),
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
-      child: Column(
-        children: [
-          Expanded(
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFFBEF),
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _top(),
-                  const SizedBox(height: 8),
-                  for (final g in story.grades) Expanded(child: _grade(g)),
-                  const SizedBox(height: 5),
-                  Container(
-                    padding: const EdgeInsets.fromLTRB(12, 7, 12, 8),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFDE9E7),
-                      borderRadius: BorderRadius.circular(14),
+  Widget build(BuildContext context) {
+    final warm = _isWarm(story);
+    return _Card(
+      color: const Color(0xFF7C3AED),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
+        child: Column(
+          children: [
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFFBEF),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _top(),
+                    const SizedBox(height: 8),
+                    for (final g in story.grades) Expanded(child: _grade(g)),
+                    const SizedBox(height: 5),
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(12, 7, 12, 8),
+                      decoration: BoxDecoration(
+                        color: warm
+                            ? const Color(0xFFDCFCE7)
+                            : const Color(0xFFFDE9E7),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Comment',
+                            style: _style(
+                              11.5,
+                              FontWeight.w800,
+                              warm ? _green : _red,
+                            ),
+                          ),
+                          Text(
+                            story.comment,
+                            maxLines: 2,
+                            style: _style(15, FontWeight.w800, _ink),
+                          ),
+                        ],
+                      ),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Comment',
-                          style: _style(11.5, FontWeight.w800, _red),
-                        ),
-                        Text(
-                          story.comment,
-                          maxLines: 2,
-                          style: _style(15, FontWeight.w800, _ink),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 44, child: _Brand(Colors.white)),
-        ],
+            const SizedBox(height: 44, child: _Brand(Colors.white)),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   Widget _top() => Row(
     children: [
@@ -604,7 +619,7 @@ class ReportCard extends StatelessWidget {
         size: 76,
         radius: 14,
         color: const Color(0xFFC4B5FD),
-        pose: story.ending == LifeEnding.retired ? _serious : _sad,
+        pose: _faceOf(story),
       ),
       const SizedBox(width: 14),
       Expanded(

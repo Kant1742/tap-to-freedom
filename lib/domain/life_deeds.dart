@@ -40,8 +40,8 @@ final class Deed {
 typedef DeedKey = (String event, int choice, int? outcome);
 
 /// The choices worth telling. What is not here is too small to mention.
-/// Choices and outcomes are numbered as in `life_event.dart` and
-/// `later_events.dart`.
+/// Choices and outcomes are numbered as in `life_event.dart`,
+/// `later_events.dart` and `family_events.dart`.
 const Map<DeedKey, Deed> lifeDeeds = {
   // Her.
   ('meet', 0, 0): Deed(
@@ -110,12 +110,12 @@ const Map<DeedKey, Deed> lifeDeeds = {
     family: true,
     milestone: true,
   ),
-  ('school_play', 0, null): Deed(
+  ('school_play', 1, null): Deed(
     46,
     'Sat in the front row at the school play',
     family: true,
   ),
-  ('school_play', 1, null): Deed(
+  ('school_play', 0, null): Deed(
     -40,
     'Chose a meeting over the school play',
     headline: 'Missed the school play.',
@@ -146,6 +146,177 @@ const Map<DeedKey, Deed> lifeDeeds = {
     'Told my child to find a job somewhere else',
     headline: 'Said no to my own child.',
     family: true,
+  ),
+  // What a child does not forget.
+  ('dog_bite', 0, null): Deed(
+    -62,
+    'Gave the dog away. Told my child he ran off',
+    headline: 'Lied about the dog.',
+    family: true,
+  ),
+  ('dog_bite', 1, null): Deed(
+    44,
+    'Kept the dog and lost my best client',
+    family: true,
+  ),
+  ('hospital_call', 0, null): Deed(
+    -92,
+    'Signed a contract while my child was in surgery',
+    headline: 'Late to the hospital.',
+    family: true,
+  ),
+  ('hospital_call', 1, null): Deed(
+    68,
+    'Left the deal of the year for a hospital bed',
+    family: true,
+  ),
+  ('move_away', 0, null): Deed(
+    -56,
+    'Moved for money. My child ate lunch alone',
+    headline: 'Moved for the money.',
+    family: true,
+  ),
+  ('move_away', 1, null): Deed(
+    40,
+    'Said no to a bigger job, for my child',
+    family: true,
+  ),
+  ('boarding_school', 0, null): Deed(
+    -60,
+    'Sent my child away so I could work',
+    headline: 'Sent the kid away.',
+    family: true,
+  ),
+  ('boarding_school', 1, null): Deed(
+    47,
+    'Came home earlier and learned to cook',
+    family: true,
+  ),
+  ('cover_story', 0, null): Deed(
+    -74,
+    "Told a magazine my child's secret",
+    headline: 'Sold a family secret.',
+    family: true,
+  ),
+  ('open_diary', 0, null): Deed(
+    -45,
+    "Read my child's diary",
+    headline: 'Read the diary.',
+    family: true,
+  ),
+  ('open_diary', 1, 1): Deed(
+    42,
+    'Asked my child, and waited for the answer',
+    family: true,
+  ),
+  ('police_call', 0, null): Deed(
+    -66,
+    'Left my child at the police station overnight',
+    headline: 'Left the kid in a cell.',
+    family: true,
+  ),
+  ('police_call', 2, null): Deed(
+    49,
+    'Picked my child up from the police station',
+    family: true,
+  ),
+  ('college_fund', 0, 0): Deed(
+    -28,
+    'Gambled with the college fund, and got lucky',
+    family: true,
+  ),
+  ('college_fund', 0, 1): Deed(
+    -88,
+    "Lost my child's college fund in one night",
+    headline: 'Lost the college fund.',
+    family: true,
+  ),
+  ('art_school', 0, null): Deed(
+    -64,
+    'Made my child give up painting',
+    headline: 'No money for art school.',
+    family: true,
+  ),
+  ('art_school', 1, null): Deed(57, 'Paid for art school', family: true),
+  ('wrong_love', 0, 0): Deed(
+    -70,
+    "Paid my child's first love to disappear",
+    headline: 'Paid off true love.',
+    family: true,
+  ),
+  ('wrong_love', 0, 1): Deed(
+    -86,
+    "Paid my child's first love to disappear",
+    headline: 'Paid off true love.',
+    family: true,
+  ),
+  ('wrong_love', 1, null): Deed(
+    41,
+    'Invited the wrong one to dinner',
+    family: true,
+  ),
+  ('slammed_door', 0, null): Deed(
+    -47,
+    'Talked about money when my child cried',
+    family: true,
+  ),
+  ('slammed_door', 1, null): Deed(
+    50,
+    'Went upstairs and said sorry',
+    family: true,
+  ),
+  ('did_it_for_you', 0, null): Deed(
+    65,
+    'Said out loud everything I had missed',
+    family: true,
+  ),
+  ('did_it_for_you', 1, null): Deed(
+    -41,
+    'Talked about the weather instead',
+    family: true,
+  ),
+  // What came of it, without a choice.
+  ('kids_leave_cold', 0, null): Deed(
+    -50,
+    'My child left without looking back',
+    family: true,
+    chosen: false,
+    milestone: true,
+  ),
+  ('kids_leave_cold', 1, null): Deed(
+    -50,
+    'My child left without looking back',
+    family: true,
+    chosen: false,
+    milestone: true,
+  ),
+  ('wedding_toast', 0, null): Deed(
+    45,
+    "My child's wedding toast: he was busy, but he came",
+    family: true,
+    chosen: false,
+    milestone: true,
+  ),
+  ('not_invited', 0, null): Deed(
+    -90,
+    "Saw my child's wedding in photos online",
+    family: true,
+    chosen: false,
+    milestone: true,
+  ),
+  ('not_invited', 1, null): Deed(
+    -90,
+    "Saw my child's wedding in photos online",
+    family: true,
+    chosen: false,
+    milestone: true,
+  ),
+  ('grandchild_unseen', 0, null): Deed(
+    -80,
+    'Heard of my grandchild from a neighbor',
+    family: true,
+    chosen: false,
+    milestone: true,
   ),
   // Parents.
   ('mother', 0, null): Deed(44, 'Found my mother the best care'),
