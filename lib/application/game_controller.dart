@@ -9,6 +9,7 @@ import '../domain/game_engine.dart';
 import '../domain/game_state.dart';
 import '../domain/investment.dart';
 import '../domain/life.dart';
+import '../domain/child.dart';
 import '../domain/life_event.dart';
 import '../domain/money.dart';
 import '../domain/scenario.dart';
@@ -542,6 +543,7 @@ class GameController extends Notifier<GameState> {
     }
     final event = _engine.pendingEvent(state);
     if (event == null) return;
+    final child = _engine.eventChild(state);
     final result = answerEvent(event.lateChoice, late: true);
     if (result == null) return;
     if (_answering) {
@@ -549,8 +551,8 @@ class GameController extends Notifier<GameState> {
     } else {
       storyNotice.value = StoryNews(
         StoryKind.event,
-        '${event.title}: time is up',
-        result.$1.text,
+        '${child.tell(event.title)}: time is up',
+        child.tell(result.$1.text),
       );
     }
   }
@@ -558,6 +560,13 @@ class GameController extends Notifier<GameState> {
   /// The player brings up having a child; the talk waits for an answer.
   void askForChild() {
     if (_engine.canAskForChild(state)) _apply(_engine.askForChild(state));
+  }
+
+  /// The player names child number [index].
+  void nameChild(int index, String name) {
+    if (index < state.story.children.length && Child.cleanName(name) != null) {
+      _apply(_engine.nameChild(state, index, name));
+    }
   }
 
   /// The player has the list of awards open, so none of them is new.

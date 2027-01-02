@@ -3,12 +3,15 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme.dart';
 import '../../../application/game_controller.dart';
 import '../../../application/game_sounds.dart';
 import '../../../domain/booster.dart';
 import '../../../domain/career.dart';
+import '../../../domain/child.dart';
+import '../../../domain/game_engine.dart';
+import '../../../domain/game_state.dart';
 import '../../../domain/life.dart';
-import '../../../domain/life_event.dart';
 import '../../../domain/place_rules.dart';
 import '../../../domain/scenario_rules.dart';
 import '../../../domain/story_rules.dart';
@@ -67,7 +70,7 @@ class LifeTab extends ConsumerWidget {
             child: const _Home(),
           ),
           const SizedBox(height: 14),
-          const _ChildRow(),
+          const _Kids(),
           for (final category in LifeCategory.values)
             PanelCard(
               title: category.label,
@@ -89,12 +92,16 @@ class _Home extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final engine = ref.watch(gameEngineProvider);
+    // The ages as text, which is the same while nobody has a birthday.
     final (housing, partner, kids, cat, dreams, place) = ref.watch(
       gameControllerProvider.select(
         (s) => (
           engine.lifeChoice(s, LifeCategory.housing).id,
           engine.hasPartner(s),
-          engine.hasKidsAtHome(s),
+          engine
+              .kidsAtHome(s)
+              .map((c) => engine.childAge(s, c).floor())
+              .join(' '),
           s.life.upgrades.contains('cat'),
           s.story.ventures,
           s.story.place,
@@ -104,7 +111,10 @@ class _Home extends ConsumerWidget {
     return HomeScene(
       housingId: housing,
       partner: partner,
-      kids: kids,
+      kids: [
+        for (final age in kids.split(' '))
+          if (age.isNotEmpty) int.parse(age),
+      ],
       cat: cat,
       dreams: dreams,
       place: place,
@@ -112,54 +122,94 @@ class _Home extends ConsumerWidget {
   }
 }
 
-/// Having a child, when the player wants to. Gone once there is one, or
-/// when it is too late.
-class _ChildRow extends ConsumerWidget {
-  const _ChildRow();
+/// The children, and having one when the player wants to. Gone when there
+/// are none and it is too late.
+class _Kids extends ConsumerWidget {
+  const _Kids();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final engine = ref.watch(gameEngineProvider);
-    final child = engine.childEvent;
-    final (age, partner, done, ready) = ref.watch(
+    final spec = engine.childEvent;
+    // All but the ages, which change only once a year.
+    final (age, partner, children, feelings, ready, _) = ref.watch(
       gameControllerProvider.select(
         (s) => (
           engine.ageYears(s),
           engine.hasPartner(s),
-          s.story.flags.contains(kidsFlag),
+          s.story.children,
+          s.story.answers.length,
           engine.canAskForChild(s),
+          s.story.children.map((c) => engine.childAge(s, c).floor()).join(' '),
         ),
       ),
     );
-    if (child == null || done || age > child.maxAge) {
-      return const SizedBox.shrink();
-    }
+    final s = ref.read(gameControllerProvider);
+    final canHaveMore =
+        spec != null && age <= spec.maxAge && children.length < Child.most;
+    if (children.isEmpty && !canHaveMore) return const SizedBox.shrink();
     return PanelCard(
+      title: children.isEmpty ? null : 'Your kids',
       children: [
-        PanelRow(
-          key: const Key('child-row'),
-          icon: Icons.child_friendly_rounded,
-          color: const Color(0xFFEC4899),
-          dimmed: !partner || age < child.minAge,
-          title: 'Have a child',
-          subtitle: partner
-              ? 'Between ages ${child.minAge} and ${child.maxAge}'
-              : 'You need to meet someone first',
-          trailing: partner && age >= child.minAge
-              ? FilledButton(
-                  key: const Key('have-child'),
-                  onPressed: ready
-                      ? () {
-                          ref
-                              .read(gameControllerProvider.notifier)
-                              .askForChild();
-                          unawaited(showLifeEvent(context, ref, child));
-                        }
-                      : null,
-                  child: const Text('Talk'),
-                )
-              : LockBadge(partner ? 'Age ${child.minAge}' : 'Single'),
-        ),
+        for (final (i, child) in children.indexed) _kid(engine, s, i, child),
+        if (canHaveMore)
+          PanelRow(
+            key: const Key('child-row'),
+            icon: Icons.child_friendly_rounded,
+            color: const Color(0xFFEC4899),
+            dimmed: !partner || age < spec.minAge,
+            title: children.isEmpty ? 'Have a child' : 'Have another child',
+            subtitle: partner
+                ? 'Between ages ${spec.minAge} and ${spec.maxAge}'
+                : 'You need to meet someone first',
+            trailing: partner && age >= spec.minAge
+                ? FilledButton(
+                    key: const Key('have-child'),
+                    onPressed: ready ? () => _talk(context, ref) : null,
+                    child: const Text('Talk'),
+                  )
+                : LockBadge(partner ? 'Age ${spec.minAge}' : 'Single'),
+          ),
+      ],
+    );
+  }
+
+  static void _talk(BuildContext context, WidgetRef ref) {
+    ref.read(gameControllerProvider.notifier).askForChild();
+    final event = ref
+        .read(gameEngineProvider)
+        .pendingEvent(ref.read(gameControllerProvider));
+    if (event != null) unawaited(showLifeEvent(context, ref, event));
+  }
+
+  static Widget _kid(GameEngine engine, GameState s, int index, Child child) {
+    final age = engine.childAge(s, child).floor();
+    final home = engine.kidsAtHome(s).contains(child);
+    final (feeling, icon, color) = switch (engine.childResentment(s, index)) {
+      0 => ('Close to you', Icons.favorite_rounded, AppTheme.gain),
+      1 => (
+        'A little hurt',
+        Icons.sentiment_neutral_rounded,
+        const Color(0xFFF97316),
+      ),
+      < 5 => (
+        'Resents you',
+        Icons.sentiment_dissatisfied_rounded,
+        AppTheme.loss,
+      ),
+      _ => ('Wants no contact', Icons.heart_broken_rounded, AppTheme.loss),
+    };
+    final where = home ? 'At home' : 'Moved out';
+    return PanelRow(
+      key: Key('kid-$index'),
+      icon: child.isGirl ? Icons.face_3_rounded : Icons.face_rounded,
+      color: child.isGirl ? const Color(0xFFEC4899) : const Color(0xFF0EA5E9),
+      title: child.name,
+      titleNote: age == 0 ? 'newborn' : 'age $age',
+      subtitle: '$feeling, ${where.toLowerCase()}',
+      effects: [
+        (icon: icon, color: color, text: feeling),
+        (icon: null, color: color, text: where),
       ],
     );
   }

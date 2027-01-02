@@ -15,6 +15,7 @@ import 'package:tap_to_freedom/application/tap_sound.dart';
 import 'package:tap_to_freedom/domain/career.dart';
 import 'package:tap_to_freedom/domain/conditions.dart';
 import 'package:tap_to_freedom/domain/game_config.dart';
+import 'package:tap_to_freedom/domain/child.dart';
 import 'package:tap_to_freedom/domain/game_engine.dart';
 import 'package:tap_to_freedom/domain/game_state.dart';
 import 'package:tap_to_freedom/domain/game_stats.dart';
@@ -1743,7 +1744,60 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('event-done')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('child-row')), findsNothing);
+    // The newborn gets a name, and a row of its own.
+    await tester.enterText(find.byKey(const Key('child-name')), 'Ada');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('name-child-done')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Ada', findRichText: true), findsOneWidget);
+    expect(find.text('Close to you'), findsOneWidget);
+    // Another one takes at least a year.
+    final row = find.byKey(const Key('have-child'));
+    expect(tester.widget<FilledButton>(row).onPressed, isNull);
+  });
+
+  testWidgets('hurting one child shows what the others feel', (tester) async {
+    const engine = GameEngine();
+    final life = engine.newGame();
+    final now = engine.minutesToAge(life, 40);
+    await startApp(
+      tester,
+      engine: engine,
+      saved: life.copyWith(
+        elapsedMinutes: now,
+        story: life.story.copyWith(
+          flags: {partnerFlag, kidsFlag},
+          place: 'city',
+          children: [
+            Child(
+              name: 'Ada',
+              isGirl: true,
+              born: engine.minutesToAge(life, 28),
+            ),
+            Child(
+              name: 'Finn',
+              isGirl: false,
+              born: engine.minutesToAge(life, 31),
+            ),
+          ],
+          pendingEvent: 'hospital_call',
+          eventChild: 1,
+          nextEventMinute: now,
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const Key('life-event')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining("Finn's appendix"), findsOneWidget);
+    await tester.tap(find.byKey(const Key('event-choice-0')));
+    await tester.pumpAndSettle();
+    expect(find.text('Deeply hurt'), findsOneWidget);
+    expect(find.text('Ada'), findsOneWidget);
+    expect(find.text('Kids talk to each other.'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('event-done')));
+    await tester.pumpAndSettle();
+    await _openTab(tester, 'life', 1);
+    expect(find.text('Resents you'), findsNWidgets(2));
   });
 
   testWidgets('the panel expands and collapses', (tester) async {

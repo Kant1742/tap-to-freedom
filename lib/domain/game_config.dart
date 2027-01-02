@@ -104,7 +104,9 @@ final class GameConfig {
     this.teamAloneDays = 30,
     this.partnerHappiness = lifePoint ~/ 60,
     this.kidsHappiness = lifePoint ~/ 80,
+    this.kidsHappinessPercent = const [100, 150, 175, 190, 200],
     this.kidsCostPerDay = const Money.dollars(14),
+    this.moveOutAge = 20,
     this.dealTaps = 1000,
     this.dealDays = 200,
     this.events = const [
@@ -359,7 +361,13 @@ final class GameConfig {
   /// what children at home cost before inflation and lifestyle.
   final int partnerHappiness;
   final int kidsHappiness;
+
+  /// The joy of one to five children, next to that of one.
+  final List<int> kidsHappinessPercent;
   final Money kidsCostPerDay;
+
+  /// The age at which children no longer live at home.
+  final int moveOutAge;
 
   /// A deal's stake, in taps of work, and how long it takes.
   final int dealTaps;

@@ -159,6 +159,43 @@ void main() {
     });
   }
 
+  testWidgets('a newborn gets its name from the player', (tester) async {
+    await start(
+      tester,
+      rich.copyWith(story: rich.story.copyWith(pendingEvent: childEventId)),
+      1.3,
+    );
+    await tester.tap(find.byKey(const Key('life-event')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('event-choice-0')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('event-done')));
+    await settle(tester);
+    expect(find.byKey(const Key('name-child-window')), findsOneWidget);
+    // The keyboard takes half of the screen.
+    tester.view.viewInsets = const FakeViewPadding(bottom: 500);
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('another-name')));
+    await tester.enterText(find.byKey(const Key('child-name')), '');
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('name-child-done')));
+    await settle(tester);
+    expect(find.byKey(const Key('name-child-window')), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('child-name')),
+      'Maximiliana W',
+    );
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('name-child-done')));
+    await settle(tester);
+    expect(find.byKey(const Key('name-child-window')), findsNothing);
+    expect(find.byKey(const Key('name-child-pill')), findsNothing);
+    final game = ProviderScope.containerOf(
+      tester.element(find.byType(PlayScreen)),
+    ).read(gameControllerProvider);
+    expect(game.story.children.single.name, 'Maximiliana W');
+  });
+
   testWidgets('both sides of a hard choice fit in the window', (tester) async {
     await start(
       tester,

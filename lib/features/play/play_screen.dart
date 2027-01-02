@@ -37,6 +37,8 @@ class PlayScreen extends ConsumerWidget {
     ref.listen(adControllerProvider, (_, _) {});
 
     final screen = Scaffold(
+      // The keyboard only opens in windows over the game.
+      resizeToAvoidBottomInset: false,
       body: SafeArea(
         bottom: false,
         minimum: const EdgeInsets.only(top: 4),
