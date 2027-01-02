@@ -129,6 +129,8 @@ final class EventChoice {
 /// until the player has chosen.
 enum EventMood { good, bad, unclear }
 
+enum ChildMilestone { leavesHome, wedding, grandchild }
+
 /// Something that happens in life and asks for a decision. Every event has
 /// at least one choice that costs nothing.
 final class LifeEventSpec {
@@ -152,7 +154,7 @@ final class LifeEventSpec {
     this.minHurt = 0,
     this.maxHurt,
     this.daughterOnly = false,
-    this.leavesHome = false,
+    this.milestone,
     this.onlyCalled = false,
     this.mayComeBack = false,
     this.recalls,
@@ -206,8 +208,9 @@ final class LifeEventSpec {
 
   final bool daughterOnly;
 
-  /// The child moves out: once for every child.
-  final bool leavesHome;
+  /// A step in the child's life that comes once for every child, whichever
+  /// event tells of it: it does not marry twice.
+  final ChildMilestone? milestone;
 
   /// Never comes by chance; the rules bring it.
   final bool onlyCalled;
@@ -873,7 +876,7 @@ const List<LifeEventSpec> defaultEvents = [
     childFrom: 20,
     needs: [kidsFlag],
     without: [kidsGrownFlag],
-    leavesHome: true,
+    milestone: ChildMilestone.leavesHome,
     choices: [
       EventChoice('Help with the first rent', costTaps: 250, [
         EventOutcome(
@@ -891,6 +894,7 @@ const List<LifeEventSpec> defaultEvents = [
   ),
   LifeEventSpec(
     id: 'grandchild',
+    milestone: ChildMilestone.grandchild,
     maxHurt: 4,
     mood: EventMood.good,
     title: 'A very small visitor',

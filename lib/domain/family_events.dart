@@ -388,7 +388,7 @@ const List<LifeEventSpec> familyEvents = [
     text: 'The last box is in the car. {Name} does not look back.',
     childFrom: 20,
     without: [kidsGrownFlag],
-    leavesHome: true,
+    milestone: ChildMilestone.leavesHome,
     minHurt: 5,
     needs: [kidsFlag],
     choices: [
@@ -434,6 +434,7 @@ const List<LifeEventSpec> familyEvents = [
   ),
   LifeEventSpec(
     id: 'wedding_toast',
+    milestone: ChildMilestone.wedding,
     often: true,
     mood: EventMood.good,
     title: "{Name}'s wedding",
@@ -456,6 +457,7 @@ const List<LifeEventSpec> familyEvents = [
   ),
   LifeEventSpec(
     id: 'not_invited',
+    milestone: ChildMilestone.wedding,
     often: true,
     mood: EventMood.bad,
     title: 'Photos of a wedding',
@@ -492,6 +494,7 @@ const List<LifeEventSpec> familyEvents = [
   ),
   LifeEventSpec(
     id: 'grandchild_unseen',
+    milestone: ChildMilestone.grandchild,
     mood: EventMood.bad,
     title: 'A very small stranger',
     text:
