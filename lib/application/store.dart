@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 
+import '../l10n/tr.dart';
 import '../domain/store_product.dart';
 import 'game_controller.dart';
 
@@ -194,7 +195,7 @@ class StoreController extends Notifier<StoreState> {
       debugPrint('Purchase failed to start: $e');
       state = state.copyWith(
         busy: {...state.busy}..remove(productId),
-        message: 'The purchase could not be started. Please try again.',
+        message: tr('The purchase could not be started. Please try again.'),
       );
     }
   }
@@ -204,10 +205,10 @@ class StoreController extends Notifier<StoreState> {
     if (gateway == null) return;
     try {
       await gateway.restore();
-      state = state.copyWith(message: 'Purchases restored.');
+      state = state.copyWith(message: tr('Purchases restored.'));
     } on Object catch (e) {
       debugPrint('Restore failed: $e');
-      state = state.copyWith(message: 'Could not restore purchases.');
+      state = state.copyWith(message: tr('Could not restore purchases.'));
     }
   }
 
@@ -225,12 +226,12 @@ class StoreController extends Notifier<StoreState> {
               .grantPurchase(p.productId, p.purchaseId);
           final title = storeProductById(p.productId)?.title;
           if (p.outcome == PurchaseOutcome.purchased && title != null) {
-            message = 'Thank you! $title added.';
+            message = tr('Thank you! {title} added.', {'title': tr(title)});
           }
         case PurchaseOutcome.canceled:
           break;
         case PurchaseOutcome.failed:
-          message = 'The purchase did not go through.';
+          message = tr('The purchase did not go through.');
       }
       if (p.needsCompletion && gateway != null) {
         try {

@@ -23,6 +23,7 @@ import 'booster_rows.dart';
 import 'details_dialog.dart';
 import 'panel_row.dart';
 import 'venture_rows.dart';
+import '../../../l10n/tr.dart';
 
 /// How the player lives: one choice each for housing, food, health care
 /// and holidays. Their daily costs are the cost of living, and they move
@@ -46,10 +47,10 @@ class LifeTab extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
       children: [
         if (section == 0) ...[
-          for (final (title, kind) in const [
-            ('Quick boosts', BoosterKind.consumable),
-            ('Things to do', BoosterKind.action),
-            ('Things to own', BoosterKind.upgrade),
+          for (final (title, kind) in [
+            (tr('Quick boosts'), BoosterKind.consumable),
+            (tr('Things to do'), BoosterKind.action),
+            (tr('Things to own'), BoosterKind.upgrade),
           ])
             PanelCard(
               title: title,
@@ -73,7 +74,7 @@ class LifeTab extends ConsumerWidget {
           const _Kids(),
           for (final category in LifeCategory.values)
             PanelCard(
-              title: category.label,
+              title: tr(category.label),
               children: [
                 for (final option in engine.lifeOptions(category))
                   _OptionRow(option: option, look: looks[category]!),
@@ -150,7 +151,7 @@ class _Kids extends ConsumerWidget {
         spec != null && age <= spec.maxAge && children.length < Child.most;
     if (children.isEmpty && !canHaveMore) return const SizedBox.shrink();
     return PanelCard(
-      title: children.isEmpty ? null : 'Your kids',
+      title: children.isEmpty ? null : tr('Your kids'),
       children: [
         for (final (i, child) in children.indexed) _kid(engine, s, i, child),
         if (canHaveMore)
@@ -159,21 +160,30 @@ class _Kids extends ConsumerWidget {
             icon: Icons.child_friendly_rounded,
             color: const Color(0xFFEC4899),
             dimmed: !partner || age < spec.minAge,
-            title: children.isEmpty ? 'Have a child' : 'Have another child',
+            title: children.isEmpty
+                ? tr('Have a child')
+                : tr('Have another child'),
             subtitle: !partner
-                ? 'You need to meet someone first'
+                ? tr('You need to meet someone first')
                 : ready || age < spec.minAge
-                ? 'Between ages ${spec.minAge} and ${spec.maxAge}'
+                ? tr('Between ages {from} and {to}', {
+                    'from': spec.minAge,
+                    'to': spec.maxAge,
+                  })
                 : waiting
-                ? 'Something else waits for your answer'
-                : 'When ${children.last.name} is a year old',
+                ? tr('Something else waits for your answer')
+                : tr('When {name} is a year old', {'name': children.last.name}),
             trailing: partner && age >= spec.minAge
                 ? FilledButton(
                     key: const Key('have-child'),
                     onPressed: ready ? () => _talk(context, ref) : null,
-                    child: const Text('Talk'),
+                    child: Text(tr('Talk')),
                   )
-                : LockBadge(partner ? 'Age ${spec.minAge}' : 'Single'),
+                : LockBadge(
+                    partner
+                        ? tr('Age {from}', {'from': spec.minAge})
+                        : tr('Single'),
+                  ),
           ),
       ],
     );
@@ -191,26 +201,26 @@ class _Kids extends ConsumerWidget {
     final age = engine.childAge(s, child).floor();
     final home = engine.kidsAtHome(s).contains(child);
     final (feeling, icon, color) = switch (engine.childResentment(s, index)) {
-      0 => ('Close to you', Icons.favorite_rounded, AppTheme.gain),
+      0 => (tr('Close to you'), Icons.favorite_rounded, AppTheme.gain),
       1 => (
-        'A little hurt',
+        tr('A little hurt'),
         Icons.sentiment_neutral_rounded,
         const Color(0xFFF97316),
       ),
       < 5 => (
-        'Resents you',
+        tr('Resents you'),
         Icons.sentiment_dissatisfied_rounded,
         AppTheme.loss,
       ),
-      _ => ('Wants no contact', Icons.heart_broken_rounded, AppTheme.loss),
+      _ => (tr('Wants no contact'), Icons.heart_broken_rounded, AppTheme.loss),
     };
-    final where = home ? 'At home' : 'Moved out';
+    final where = home ? tr('At home') : tr('Moved out');
     return PanelRow(
       key: Key('kid-$index'),
       icon: child.isGirl ? Icons.face_3_rounded : Icons.face_rounded,
       color: child.isGirl ? const Color(0xFFEC4899) : const Color(0xFF0EA5E9),
       title: child.name,
-      titleNote: age == 0 ? 'newborn' : 'age $age',
+      titleNote: age == 0 ? tr('newborn') : tr('age {age}', {'age': age}),
       subtitle: '$feeling, ${where.toLowerCase()}',
       effects: [
         (icon: icon, color: color, text: feeling),
@@ -226,26 +236,26 @@ class _Metrics extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PanelCard(
-    title: 'How they work',
+    title: tr('How they work'),
     children: [
-      for (final (metric, icon, color, text) in const [
+      for (final (metric, icon, color, text) in [
         (
           LifeMetric.energy,
           Icons.bolt_rounded,
           energyColor,
-          'Each tap costs some',
+          tr('Each tap costs some'),
         ),
         (
           LifeMetric.happiness,
           Icons.sentiment_satisfied_rounded,
           happinessColor,
-          'Changes your pay per tap',
+          tr('Changes your pay per tap'),
         ),
         (
           LifeMetric.health,
           Icons.favorite_rounded,
           healthColor,
-          'At zero, life is over',
+          tr('At zero, life is over'),
         ),
       ])
         PanelRow(
@@ -269,14 +279,22 @@ class _Metrics extends StatelessWidget {
 String lifeEffects(LifeOptionSpec option) {
   final parts = [
     if (option.happinessPerDay != 0)
-      '${signedPerMonth(option.happinessPerDay)} happiness a month',
+      tr('{change} happiness a month', {
+        'change': signedPerMonth(option.happinessPerDay),
+      }),
     if (option.refillPercent != 0)
-      'energy refill ${option.refillPercent > 0 ? '+' : ''}'
-          '${option.refillPercent}%',
+      tr('energy refill {change}%', {
+        'change':
+            '${option.refillPercent > 0 ? '+' : ''}${option.refillPercent}',
+      }),
     if (option.healthSpeedPercent < 100)
-      'health falls ${100 - option.healthSpeedPercent}% slower',
+      tr('health falls {percent}% slower', {
+        'percent': 100 - option.healthSpeedPercent,
+      }),
     if (option.healthSpeedPercent > 100)
-      'health falls ${option.healthSpeedPercent - 100}% faster',
+      tr('health falls {percent}% faster', {
+        'percent': option.healthSpeedPercent - 100,
+      }),
   ];
   return parts.join(', ');
 }
@@ -314,16 +332,18 @@ class _OptionRow extends ConsumerWidget {
 
     final Widget trailing;
     if (chosen) {
-      trailing = const DoneBadge('Yours');
+      trailing = DoneBadge(tr('Yours'));
     } else if (!unlocked) {
       trailing = LockBadge(
-        blocked ? hard.label : careerLadder[option.unlockRoleIndex].name,
+        blocked
+            ? tr(hard.label)
+            : tr(careerLadder[option.unlockRoleIndex].name),
       );
     } else {
       trailing = FilledButton.tonal(
         key: Key('choose-${option.id}'),
         onPressed: choose,
-        child: const Text('Switch'),
+        child: Text(tr('Switch')),
       );
     }
 
@@ -334,14 +354,23 @@ class _OptionRow extends ConsumerWidget {
       dimmed: !unlocked,
       highlighted: chosen,
       title: name,
-      subtitle: '${cost.formatCompact()} a day, $effects',
+      subtitle: tr('{cost} a day, {effects}', {
+        'cost': cost.formatCompact(),
+        'effects': effects,
+      }),
       effects: [
-        (icon: null, color: null, text: '${cost.formatCompact()}/day'),
+        (
+          icon: null,
+          color: null,
+          text: tr('{cost}/day', {'cost': cost.formatCompact()}),
+        ),
         if (option.happinessPerDay != 0)
           (
             icon: Icons.sentiment_satisfied_rounded,
             color: happinessColor,
-            text: '${signedPerMonth(option.happinessPerDay)}/mo',
+            text: tr('{change}/mo', {
+              'change': signedPerMonth(option.happinessPerDay),
+            }),
           ),
         if (option.refillPercent != 0)
           (
@@ -356,8 +385,12 @@ class _OptionRow extends ConsumerWidget {
             icon: Icons.favorite_rounded,
             color: healthColor,
             text: option.healthSpeedPercent < 100
-                ? '${100 - option.healthSpeedPercent}% slower loss'
-                : '${option.healthSpeedPercent - 100}% faster loss',
+                ? tr('{percent}% slower loss', {
+                    'percent': 100 - option.healthSpeedPercent,
+                  })
+                : tr('{percent}% faster loss', {
+                    'percent': option.healthSpeedPercent - 100,
+                  }),
           ),
       ],
       trailing: trailing,
@@ -371,17 +404,29 @@ class _OptionRow extends ConsumerWidget {
           title: name,
           description: engine.lifeOptionText(s, option).$2,
           facts: [
-            ('Cost', '${engine.lifeCost(s, option.id).format()} a day'),
-            ('Effects', effects.isEmpty ? 'None' : capitalized(effects)),
+            (
+              tr('Cost'),
+              tr('{cost} a day', {
+                'cost': engine.lifeCost(s, option.id).format(),
+              }),
+            ),
+            (
+              tr('Effects'),
+              effects.isEmpty ? tr('None') : capitalized(effects),
+            ),
           ],
           note: canChoose
-              ? 'Costs rise with inflation and your lifestyle. You can '
-                    'switch at any time.'
+              ? tr(
+                  'Costs rise with inflation and your lifestyle. You can '
+                  'switch at any time.',
+                )
               : engine.conditionsOf(s).blockedLife.contains(option.id)
-              ? 'Not possible now: ${hard.label}.'
-              : 'Opens at ${careerLadder[option.unlockRoleIndex].name}.',
+              ? tr('Not possible now: {name}.', {'name': tr(hard.label)})
+              : tr('Opens at {name}.', {
+                  'name': tr(careerLadder[option.unlockRoleIndex].name),
+                }),
           action: isChosen
-              ? const DoneBadge('Yours')
+              ? DoneBadge(tr('Yours'))
               : FilledButton(
                   key: const Key('details-choose'),
                   onPressed: canChoose
@@ -392,7 +437,7 @@ class _OptionRow extends ConsumerWidget {
                           ref.read(gameSoundsProvider).purchase();
                         }
                       : null,
-                  child: const Text('Switch to this'),
+                  child: Text(tr('Switch to this')),
                 ),
         );
       }),

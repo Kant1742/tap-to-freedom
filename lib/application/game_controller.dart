@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../l10n/tr.dart';
 import '../domain/game_config.dart';
 import '../domain/game_engine.dart';
 import '../domain/game_state.dart';
@@ -347,19 +348,27 @@ class GameController extends Notifier<GameState> {
           ? StoryNews(
               StoryKind.projectDone,
               '+${project.pay.format()}',
-              '$name: done!',
+              tr('{name}: done!', {'name': name}),
             )
-          : StoryNews(StoryKind.projectLate, 'Out of time', '$name: no bonus.');
+          : StoryNews(
+              StoryKind.projectLate,
+              tr('Out of time'),
+              tr('{name}: no bonus.', {'name': name}),
+            );
     }
     final deal = before.deal;
     if (deal != null && after.deal == null) {
       final result = after.dealProfit - before.dealProfit;
       storyNotice.value = result.isNegative
-          ? StoryNews(StoryKind.dealLost, result.format(), 'Your deal failed.')
+          ? StoryNews(
+              StoryKind.dealLost,
+              result.format(),
+              tr('Your deal failed.'),
+            )
           : StoryNews(
               StoryKind.dealWon,
               '+${result.format()}',
-              'Your deal paid off!',
+              tr('Your deal paid off!'),
             );
     }
   }
@@ -551,7 +560,7 @@ class GameController extends Notifier<GameState> {
     } else {
       storyNotice.value = StoryNews(
         StoryKind.event,
-        '${child.tell(event.title)}: time is up',
+        tr('{title}: time is up', {'title': child.tell(event.title)}),
         child.tell(result.$1.text),
       );
     }

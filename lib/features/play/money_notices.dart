@@ -121,7 +121,7 @@ class _MoneyNoticesState extends ConsumerState<MoneyNotices> {
       icon: Icons.beach_access_rounded,
       tone: NewsTone.calm,
       title: tr('Vacation!'),
-      text: tr('{name} refilled your energy.', {'name': name}),
+      text: tr('{name} refilled your energy.', {'name': tr(name)}),
     );
   }
 

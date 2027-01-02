@@ -1,3 +1,4 @@
+import '../l10n/tr.dart';
 import 'game_config.dart';
 import 'game_engine.dart';
 import 'game_state.dart';
@@ -29,10 +30,12 @@ extension PlaceRules on GameEngine {
 
   /// What life option [o] is called where the player lives, and its
   /// description.
-  (String, String) lifeOptionText(GameState s, LifeOptionSpec o) =>
-      placeOf(s)?.far ?? false
-      ? o.farFromFamily ?? (o.name, o.description)
-      : (o.name, o.description);
+  (String, String) lifeOptionText(GameState s, LifeOptionSpec o) {
+    final far = placeOf(s)?.far ?? false;
+    final (name, description) =
+        (far ? o.farFromFamily : null) ?? (o.name, o.description);
+    return (tr(name), tr(description));
+  }
 
   GameState choosePlace(GameState s, String id) {
     if (!canChoosePlace(s) ||

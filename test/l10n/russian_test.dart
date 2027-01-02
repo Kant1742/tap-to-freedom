@@ -31,7 +31,7 @@ Iterable<String> _storyTexts() sync* {
     for (final c in e.choices) {
       yield c.label;
       for (final o in c.outcomes) {
-        yield o.text;
+        yield* [o.text, ?o.right, ?o.wrong];
       }
     }
   }
@@ -49,6 +49,7 @@ Iterable<String> _storyTexts() sync* {
   }
   for (final o in config.lifeOptions) {
     yield* [o.name, o.description];
+    if (o.farFromFamily case (final name, final text)) yield* [name, text];
   }
   for (final b in config.boosters) {
     yield* [b.name, b.description];
@@ -94,7 +95,10 @@ Iterable<String> _storyTexts() sync* {
 }
 
 final RegExp _literal = RegExp(r"r?'((?:[^'\\\n]|\\.)*)'");
-final RegExp _call = RegExp(r"\btr\(\s*((?:r?'(?:[^'\\\n]|\\.)*'\s*)+)");
+final RegExp _quoted = RegExp(r'\b(?:tr|tell)\(\s*"([^"\n]*)"');
+final RegExp _call = RegExp(
+  r"\b(?:tr|tell)\(\s*((?:r?'(?:[^'\\\n]|\\.)*'\s*)+)",
+);
 
 /// Every text written right inside a call of [tr] in the code.
 Iterable<String> _writtenTexts() sync* {
@@ -103,7 +107,9 @@ Iterable<String> _writtenTexts() sync* {
       .whereType<File>()
       .where((f) => f.path.endsWith('.dart') && !f.path.contains('l10n'));
   for (final file in files) {
-    for (final call in _call.allMatches(file.readAsStringSync())) {
+    final code = file.readAsStringSync();
+    yield* [for (final call in _quoted.allMatches(code)) call[1]!];
+    for (final call in _call.allMatches(code)) {
       yield [
         for (final part in _literal.allMatches(call[1]!))
           part[1]!
@@ -134,7 +140,10 @@ void main() {
     for (final MapEntry(key: english, value: russian) in russianTexts.entries) {
       final known = _placeholders(english);
       // Events know whether their child is a daughter.
-      if (russianFamily.containsKey(english)) known.add('girl');
+      if (russianFamily.containsKey(english) ||
+          english.contains(RegExp(r'\{(son|his)\}'))) {
+        known.add('girl');
+      }
       final used = _placeholders(russian);
       expect(used.difference(known), isEmpty, reason: russian);
       for (final m in RegExp(r'\{\w+((?:\|[^{}|]*)+)\}').allMatches(russian)) {

@@ -517,6 +517,10 @@ const Map<String, String> russianEvents = {
   'Stock up on everything': 'Закупиться впрок',
   'A month later it is worth double. You sell some.':
       'Через месяц всё стоит вдвое дороже. Часть ты продал.',
+  'The freezer breaks. You eat ice cream for three days, and then '
+          'nobody wants ice cream.':
+      'Морозилка ломается. Три дня ты ешь мороженое, а потом видеть его '
+      'не можешь.',
   'Buy just the bread': 'Купить только хлеб',
   'It is good bread. It should be.': 'Хлеб хороший. За такие-то деньги.',
   'The machine made a mistake': 'Машина ошиблась',

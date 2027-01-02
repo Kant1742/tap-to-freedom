@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../l10n/tr.dart';
 import '../domain/store_product.dart';
 import 'game_controller.dart';
 
@@ -121,16 +122,16 @@ class AdController extends Notifier<AdState> {
         case AdResult.earned:
           await game.grantAdReward(id);
         case AdResult.closedEarly:
-          message = 'Watch the ad to the end to get the reward.';
+          message = tr('Watch the ad to the end to get the reward.');
         case AdResult.noAd:
           final why = gateway.lastProblem;
           message =
-              'No ad right now. Please try again in a minute.'
+              '${tr('No ad right now. Please try again in a minute.')}'
               '${why == null ? '' : ' ($why)'}';
       }
     } on Object catch (e) {
       debugPrint('Ad failed: $e');
-      message = 'The ad could not be shown. Please try again.';
+      message = tr('The ad could not be shown. Please try again.');
     }
     state = AdState(
       status: state.status,
