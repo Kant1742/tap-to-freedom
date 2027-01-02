@@ -89,7 +89,7 @@ const Map<DeedKey, Deed> lifeDeeds = {
   ),
   ('suitcase', 0, null): Deed(
     64,
-    'Dropped everything so she would stay',
+    'Took a month off so she would stay',
     family: true,
   ),
   ('suitcase', 1, null): Deed(
@@ -147,7 +147,12 @@ const Map<DeedKey, Deed> lifeDeeds = {
     -24,
     'Gave my {kid} an office. It has a ping-pong table',
   ),
-  ('child_job', 2, null): Deed(
+  ('child_job', 2, 1): Deed(
+    34,
+    'Did not hire my {kid}, who found a better job',
+    family: true,
+  ),
+  ('child_job', 2, 0): Deed(
     -52,
     'Told my {kid} to find a job somewhere else',
     headline: 'Said no to my own child.',
@@ -332,7 +337,7 @@ const Map<DeedKey, Deed> lifeDeeds = {
   ('burnout', 1, null): Deed(
     -32,
     'Worked through a burnout',
-    headline: 'Never took a week off.',
+    headline: 'Worked through a burnout.',
   ),
   // Money and honor.
   ('wallet', 0, null): Deed(30, 'Returned a wallet full of cash'),
