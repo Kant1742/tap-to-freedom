@@ -20,6 +20,10 @@ typedef EventAnswer = ({
   int? child,
 });
 
+/// How a life stood when the player turned [age], for the pictures of a whole
+/// life: the career role and the net worth in cents.
+typedef YearNote = ({int age, int role, int worthCents});
+
 /// Everything around the job: team, businesses, dreams, the project and
 /// the deal running now, family, life events, and how the life ends.
 final class StoryState {
@@ -52,6 +56,8 @@ final class StoryState {
     this.answers = const [],
     this.memories = const {},
     this.soldToRival,
+    this.years = const [],
+    this.boughtAt = const {},
     this.children = const [],
     this.eventChild,
   });
@@ -128,6 +134,13 @@ final class StoryState {
   /// price.
   final String? soldToRival;
 
+  /// One note for every age, oldest first, from the first day on. Ages lived
+  /// before this was saved are missing.
+  final List<YearNote> years;
+
+  /// When each venture was first bought, in game minutes, by id.
+  final Map<String, int> boughtAt;
+
   /// The children, oldest first.
   final List<Child> children;
 
@@ -165,6 +178,8 @@ final class StoryState {
     List<EventAnswer>? answers,
     Map<String, Memory>? memories,
     Object? soldToRival = _keep,
+    List<YearNote>? years,
+    Map<String, int>? boughtAt,
     List<Child>? children,
     Object? eventChild = _keep,
   }) => StoryState(
@@ -202,6 +217,8 @@ final class StoryState {
     soldToRival: identical(soldToRival, _keep)
         ? this.soldToRival
         : soldToRival as String?,
+    years: years != null ? List.unmodifiable(years) : this.years,
+    boughtAt: boughtAt != null ? Map.unmodifiable(boughtAt) : this.boughtAt,
     children: children != null ? List.unmodifiable(children) : this.children,
     eventChild: identical(eventChild, _keep)
         ? this.eventChild
@@ -242,7 +259,7 @@ final class StoryState {
     return true;
   }
 
-  static bool _sameMemories(Map<String, Memory> a, Map<String, Memory> b) =>
+  static bool _sameMap(Map<String, Object> a, Map<String, Object> b) =>
       a.length == b.length && a.keys.every((k) => a[k] == b[k]);
 
   static bool _sameSet(Set<String> a, Set<String> b) =>
@@ -258,7 +275,9 @@ final class StoryState {
           _sameList(other.eventLog, eventLog) &&
           _sameList(other.answers, answers) &&
           _sameList(other.children, children) &&
-          _sameMemories(other.memories, memories) &&
+          _sameMap(other.memories, memories) &&
+          _sameList(other.years, years) &&
+          _sameMap(other.boughtAt, boughtAt) &&
           _sameList(other._scalars, _scalars);
 
   @override
@@ -270,6 +289,8 @@ final class StoryState {
     Object.hashAll(answers),
     Object.hashAll(children),
     Object.hashAllUnordered(memories.keys),
+    Object.hashAll(years),
+    Object.hashAllUnordered(boughtAt.keys),
     Object.hashAll(_scalars),
   );
 }

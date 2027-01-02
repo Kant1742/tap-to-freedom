@@ -56,6 +56,20 @@ extension StoryRules on GameEngine {
   Money _usualPrice(GameState s, String id) =>
       inflated(s, ventureById(id).cost);
 
+  /// Notes the role and the net worth once for every age.
+  GameState withYearNoted(GameState s) {
+    final age = ageYears(s);
+    if (age <= (s.story.years.lastOrNull?.age ?? 0)) return s;
+    return s.copyWith(
+      story: s.story.copyWith(
+        years: [
+          ...s.story.years,
+          (age: age, role: roleIndex(s), worthCents: netWorth(s).cents),
+        ],
+      ),
+    );
+  }
+
   bool isVentureUnlocked(GameState s, VentureSpec v) =>
       roleIndex(s) >= v.unlockRoleIndex &&
       !conditionsOf(s).blockedVentures.contains(v.id) &&
@@ -87,6 +101,7 @@ extension StoryRules on GameEngine {
       balance: s.balance - price,
       story: s.story.copyWith(
         ventures: {...s.story.ventures, id},
+        boughtAt: {id: s.elapsedMinutes, ...s.story.boughtAt},
         soldToRival: s.story.soldToRival == id ? null : s.story.soldToRival,
         ventureSpent: s.story.ventureSpent + price,
       ),
