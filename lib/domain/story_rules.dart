@@ -441,7 +441,8 @@ extension StoryRules on GameEngine {
       100;
 
   GameState _maybeEvent(GameState s) {
-    if (s.story.pendingEvent != null) return s;
+    // An event that is no longer in the game does not block the next one.
+    if (pendingEvent(s) != null) return s;
     if (s.elapsedMinutes < s.story.nextEventMinute) return s;
     final urgent = config.events
         .where((e) => e.urgent && _canHappen(s, e))

@@ -243,37 +243,6 @@ const List<LifeEventSpec> familyEvents = [
     ],
   ),
   LifeEventSpec(
-    id: 'college_fund',
-    title: 'The college fund',
-    text:
-        'A deal that cannot fail, but only until tonight. The only money you '
-        "can move that fast is your child's college fund.",
-    mayComeBack: true,
-    often: true,
-    once: true,
-    childFrom: 16,
-    childTo: 18,
-    needs: [kidsFlag],
-    without: [kidsGrownFlag],
-    choices: [
-      EventChoice('Borrow it for a week', [
-        EventOutcome(
-          'It doubles. You put the money back and never mention it.',
-          taps: 1000,
-        ),
-        EventOutcome(
-          'The deal fails. Your child finds out on the first day of college, '
-          'when the payment does not go through.',
-          happiness: -10,
-          childHurt: 3,
-        ),
-      ]),
-      EventChoice('Do not touch it', [
-        EventOutcome('You sleep well. Most of the night.', happiness: 3),
-      ]),
-    ],
-  ),
-  LifeEventSpec(
     id: 'art_school',
     title: 'Not the family business',
     text:
@@ -323,7 +292,6 @@ const List<LifeEventSpec> familyEvents = [
     childFrom: 18,
     childTo: 23,
     needs: [kidsFlag],
-    without: [kidsGrownFlag],
     choices: [
       EventChoice('Offer money to disappear', costTaps: 300, [
         EventOutcome(
@@ -380,12 +348,12 @@ const List<LifeEventSpec> familyEvents = [
   ),
   LifeEventSpec(
     id: 'kids_leave_cold',
-    often: true,
+    // At once, so it does not wait for other events for years.
+    urgent: true,
     mood: EventMood.bad,
     title: 'An empty room',
     text: 'The last box is in the car. Your child does not look back.',
-    minAge: 56,
-    soon: true,
+    childFrom: 20,
     once: true,
     minHurt: 5,
     needs: [kidsFlag],
@@ -413,7 +381,7 @@ const List<LifeEventSpec> familyEvents = [
     text:
         'You finally say it, over coffee. Your child looks at the cup. "I '
         'know. I never asked you to."',
-    minAge: 57,
+    childFrom: 23,
     soon: true,
     once: true,
     minHurt: 2,
@@ -441,7 +409,7 @@ const List<LifeEventSpec> familyEvents = [
     text:
         'Your child taps a glass and looks at you. "I want to say something '
         'about my dad."',
-    minAge: 58,
+    childFrom: 25,
     soon: true,
     once: true,
     maxHurt: 4,
@@ -463,7 +431,7 @@ const List<LifeEventSpec> familyEvents = [
     text:
         'Your child got married last Saturday. You see the photos online. '
         'Your chair is not even empty. There is no chair.',
-    minAge: 58,
+    childFrom: 25,
     soon: true,
     once: true,
     minHurt: 5,
@@ -498,7 +466,7 @@ const List<LifeEventSpec> familyEvents = [
     text:
         "You are a grandfather. You find out from a neighbor's phone. The "
         'baby has your nose.',
-    minAge: 61,
+    childFrom: 28,
     soon: true,
     once: true,
     minHurt: 5,
