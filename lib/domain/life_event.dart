@@ -17,8 +17,8 @@ const String prisonFlag = 'prison';
 /// Lives that missed their goal before this rule do not have it and go on.
 const String outOfTimeFlag = 'out_of_time';
 
-/// Set when a grown child keeps a distance after a missed school play.
-const String distantChildFlag = 'distant_child';
+/// Set when the grown child married without inviting the player.
+const String notInvitedFlag = 'not_invited';
 
 /// Choices the life remembers, because they come back years later. See
 /// `later_events.dart`.
@@ -59,6 +59,7 @@ final class EventOutcome {
     this.forget = const {},
     this.cashPercent = 0,
     this.sellsBusinessAt = 0,
+    this.childHurt = 0,
   });
 
   /// What happened, for the player.
@@ -94,6 +95,10 @@ final class EventOutcome {
   /// Sells the biggest business, for this percentage of its usual price.
   /// 0 sells nothing.
   final int sellsBusinessAt;
+
+  /// How much it hurts the child, from 1 to 3, or how much it makes up for
+  /// (below 0). The sum over a life is [StoryRules.childResentment].
+  final int childHurt;
 }
 
 final class EventChoice {
@@ -129,6 +134,9 @@ final class LifeEventSpec {
     this.urgent = false,
     this.childFrom,
     this.childTo = 200,
+    this.often = false,
+    this.minHurt = 0,
+    this.maxHurt,
     this.onlyCalled = false,
     this.mayComeBack = false,
     this.recalls,
@@ -170,6 +178,13 @@ final class LifeEventSpec {
   /// Needs a child from this age, up to [childTo]. Null: any age, or none.
   final int? childFrom;
   final int childTo;
+
+  /// Comes up more often than others, so a life has several of its kind.
+  final bool often;
+
+  /// How much the child must hold against the player, and at most may.
+  final int minHurt;
+  final int? maxHurt;
 
   /// Never comes by chance; the rules bring it.
   final bool onlyCalled;
@@ -772,6 +787,16 @@ const List<LifeEventSpec> defaultEvents = [
     needs: [kidsFlag],
     without: [kidsGrownFlag],
     choices: [
+      EventChoice('Take the meeting', [
+        EventOutcome(
+          'The client signs. The tree looked for you.',
+          taps: 130,
+          happiness: -9,
+          remember: missedPlayMemory,
+          forget: {sawPlayMemory},
+          childHurt: 1,
+        ),
+      ]),
       EventChoice('Front row, of course', [
         EventOutcome(
           'The best tree the world has seen.',
@@ -781,21 +806,15 @@ const List<LifeEventSpec> defaultEvents = [
           effectDays: 20,
           remember: sawPlayMemory,
           forget: {missedPlayMemory},
-        ),
-      ]),
-      EventChoice('Take the meeting', [
-        EventOutcome(
-          'The client signs. The tree looked for you.',
-          taps: 130,
-          happiness: -9,
-          remember: missedPlayMemory,
-          forget: {sawPlayMemory},
+          childHurt: -1,
         ),
       ]),
     ],
   ),
   LifeEventSpec(
     id: 'kids_leave',
+    often: true,
+    maxHurt: 4,
     mood: EventMood.bad,
     title: 'An empty room',
     text: 'The last box is in the car. Your child waves all the way to the corner.',
@@ -823,6 +842,7 @@ const List<LifeEventSpec> defaultEvents = [
   ),
   LifeEventSpec(
     id: 'grandchild',
+    maxHurt: 4,
     mood: EventMood.good,
     title: 'A very small visitor',
     text: 'You are a grandfather. The baby already has your nose.',

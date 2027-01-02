@@ -11,6 +11,7 @@ import 'package:tap_to_freedom/domain/game_engine.dart';
 import 'package:tap_to_freedom/domain/game_state.dart';
 import 'package:tap_to_freedom/domain/life_event.dart';
 import 'package:tap_to_freedom/domain/money.dart';
+import 'package:tap_to_freedom/features/play/away_message.dart';
 import 'package:tap_to_freedom/features/play/danger_warning.dart';
 import 'package:tap_to_freedom/features/play/life_event_dialog.dart';
 import 'package:tap_to_freedom/features/play/lifestyle_creep.dart';
@@ -134,6 +135,19 @@ void main() {
                 );
                 return size(a) >= size(b) ? a : b;
               }),
+            ),
+          ),
+        for (final visit in [1, 2])
+          () => showDialog<void>(
+            context: context,
+            builder: (_) => WelcomeBackWindow(
+              report: AwayReport(
+                realSeconds: 3 * 3600,
+                interest: const Money.dollars(1234567),
+                capped: true,
+                visit: visit,
+                lastVisitEarned: const Money.dollars(98765432),
+              ),
             ),
           ),
       ]) {

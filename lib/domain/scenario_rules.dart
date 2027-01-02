@@ -195,6 +195,28 @@ extension ScenarioRules on GameEngine {
       ? ''
       : ', opens at ${careerLadder[v.unlockRoleIndex].name}';
 
+  /// How far along the goal is, from 0 to 1.
+  double goalShare(GameState s) {
+    final scenario = scenarioOf(s);
+    if (s.story.goalStatus == GoalStatus.reached) return 1;
+    double share(int now, int goal) => goal <= 0 ? 0 : (now / goal).clamp(0, 1);
+    final dollars = Money.dollars(scenario.goalAmount).cents;
+    return switch (scenario.goalKind) {
+      GoalKind.none => 0,
+      GoalKind.survive => share(
+        ageYears(s) - startingAge(s),
+        scenario.goalAmount - startingAge(s),
+      ),
+      GoalKind.passiveIncome => share(passiveIncomePerDay(s).cents, dollars),
+      GoalKind.netWorth => share(usableWorth(s).cents, dollars),
+      GoalKind.happyDays => share(s.story.goalDays, scenario.goalAmount),
+      GoalKind.venture => share(
+        s.balance.cents,
+        venturePrice(s, scenario.goalVenture!).cents,
+      ),
+    };
+  }
+
   /// How far along the goal is, in words.
   String goalProgress(GameState s) {
     final scenario = scenarioOf(s);

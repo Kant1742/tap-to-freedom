@@ -17,20 +17,18 @@ const List<LifeEventSpec> laterEvents = [
         'small tree looked for you in the front row.',
     minAge: 57,
     needs: [kidsGrownFlag],
+    maxHurt: 4,
     recalls: missedPlayMemory,
     choices: [
       EventChoice('Drive there and say sorry', costTaps: 180, [
         EventOutcome(
           'You talk until midnight. Next Sunday, the phone rings.',
           happiness: 12,
+          childHurt: -1,
         ),
       ]),
       EventChoice('Wait for a call', [
-        EventOutcome(
-          'It is a long wait.',
-          happiness: -12,
-          addFlag: distantChildFlag,
-        ),
+        EventOutcome('It is a long wait.', happiness: -12, childHurt: 3),
       ]),
     ],
   ),
@@ -41,6 +39,7 @@ const List<LifeEventSpec> laterEvents = [
     text: 'Your child calls. "Remember the play? I still have the costume."',
     minAge: 57,
     needs: [kidsGrownFlag],
+    maxHurt: 4,
     recalls: sawPlayMemory,
     choices: [
       EventChoice('Laugh about it together', [
@@ -429,7 +428,7 @@ const List<LifeEventSpec> laterEvents = [
     soon: true,
     once: true,
     needs: [kidsGrownFlag],
-    without: [distantChildFlag],
+    maxHurt: 3,
     choices: [
       EventChoice('Start at the bottom, like I did', [
         EventOutcome(

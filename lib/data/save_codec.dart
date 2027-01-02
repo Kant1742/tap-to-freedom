@@ -9,6 +9,7 @@ import '../domain/money.dart';
 import '../domain/scenario.dart';
 import '../domain/story_state.dart';
 import '../domain/venture.dart';
+import '../domain/visit.dart';
 
 /// Converts [GameState] to and from the JSON stored in a save slot.
 ///
@@ -99,6 +100,8 @@ abstract final class SaveCodec {
       'napUntil': state.life.napUntilMinute,
     },
     'story': _encodeStory(state.story),
+    'visitNumber': state.visit.number,
+    'visitEarnedBeforeCents': state.visit.earnedBefore?.cents,
     'returns': {
       for (final e in state.returns.entries)
         e.key: {
@@ -201,6 +204,8 @@ abstract final class SaveCodec {
           : _life(json, version),
       // Format 11 added the team, businesses, projects and events.
       story: version < 11 ? const StoryState() : _story(json, version),
+      // Optional in every format: only the welcome-back window reads it.
+      visit: _visit(json),
     );
     if (state.deposit.isNegative ||
         state.elapsedMinutes < 0 ||
@@ -229,6 +234,14 @@ abstract final class SaveCodec {
       throw const FormatException('Save contains impossible values.');
     }
     return state;
+  }
+
+  static Visit _visit(Map<String, Object?> json) {
+    final earned = _optionalInt(json, 'visitEarnedBeforeCents');
+    return Visit(
+      number: _optionalInt(json, 'visitNumber') ?? 0,
+      earnedBefore: earned == null ? null : Money.cents(earned),
+    );
   }
 
   static Map<String, Object?> _encodeStory(StoryState s) => {

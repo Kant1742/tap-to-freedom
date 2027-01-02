@@ -303,19 +303,6 @@ String _grouped(int n) {
   return out.toString();
 }
 
-Money _totalIncome(GameState state) {
-  final s = state.stats;
-  final story = state.story;
-  return s.workEarned +
-      s.gigEarned +
-      s.interestEarned +
-      s.investmentIncome +
-      story.teamEarned +
-      story.businessEarned +
-      story.projectEarned +
-      s.storeCash;
-}
-
 /// The headline of the stats: net worth, and what came in and went out.
 class _NetWorthCard extends StatelessWidget {
   const _NetWorthCard({required this.state, required this.engine});
@@ -387,7 +374,7 @@ class _NetWorthCard extends StatelessWidget {
           const SizedBox(height: 4),
           Row(
             children: [
-              small('Earned', _totalIncome(state)),
+              small('Earned', state.earned + state.stats.storeCash),
               small('Spent', spent),
               small('Most cash', s.peakBalance),
             ],

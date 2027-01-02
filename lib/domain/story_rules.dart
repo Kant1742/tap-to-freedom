@@ -12,6 +12,7 @@ import 'scenario_rules.dart';
 import 'scenario.dart';
 import 'story_state.dart';
 import 'venture.dart';
+import 'visit.dart';
 
 /// The rules around the job: team, businesses, dreams, projects, deals,
 /// life events, family and retirement.
@@ -198,7 +199,8 @@ extension StoryRules on GameEngine {
     if (s.story.flags.contains(kidsFlag)) {
       final kids =
           config.kidsHappiness * (100 + 10 * s.skillLevel('parenting')) ~/ 100;
-      sum += s.story.flags.contains(distantChildFlag) ? kids ~/ 2 : kids;
+      // Every hurt takes some of the joy; from 8 on, none is left.
+      sum += kids * max(0, 8 - childResentment(s)) ~/ 8;
     }
     return sum;
   }
@@ -368,6 +370,26 @@ extension StoryRules on GameEngine {
         : now - startingAge(s);
   }
 
+  /// What [answer] did to the child, see [EventOutcome.childHurt].
+  int hurtOf(EventAnswer answer) {
+    final choices = config.events
+        .where((e) => e.id == answer.event)
+        .firstOrNull
+        ?.choices;
+    return choices
+            ?.elementAtOrNull(answer.choice)
+            ?.outcomes
+            .elementAtOrNull(answer.outcome)
+            ?.childHurt ??
+        0;
+  }
+
+  /// What the child holds against the player, from 0. Making up for
+  /// something takes away from it, but cannot be saved up. From 2 the child
+  /// resents the player, from 5 it wants nothing to do with them.
+  int childResentment(GameState s) =>
+      s.story.answers.fold(0, (sum, a) => max(0, sum + hurtOf(a)));
+
   bool _childFits(GameState s, LifeEventSpec e) {
     final from = e.childFrom;
     if (from == null) return true;
@@ -397,6 +419,8 @@ extension StoryRules on GameEngine {
         (!e.needsTeam || ownedVentures(s, VentureGroup.team).isNotEmpty) &&
         (!e.needsBusiness || biggestBusiness(s) != null) &&
         _childFits(s, e) &&
+        childResentment(s) >= e.minHurt &&
+        childResentment(s) <= (e.maxHurt ?? 1 << 30) &&
         (!e.once || !log.contains(e.id)) &&
         // What is urgent may come back, but never twice in a row.
         (e.urgent && log.lastOrNull != e.id ||
@@ -439,6 +463,7 @@ extension StoryRules on GameEngine {
         if (_canHappen(s, e) && (!own || e.needs.contains(flag))) ...[
           e,
           if (e.soon) ...List.filled(20, e),
+          if (e.often) ...List.filled(config.oftenEventWeight, e),
           // So does what the player has not seen yet.
           if (!s.story.eventLog.contains(e.id)) ...[e, e, e],
           // What happens once, or needs a family, comes up more often.
@@ -690,6 +715,7 @@ extension StoryRules on GameEngine {
       balance: fresh.balance + config.cashPerStar.times(stars),
       perks: ended.perks,
       grantedPurchases: ended.grantedPurchases,
+      visit: Visit(number: ended.visit.number, earnedBefore: Money.zero),
       story: fresh.story.copyWith(
         legacyStars: stars,
         goalsReached: ended.story.goalsReached,
